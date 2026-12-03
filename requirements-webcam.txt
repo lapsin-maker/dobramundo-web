@@ -1,5 +1,0 @@
-# Controle corporal pela webcam (MediaPipe Pose). Opcional: sem estas bibliotecas
-# o jogo segue com teclado e mouse e avisa o motivo nas opções.
--r requirements.txt
-mediapipe>=0.10.9
-opencv-python-headless>=4.8

@@ -1,65 +1,55 @@
-# Dobramundo
+# Dobramundo Web
 
 ![Dobramundo](docs/logo.jpg)
 
-**Dobre o papel, voe e transforme o mundo.** Um jogo em papel e aquarela para crianças de 6 a 10 anos: pilote com o corpo um avião reciclado, cuide dos biomas brasileiros e ajude sua vila a florescer.
+**Dobre o papel, voe e transforme o mundo.** Versão para navegador do Dobramundo: um exergame em que a criança pilota com o corpo um avião de papel reciclado pela Amazônia e pela Caatinga e constrói uma vila solarpunk. Vai rodar por um link, com webcam, mouse ou teclado, sem instalar nada.
 
-[![Testes](https://github.com/lapsin-maker/dobramundo/actions/workflows/testes.yml/badge.svg)](https://github.com/lapsin-maker/dobramundo/actions/workflows/testes.yml)
-[![Versão](https://img.shields.io/github/v/release/lapsin-maker/dobramundo)](https://github.com/lapsin-maker/dobramundo/releases/latest)
-[![Licença CC BY 4.0](https://img.shields.io/badge/licença-CC_BY_4.0-blue)](LICENSE)
+> **Em construção.** O jogo completo, em Python, está em [lapsin-maker/dobramundo](https://github.com/lapsin-maker/dobramundo) (versão 1.7, com instaladores e cartucho do T-TEA). Este repositório começou a partir do histórico dele.
 
-## Baixar e jogar
+## Tecnologia
 
-1. Na [página de downloads](https://github.com/lapsin-maker/dobramundo/releases/latest), escolha **Windows** ou **Linux**.
-2. Extraia toda a pasta. Mantenha o jogo junto da pasta `_internal`, que contém os arquivos necessários.
-3. No Windows, abra **Jogar-Dobramundo.bat**. No Linux, instale `libegl1` e `libgles2` pelo gerenciador de pacotes e abra `Dobramundo`. Não precisa instalar Python.
+- [three.js](https://threejs.org/) para o mundo 3D, em estilo papel e aquarela
+- TypeScript e [Vite](https://vite.dev/)
+- MediaPipe Pose para web (a partir da etapa 3): o vídeo da webcam é processado no próprio navegador e não sai do computador
+- Vitest para as regras do jogo e Playwright para os testes no navegador
 
-Para o console T-TEA, baixe o arquivo **.ttea** e instale pelo console. Os arquivos com verificações de integridade são opcionais para quem só quer jogar.
+## Rodar localmente
 
-Já jogou a versão 1.5 pelo lançador? O atalho **Continuar-perfil-1.5.bat** abre aquela pasta de progresso. Os outros pilotos ficam em **Trocar piloto**, com até oito perfis locais, sem pedir nomes reais.
+Requer Node.js 20 ou mais novo.
 
-## Uma aventura que continua
-
-Crie seu piloto, acompanhe a história do jornal e entre na vila. A história pode ser pulada e vista novamente. A aparência começa neutra, pronta para escolher pele, cabelos, olhos, roupa, óculos, aparelho auditivo, cadeira de rodas ou andador.
-
-Na vila, você pode **voar**, entrar no **hangar**, mudar o **piloto** e **cuidar da comunidade**. Ela começa colorida, industrial e poluída; as obras trazem água limpa, natureza, energia e alimentos. Manaus e Petrolina estão disponíveis desde o começo, para visitar a Amazônia e a Caatinga na ordem que preferir.
-
-A transformação avança durante o voo ativo; coletar resíduos acelera a recuperação e traz recursos para construir. O avanço fica guardado entre os voos. Uma cidade recuperada continua solarpunk — um lugar em que pessoas, construções e natureza convivem. Voar de novo começa outra viagem, sem apagar essa transformação nem duplicar recompensas.
-
-Nos primeiros voos, o apoio oferece mais vidas e proteção. Você pode mudar essa escolha. Também há **Explorar**, sem eliminação por batidas, e voos com duração combinada.
-
-## Jogar com o corpo
-
-- Escolha **pés, tronco em pé, tronco sentado, mão direita, mão esquerda ou cabeça**.
-- Calibre uma posição confortável e os alcances do movimento.
-- Nos menus, mire um botão, espere a confirmação e retire o cursor. A espera pode ser ajustada.
-- O adulto pode ajudar com mouse e teclado; **Esc/P** pausa o voo.
-- Jogue no monitor ou projete na parede, na mesa ou no chão. Para pés na projeção, calibre os quatro cantos.
-
-As opções separam controles, imagem, conforto e som. Alto contraste, tamanho dos elementos, movimento reduzido e volumes podem ser ajustados desde o início. Não é preciso comprar melhorias para acessar esses recursos.
-
-## Câmera e privacidade
-
-A câmera funciona no próprio computador. O jogo não grava vídeo nem envia imagens para serviços de IA. As ilustrações já vêm incluídas no download.
-
-A experiência deve ser acompanhada e ajustada à pessoa. Testes no computador não substituem observar conforto, alcance e leitura da projeção a 2–3 metros. [Orientações de uso](docs/GUIA_DO_JOGO.md) · [Roteiro de verificação presencial](docs/VALIDACAO_PRESENCIAL.md).
-
-## Para desenvolver
-
-O jogo usa Python e pygame (pygame-ce no Python 3.14 ou mais novo); a webcam usa MediaPipe e OpenCV. O console fornece seu próprio rastreamento. [Instalação e contribuição](CONTRIBUTING.md) · [Arquitetura](docs/arquitetura.md) · [Ferramentas e testes](tools/README.md).
-
-```powershell
-python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python -m dobramundo
+```bash
+npm install
+npm run dev
 ```
 
-As instruções de webcam, geração de pacotes e TSDK estão na documentação técnica. Os testes automáticos do jogo não abrem a webcam; as ferramentas que a utilizam são explícitas.
+| Comando            | O que faz                                       |
+| ------------------ | ----------------------------------------------- |
+| `npm run dev`      | Servidor de desenvolvimento                     |
+| `npm test`         | Testes das regras (Vitest)                      |
+| `npm run lint`     | ESLint e Prettier                               |
+| `npm run build`    | Site final em `dist/`                           |
+| `npm run test:e2e` | Testes no navegador (Playwright), sobre o build |
 
-[Novidades e verificação da versão 1.7](docs/ENTREGA_1_7.md) · [Documentação](docs/README.md) · [Histórico de versões](CHANGELOG.md) · [GDD](docs/GDD_Dobramundo_v10.pdf).
+## Etapas
 
-## Equipe e licença
+| Etapa | Entrega                                                            |
+| ----- | ------------------------------------------------------------------ |
+| 0     | Estrutura, CI e publicação no GitHub Pages                         |
+| 1     | Regras do jogo em TypeScript, com os testes da versão Python       |
+| 2     | Voo jogável em Manaus, com teclado e mouse                         |
+| 3     | Controle pela webcam: segmentos do corpo, calibração e permanência |
+| 4     | Vila, mapa, hangar, piloto, melhorias, perfis e som                |
+| 5     | Caatinga, acabamento em aquarela e acessibilidade                  |
+| 6     | Funcionamento offline, desempenho e versão 2.0                     |
 
-**Liga de Psiquiatria e Neurociências — CENSUPEG**, 3ª ExerGame JAM LARVA/UDESC, 2026. João Pedro Turnes (capitão), Isabella Cordeiro Sonza, Gerciane Larice da Silva Barros e Luiz Felipe Santana Tomio.
+## Documentos
 
-Programação com apoio de IA generativa e arte aquarelada gerada por IA. [Créditos das imagens](assets/watercolor/CREDITOS.txt). Fontes, modelo de pose e bibliotecas mantêm suas próprias licenças. Código e conteúdo autoral do jogo: **[CC BY 4.0](LICENSE)**.
+- [GDD v10](docs/GDD_Dobramundo_v10.pdf)
+- [Guia do jogo e arquitetura da versão Python](docs/referencia-python/), referência para o porte
+- [Créditos das aquarelas](docs/creditos-aquarela.txt)
+
+## Licença
+
+[CC BY 4.0](LICENSE). Fontes Fredoka, Nunito e Patrick Hand sob a SIL Open Font License (`public/fonts/OFL-*.txt`).
+
+Desenvolvido pela Liga de Psiquiatria e Neurociências da CENSUPEG, com o apoio da Ciências e Cognição, a partir do Dobramundo da 3ª ExerGame Jam do LARVA/UDESC.

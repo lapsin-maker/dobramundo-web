@@ -1,0 +1,69 @@
+@font-face {
+  font-family: "Fredoka";
+  src: url("/fonts/Fredoka.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/Nunito.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  --papel: #f3ead8;
+  --tinta: #22323a;
+  --azul: #1f5f8b;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: "Nunito", system-ui, sans-serif;
+}
+
+#mundo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.capa {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: start;
+  gap: 0.5rem;
+  min-height: 100%;
+  padding: 6vh 1rem 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.capa__logo {
+  width: min(420px, 80vw);
+  height: auto;
+}
+
+.capa__lema {
+  margin: 0;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  color: var(--azul);
+}
+
+.capa__aviso {
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}

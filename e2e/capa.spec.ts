@@ -1,0 +1,23 @@
+import { expect, test } from "@playwright/test";
+
+test("a capa abre com a logo, o lema e o mundo 3D, sem erros", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+
+  await page.goto("/");
+
+  await expect(page).toHaveTitle("Dobramundo");
+  await expect(page.getByRole("img", { name: "Dobramundo" })).toBeVisible();
+  await expect(page.getByText("Dobre o papel, voe e transforme o mundo.")).toBeVisible();
+
+  const canvas = page.locator("#mundo");
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  expect(box?.width).toBeGreaterThan(0);
+  expect(box?.height).toBeGreaterThan(0);
+
+  expect(errors).toEqual([]);
+});
