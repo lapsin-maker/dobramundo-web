@@ -1,20 +1,7 @@
-# Ambiente e saída do build
-.venv/
-build/
+node_modules/
 dist/
-*.zip
-
-# Python
-__pycache__/
-*.pyc
-.pytest_cache/
-.pytest-*
-.ruff_cache/
-.coverage*
-coverage.xml
-htmlcov/
-
-# Dados locais do jogo (perfil, relatórios)
-save/
-*.bak
-*.tmp
+coverage/
+playwright-report/
+test-results/
+*.log
+.DS_Store
