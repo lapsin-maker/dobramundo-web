@@ -45,6 +45,7 @@ npm run dev
 ## Documentos
 
 - [GDD v10](docs/GDD_Dobramundo_v10.pdf)
+- [Regras do jogo em TypeScript](docs/regras.md): módulos, paridade com o Python e a diferença no sorteio
 - [Guia do jogo e arquitetura da versão Python](docs/referencia-python/), referência para o porte
 - [Créditos das aquarelas](docs/creditos-aquarela.txt)
 

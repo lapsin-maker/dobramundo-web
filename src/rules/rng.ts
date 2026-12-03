@@ -58,3 +58,8 @@ export function createRng(seed: number | string): Rng {
     },
   };
 }
+
+/** Semente de 32 bits do gerador seguro do navegador, para voos sem semente escolhida. */
+export function secureSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+}

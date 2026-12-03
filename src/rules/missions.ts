@@ -9,7 +9,7 @@
 
 import { WASTE_BY_KEY, WASTE_KEYS } from "../content";
 import * as C from "./config";
-import { createRng } from "./rng";
+import { createRng, secureSeed } from "./rng";
 import type { Rng } from "./rng";
 
 export const KINDS = ["coletar", "desviar", "portal", "powerup"] as const;
@@ -69,10 +69,10 @@ export class MissionTracker {
   wait: number;
   lastKind = "";
 
-  /** Sem rng, usa uma semente derivada do relógio (não determinístico). */
+  /** Sem rng, usa uma semente do gerador seguro (não determinístico). */
   constructor(mode: string, rng: Rng | null = null, intro = false, preferredWaste: string | null = null) {
     this.targets = (Object.hasOwn(TARGETS, mode) ? TARGETS[mode] : undefined) ?? TARGETS["normal"] ?? DEFAULT_TARGETS;
-    this.rng = rng ?? createRng(Date.now());
+    this.rng = rng ?? createRng(secureSeed());
     this.intro = intro;
     this.preferredWaste = preferredWaste !== null && WASTE_KEYS.includes(preferredWaste) ? preferredWaste : null;
     // Não compete com as quatro demonstrações iniciais; a primeira meta aparece

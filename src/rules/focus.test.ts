@@ -11,13 +11,13 @@ const LOW: ObstacleSpec = { kind: "low", sprite: "baixo", visualHeight: 90, widt
 const HERE: Point = [0, 60];
 
 interface FakeRun extends FocusRun {
-  events: [string, string][];
+  events: [string, unknown][];
   entities: Entity[];
 }
 
 /** Voo mínimo (a classe FlightRun fica para outra etapa): só o que o momento de foco lê. */
 function fakeRun(entities: Entity[]): FakeRun {
-  const events: [string, string][] = [];
+  const events: [string, unknown][] = [];
   return {
     finished: false,
     complete: false,

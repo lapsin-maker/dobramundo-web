@@ -35,7 +35,7 @@ export interface FocusRun {
   score: number;
   player: Player;
   world: { entities: readonly Entity[] };
-  emit(name: string, detail: string): void;
+  emit(name: string, detail: unknown): void;
 }
 
 export const DIRECTIONS = ["up", "down", "left", "right"] as const;
