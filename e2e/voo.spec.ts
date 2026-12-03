@@ -1,0 +1,93 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+const estado = (page: Page) => page.evaluate(() => window.__dobramundo?.estado);
+
+async function abrirEVoar(page: Page): Promise<string[]> {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/?teste=1&semente=7");
+  await page.getByRole("button", { name: "Voar em Manaus" }).click();
+  await expect.poll(() => estado(page)).toBe("voo");
+  return errors;
+}
+
+test("segurar a seta move o avião e o HUD acompanha", async ({ page }) => {
+  const errors = await abrirEVoar(page);
+  await expect(page.getByRole("progressbar", { name: "Transformação da cidade" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Vidas: \d de \d/ })).toBeVisible();
+  const antes = await page.evaluate(() => ({
+    x: window.__dobramundo?.run.player.x ?? 0,
+    t: window.__dobramundo?.run.flightTime ?? 0,
+  }));
+
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(1200);
+  await page.keyboard.up("ArrowRight");
+
+  const depois = await page.evaluate(() => ({
+    x: window.__dobramundo?.run.player.x ?? 0,
+    t: window.__dobramundo?.run.flightTime ?? 0,
+  }));
+  expect(depois.x).toBeGreaterThan(antes.x + 20);
+  expect(depois.t).toBeGreaterThan(antes.t);
+  await expect(page.locator(".hud__pct")).not.toHaveText("0%");
+  expect(errors).toEqual([]);
+});
+
+test("P pausa e retoma; o tempo de voo para durante a pausa", async ({ page }) => {
+  const errors = await abrirEVoar(page);
+  await page.waitForTimeout(300);
+  await page.keyboard.press("p");
+  await expect.poll(() => estado(page)).toBe("pausa");
+  await expect(page.getByRole("dialog", { name: "Pausado" })).toBeVisible();
+  const t1 = await page.evaluate(() => window.__dobramundo?.run.flightTime ?? 0);
+  await page.waitForTimeout(400);
+  const t2 = await page.evaluate(() => window.__dobramundo?.run.flightTime ?? 0);
+  expect(t2).toBe(t1);
+
+  await page.keyboard.press("p");
+  await expect.poll(() => estado(page)).toBe("voo");
+  await expect(page.getByRole("dialog", { name: "Pausado" })).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.__dobramundo?.run.flightTime ?? 0)).toBeGreaterThan(t2);
+
+  await page.keyboard.press("Escape");
+  await expect.poll(() => estado(page)).toBe("pausa");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect.poll(() => estado(page)).toBe("voo");
+  expect(errors).toEqual([]);
+});
+
+test("o voo termina na tela de resultado, que deixa voar de novo ou voltar ao início", async ({ page }) => {
+  const errors = await abrirEVoar(page);
+  const final = await page.evaluate(() => window.__dobramundo?.acelerar(900));
+  expect(final).toBe("resultado");
+
+  const resultado = page.getByRole("dialog", { name: /floresceu|reparos|Bom voo|encerrado|Tempo combinado/ });
+  await expect(resultado).toBeVisible();
+  await expect(resultado.getByRole("img", { name: /de 3 estrelas/ })).toBeVisible();
+  await expect(resultado.getByText("Cidade transformada")).toBeVisible();
+  await expect(resultado.locator("[data-recurso]")).toHaveCount(4);
+  const estrelas = await page.evaluate(() => window.__dobramundo?.run.stars ?? -1);
+  await expect(resultado.getByRole("img", { name: `${estrelas} de 3 estrelas` })).toBeVisible();
+
+  await resultado.getByRole("button", { name: "Voar de novo" }).click();
+  await expect.poll(() => estado(page)).toBe("voo");
+  expect(await page.evaluate(() => window.__dobramundo?.run.finished)).toBe(false);
+
+  await page.keyboard.press("p");
+  await page.getByRole("button", { name: "Encerrar voo" }).click();
+  await expect.poll(() => estado(page)).toBe("resultado");
+  await page.getByRole("button", { name: "Início" }).click();
+  await expect.poll(() => estado(page)).toBe("inicio");
+  await expect(page.getByRole("button", { name: "Voar em Manaus" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("sem teste=1 a página não expõe o gancho de testes", async ({ page }) => {
+  await page.goto("/?semente=7");
+  expect(await page.evaluate(() => window.__dobramundo === undefined)).toBe(true);
+});

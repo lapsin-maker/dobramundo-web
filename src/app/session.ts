@@ -1,0 +1,113 @@
+import { BIOMES } from "../content";
+import type { Biome } from "../content";
+import { MANEUVERS } from "../content";
+import { FlightRun } from "../rules";
+import { KeyboardControl } from "../input/keys";
+import { PointerControl } from "../input/pointer";
+import { BannerList, bannerFor, departureBanner } from "../ui/banners";
+import { FixedStepper } from "./stepper";
+import type { SceneView } from "./view";
+
+export const BIOME_KEY = "amazonia";
+
+export function biome(): Biome {
+  const found = BIOMES[BIOME_KEY];
+  if (found === undefined) throw new Error(`bioma ${BIOME_KEY} não encontrado`);
+  return found;
+}
+
+/** Cria o voo de Manaus: modo Normal com abertura didática, como no Python. */
+export function newRun(seed: number | null): FlightRun {
+  return new FlightRun(biome(), "normal", { intro: true, maneuvers: MANEUVERS, seed });
+}
+
+/** Um voo em andamento: junta as regras, a entrada, o passo fixo e os banners (sem DOM). */
+export class FlightSession {
+  run: FlightRun;
+  readonly keys = new KeyboardControl();
+  readonly pointer = new PointerControl();
+  readonly stepper = new FixedStepper();
+  readonly banners = new BannerList();
+  paused = false;
+  started = false;
+  /** Contagem de batidas desde o último `takeHits()`. */
+  private hits = 0;
+
+  constructor(
+    private readonly view: Pick<SceneView, "screenToPlayerPlane">,
+    seed: number | null = null,
+  ) {
+    this.run = newRun(seed);
+  }
+
+  /** Comando do quadro: teclado (velocidade) tem prioridade; senão o mouse (posição). */
+  command(): { ix: number; iy: number; target: [number, number] | null } {
+    if (this.keys.held) {
+      this.pointer.yieldToKeyboard();
+      const [ix, iy] = this.keys.axes();
+      return { ix, iy, target: null };
+    }
+    const target = this.pointer.target((x, y) => this.view.screenToPlayerPlane(x, y));
+    return { ix: 0, iy: 0, target };
+  }
+
+  /** Um passo fixo das regras. */
+  step(seconds: number): void {
+    if (this.run.finished || this.paused) return;
+    if (!this.started) {
+      this.started = true;
+      this.banners.push(departureBanner(this.run.biome));
+    }
+    const { ix, iy, target } = this.command();
+    this.run.update(seconds, ix, iy, target);
+    this.handleEvents();
+  }
+
+  /** Quadro de tela: converte o tempo real em passos fixos. */
+  frame(frameSeconds: number): void {
+    if (this.paused) {
+      this.run.pauseDurationS += Math.max(0, frameSeconds);
+      return;
+    }
+    const steps = this.stepper.advance(frameSeconds);
+    for (let i = 0; i < steps; i++) this.step(this.stepper.step);
+    this.banners.tick(Math.min(frameSeconds, this.stepper.maxFrame));
+  }
+
+  private handleEvents(): void {
+    const context = { biome: this.run.biome, parts: this.run.parts };
+    for (const [name, data] of this.run.takeEvents()) {
+      if (name === "hit") this.hits += 1;
+      const banner = bannerFor(name, data, context);
+      if (banner !== null) this.banners.push(banner);
+    }
+  }
+
+  takeHits(): number {
+    const hits = this.hits;
+    this.hits = 0;
+    return hits;
+  }
+
+  pause(): boolean {
+    if (this.paused || this.run.finished) return false;
+    this.paused = true;
+    this.run.pauseCount += 1;
+    this.keys.clear();
+    this.pointer.leave();
+    return true;
+  }
+
+  resume(): void {
+    this.paused = false;
+    this.stepper.reset();
+    this.keys.clear();
+  }
+
+  /** Encerra por vontade do jogador: guarda o que coletou, mas não conclui a fase. */
+  quit(): void {
+    if (!this.run.complete && !this.run.gameOver) this.run.interrupted = true;
+    this.run.finished = true;
+    this.paused = false;
+  }
+}
