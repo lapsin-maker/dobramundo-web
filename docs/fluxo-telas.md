@@ -7,7 +7,8 @@ Porte de `core.py` e de `scenes/` da versão Python, adaptado ao navegador. A l�
 ```
 capa --Jogar--> perfis --abrir/criar--> [aviso] --> [piloto] --> [abertura] --> vila
                                          (só na 1ª vez de cada piloto)
-vila <--> mapa --> preparação --Decolar--> (consentimento e calibração, só com o corpo) --> voo
+vila <--> mapa --> preparação --Decolar--> (consentimento e calibração, só com o corpo) --> [ensaio de voo] --> voo
+preparação --Mirar--> treino de mira --> preparação        opções --Rever voo--> ensaio de voo --> opções
 vila <--> hangar | piloto | opções | perfis
 voo --> resultado --Voltar à vila--> vila        resultado --Voar de novo--> voo
 ```
@@ -51,8 +52,21 @@ Depois de cada voo (recursos, pontos, estrelas, recorde, histórico), compra, me
 
 - O avião 3D do voo ainda é o modelo único; modelo, cor e padrão do hangar aparecem nas telas, não no voo.
 - Só a Amazônia é jogável. A Caatinga entra na etapa 5.
-- O tutorial do Python não foi portado.
 - Importar um piloto pelo cursor do corpo depende do navegador aceitar a escolha de arquivo sem clique real.
+
+## Tutorial de controles (etapa 7)
+
+Porte de `scenes/tutorial.py` (`DwellPracticeScene` e `TutorialScene`). A lógica de passos fica em `src/app/tutorialModel.ts` (testada em `tutorialModel.test.ts`); as telas em `src/ui/tutorial.ts` (ensaio) e `src/ui/menus/treinoMira.ts` (mira); `game.ts` só liga os dois (estado `"treino"`, tela `"treino_mira"`).
+
+**Ensaio de voo** (`TutorialScene`), opcional, repetível e sem perder vidas:
+
+- Aparece depois do consentimento e da calibração e antes de cada decolagem enquanto `tutorialVisto` (`tutorial_visto` do Python) for falso, como em `scenes/map.py` (`start`). "Pular treino" e terminar os cinco passos gravam `tutorialVisto` e decolam; Esc, Backspace ou "Voltar ao mapa" saem sem gravar (o ensaio volta na próxima decolagem). "Seguir" passa ao próximo passo sem cumprir o atual.
+- "Rever voo", em Opções, repete o ensaio a qualquer hora (também sem vidas); ao terminar, pular ou sair, volta às Opções (`replay_tutorial` de `scenes/options.py`). Com o corpo escolhido, passa antes pelo consentimento e pela calibração.
+- Voo à parte: sem sorteio de objetos (`spawnEnabled: false`), sem foco nem abertura, avião invencível (`invincible`), nada é assentado no perfil. As batidas não tiram vida; o obstáculo volta ao começo.
+- Cinco passos (`PRACTICE_STEPS`), cada um recomeça com o avião parado no meio: mover (36 unidades em x ou y), pegar o papel (faixa da direita, 240 à frente), passar por cima do obstáculo baixo (altura ≥ 120), por baixo do portal (≤ 60) e desviar da torre (|x| ≥ 112), os três a 450 à frente. "Muito bem!" por 0,65 s e segue sozinho. Teclado, mouse e corpo valem (a mesma prioridade do voo). P pausa e retoma.
+- No navegador as setas de apoio ficam num balão fixo sobre a cena (o Python as desenha na posição projetada do avião e do alvo) e o avião não ganha o anel.
+
+**Treino de mira** (`DwellPracticeScene`): "Mirar" na preparação (e em Opções) leva à tela com um alvo grande; acioná-lo (permanência do editor, clique ou Enter) pede "Agora afaste o cursor do alvo"; com o cursor (corpo ou mouse) a 20 px fora do alvo por 0,35 s, volta à tela de origem. "Pular treino" e "Continuar" também voltam. Não grava nada no perfil.
 
 ## Aquarelas nas telas (etapa 5)
 

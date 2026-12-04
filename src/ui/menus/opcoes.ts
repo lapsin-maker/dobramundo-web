@@ -179,6 +179,12 @@ export class OptionsView extends MenuView {
       this.toggle("Trocar esquerda e direita", "inverterHorizontal"),
       this.number("Permanência nos botões", "permanencia", seconds, "Tempo parado sobre o botão"),
       this.number("Permanência nos editores", "permanenciaEditor", seconds, "Piloto e hangar, mais devagar"),
+      h(
+        "div",
+        { class: "menu__acoes" },
+        menuButton("Rever voo", () => this.host.practiceFlight("opcoes"), { foco: "treino" }),
+        menuButton("Mirar", () => this.host.practiceAim("opcoes"), { foco: "dwell_treino" }),
+      ),
     );
   }
 

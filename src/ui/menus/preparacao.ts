@@ -70,6 +70,7 @@ export class PreparationView extends MenuView {
           className: "botao--grande",
           silent: true,
         }),
+        menuButton("Mirar", () => this.host.practiceAim("preparacao"), { foco: "mirar" }),
         menuButton("Voltar ao mapa", () => this.host.go("mapa"), { foco: "voltar" }),
       ),
     );

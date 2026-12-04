@@ -46,6 +46,9 @@ test("@fumaca capa, piloto, voo curto e resultado", async ({ page }) => {
   await page.getByRole("button", { name: "Voar em Manaus" }).click();
   await expect.poll(() => estado(page)).toBe("preparacao");
   await page.getByRole("button", { name: "Decolar" }).click();
+  // Piloto novo: o ensaio de voo vem antes da primeira decolagem (pulável).
+  await expect.poll(() => estado(page)).toBe("treino");
+  await page.getByRole("button", { name: "Pular treino" }).click();
   await expect.poll(() => estado(page)).toBe("voo");
 
   await page.keyboard.down("ArrowRight");
