@@ -1,0 +1,1730 @@
+{
+ "unidade": "metro",
+ "eixos": "Y para cima, frente +z (piloto: -z)",
+ "modelos": [
+  {
+   "nome": "AM_Samauma",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Samauma.glb",
+   "triangulos": 404,
+   "bytes": 44676,
+   "bbox_min": [
+    -3.6065,
+    0.0,
+    -3.4474
+   ],
+   "bbox_max": [
+    4.035,
+    11.2496,
+    3.8593
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_Acaizeiro",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Acaizeiro.glb",
+   "triangulos": 832,
+   "bytes": 90920,
+   "bbox_min": [
+    -2.3942,
+    -0.0008,
+    -2.2699
+   ],
+   "bbox_max": [
+    2.3919,
+    6.2782,
+    1.9733
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_Buriti",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Buriti.glb",
+   "triangulos": 422,
+   "bytes": 46624,
+   "bbox_min": [
+    -2.633,
+    0.0,
+    -2.7159
+   ],
+   "bbox_max": [
+    2.8067,
+    8.4649,
+    2.7176
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_Seringueira",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Seringueira.glb",
+   "triangulos": 292,
+   "bytes": 32584,
+   "bbox_min": [
+    -2.6936,
+    0.0,
+    -2.5235
+   ],
+   "bbox_max": [
+    2.7361,
+    7.3104,
+    2.0681
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_Heliconia",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Heliconia.glb",
+   "triangulos": 202,
+   "bytes": 22876,
+   "bbox_min": [
+    -0.7745,
+    -0.0044,
+    -0.838
+   ],
+   "bbox_max": [
+    0.8596,
+    2.4868,
+    0.838
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_VitoriaRegia",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_VitoriaRegia.glb",
+   "triangulos": 362,
+   "bytes": 40148,
+   "bbox_min": [
+    -2.318,
+    0.0,
+    -2.0961
+   ],
+   "bbox_max": [
+    2.416,
+    0.45,
+    1.595
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_Palafita",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Palafita.glb",
+   "triangulos": 256,
+   "bytes": 29464,
+   "bbox_min": [
+    -1.6,
+    0.0,
+    -1.2
+   ],
+   "bbox_max": [
+    2.71,
+    3.95,
+    1.2
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_CasaFlutuante",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_CasaFlutuante.glb",
+   "triangulos": 171,
+   "bytes": 20252,
+   "bbox_min": [
+    -1.7,
+    0.0,
+    -1.25
+   ],
+   "bbox_max": [
+    1.7,
+    2.845,
+    1.25
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_PalafitaSolar",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_PalafitaSolar.glb",
+   "triangulos": 463,
+   "bytes": 52612,
+   "bbox_min": [
+    -1.7,
+    0.0,
+    -1.3
+   ],
+   "bbox_max": [
+    1.7,
+    4.09,
+    1.3
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_TeatroAmazonas",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_TeatroAmazonas.glb",
+   "triangulos": 462,
+   "bytes": 51676,
+   "bbox_min": [
+    -3.5,
+    0.0,
+    -2.3
+   ],
+   "bbox_max": [
+    3.5,
+    7.65,
+    2.3
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_PonteEstaiada",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_PonteEstaiada.glb",
+   "triangulos": 180,
+   "bytes": 20456,
+   "bbox_min": [
+    -8.0,
+    0.0,
+    -0.6
+   ],
+   "bbox_max": [
+    8.0,
+    8.3,
+    0.6
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_BarcoRegional",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_BarcoRegional.glb",
+   "triangulos": 116,
+   "bytes": 13560,
+   "bbox_min": [
+    -3.0,
+    0.0,
+    -0.81
+   ],
+   "bbox_max": [
+    3.01,
+    2.4,
+    0.81
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_BarcoSolar",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_BarcoSolar.glb",
+   "triangulos": 286,
+   "bytes": 33488,
+   "bbox_min": [
+    -2.2,
+    0.0,
+    -0.76
+   ],
+   "bbox_max": [
+    2.21,
+    1.5963,
+    0.76
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_Termeletrica",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Termeletrica.glb",
+   "triangulos": 614,
+   "bytes": 68144,
+   "bbox_min": [
+    -2.6,
+    0.0,
+    -1.6
+   ],
+   "bbox_max": [
+    4.1,
+    11.475,
+    1.6
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_GuindastePorto",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_GuindastePorto.glb",
+   "triangulos": 120,
+   "bytes": 14004,
+   "bbox_min": [
+    -1.6,
+    0.0,
+    -1.2
+   ],
+   "bbox_max": [
+    1.6,
+    6.425,
+    4.8
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_Containers",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Containers.glb",
+   "triangulos": 350,
+   "bytes": 38836,
+   "bbox_min": [
+    -1.2,
+    0.0,
+    -0.51
+   ],
+   "bbox_max": [
+    3.8,
+    2.0,
+    1.61
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_ChamineTermeletrica",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_ChamineTermeletrica.glb",
+   "triangulos": 302,
+   "bytes": 33672,
+   "bbox_min": [
+    -0.7,
+    0.0,
+    -1.0056
+   ],
+   "bbox_max": [
+    1.712,
+    11.6125,
+    1.0653
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_Balsa",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_Balsa.glb",
+   "triangulos": 177,
+   "bytes": 20136,
+   "bbox_min": [
+    -2.0,
+    0.0,
+    -1.1
+   ],
+   "bbox_max": [
+    2.1,
+    1.35,
+    1.1
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_PassarelaPalafita",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_PassarelaPalafita.glb",
+   "triangulos": 300,
+   "bytes": 33452,
+   "bbox_min": [
+    -2.8,
+    0.0,
+    -0.65
+   ],
+   "bbox_max": [
+    2.8,
+    4.58,
+    0.67
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_VitoriaRegiaSolar",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_VitoriaRegiaSolar.glb",
+   "triangulos": 481,
+   "bytes": 54516,
+   "bbox_min": [
+    -2.0,
+    0.0,
+    -2.0
+   ],
+   "bbox_max": [
+    2.0,
+    1.99,
+    2.0
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_PassarelaCopa",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_PassarelaCopa.glb",
+   "triangulos": 800,
+   "bytes": 87452,
+   "bbox_min": [
+    -3.8148,
+    0.0,
+    -1.5658
+   ],
+   "bbox_max": [
+    3.7992,
+    5.888,
+    1.8043
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "AM_TorreBioenergia",
+   "bioma": "amazonia",
+   "arquivo": "modelos/AM_TorreBioenergia.glb",
+   "triangulos": 338,
+   "bytes": 39888,
+   "bbox_min": [
+    -1.248,
+    0.0,
+    -0.7133
+   ],
+   "bbox_max": [
+    1.248,
+    9.1,
+    0.7133
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Mandacaru",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Mandacaru.glb",
+   "triangulos": 345,
+   "bytes": 38308,
+   "bbox_min": [
+    -1.5773,
+    0.0,
+    -1.5763
+   ],
+   "bbox_max": [
+    1.8205,
+    6.45,
+    1.3584
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_MandacaruGigante",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_MandacaruGigante.glb",
+   "triangulos": 232,
+   "bytes": 26104,
+   "bbox_min": [
+    -1.478,
+    0.0,
+    -0.6583
+   ],
+   "bbox_max": [
+    1.5468,
+    10.324,
+    1.6034
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_XiqueXique",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_XiqueXique.glb",
+   "triangulos": 296,
+   "bytes": 33016,
+   "bbox_min": [
+    -0.59,
+    0.0,
+    -1.3227
+   ],
+   "bbox_max": [
+    1.5031,
+    1.68,
+    0.4984
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Macambira",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Macambira.glb",
+   "triangulos": 104,
+   "bytes": 12292,
+   "bbox_min": [
+    -1.1478,
+    -0.225,
+    -1.0057
+   ],
+   "bbox_max": [
+    0.9547,
+    0.9417,
+    1.0372
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Juazeiro",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Juazeiro.glb",
+   "triangulos": 381,
+   "bytes": 42212,
+   "bbox_min": [
+    -1.4499,
+    -0.0085,
+    -1.9365
+   ],
+   "bbox_max": [
+    2.9072,
+    4.7695,
+    2.1665
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Umbuzeiro",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Umbuzeiro.glb",
+   "triangulos": 376,
+   "bytes": 41656,
+   "bbox_min": [
+    -2.2319,
+    0.0,
+    -2.2606
+   ],
+   "bbox_max": [
+    2.2708,
+    2.9248,
+    1.8119
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Carnauba",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Carnauba.glb",
+   "triangulos": 306,
+   "bytes": 34092,
+   "bbox_min": [
+    -2.6106,
+    0.0,
+    -2.3493
+   ],
+   "bbox_max": [
+    2.1794,
+    6.114,
+    2.4895
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Mangueira",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Mangueira.glb",
+   "triangulos": 505,
+   "bytes": 55588,
+   "bbox_min": [
+    -2.3643,
+    0.0,
+    -1.9635
+   ],
+   "bbox_max": [
+    2.1084,
+    4.82,
+    2.2022
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_CasaTaipa",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_CasaTaipa.glb",
+   "triangulos": 118,
+   "bytes": 13756,
+   "bbox_min": [
+    -1.5,
+    0.0,
+    -1.2
+   ],
+   "bbox_max": [
+    1.5,
+    2.32,
+    1.9813
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_CisternaPlacas",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_CisternaPlacas.glb",
+   "triangulos": 128,
+   "bytes": 14872,
+   "bbox_min": [
+    -1.46,
+    0.0,
+    -1.46
+   ],
+   "bbox_max": [
+    2.26,
+    1.39,
+    1.46
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Galpao",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Galpao.glb",
+   "triangulos": 158,
+   "bytes": 18056,
+   "bbox_min": [
+    -3.0,
+    0.0,
+    -4.5
+   ],
+   "bbox_max": [
+    3.0,
+    4.4,
+    5.55
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_CaixaDagua",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_CaixaDagua.glb",
+   "triangulos": 248,
+   "bytes": 27812,
+   "bbox_min": [
+    -1.25,
+    0.0,
+    -1.3445
+   ],
+   "bbox_max": [
+    1.3542,
+    4.95,
+    1.3445
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_TorreTransmissao",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_TorreTransmissao.glb",
+   "triangulos": 724,
+   "bytes": 79268,
+   "bbox_min": [
+    -1.05,
+    -0.0214,
+    -0.57
+   ],
+   "bbox_max": [
+    1.05,
+    8.049,
+    0.57
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_UsinaSolar",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_UsinaSolar.glb",
+   "triangulos": 770,
+   "bytes": 84972,
+   "bbox_min": [
+    -3.6,
+    0.0,
+    -3.5
+   ],
+   "bbox_max": [
+    3.6,
+    1.2044,
+    3.5
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Aerogerador",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Aerogerador.glb",
+   "triangulos": 198,
+   "bytes": 22428,
+   "bbox_min": [
+    -3.6773,
+    0.0,
+    -1.4
+   ],
+   "bbox_max": [
+    3.6573,
+    14.97,
+    0.8883
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Videira",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Videira.glb",
+   "triangulos": 554,
+   "bytes": 60876,
+   "bbox_min": [
+    -3.8237,
+    0.0,
+    -2.3
+   ],
+   "bbox_max": [
+    3.8,
+    2.1536,
+    2.3618
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Carranca",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Carranca.glb",
+   "triangulos": 477,
+   "bytes": 52564,
+   "bbox_min": [
+    -3.1,
+    0.0,
+    -1.4847
+   ],
+   "bbox_max": [
+    3.9045,
+    5.185,
+    1.4847
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_PonteSaoFrancisco",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_PonteSaoFrancisco.glb",
+   "triangulos": 480,
+   "bytes": 52868,
+   "bbox_min": [
+    -9.0,
+    0.0,
+    -0.71
+   ],
+   "bbox_max": [
+    9.0,
+    2.95,
+    0.71
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_CaminhaoPipa",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_CaminhaoPipa.glb",
+   "triangulos": 202,
+   "bytes": 22848,
+   "bbox_min": [
+    -2.25,
+    0.0,
+    -0.725
+   ],
+   "bbox_max": [
+    2.6,
+    1.76,
+    0.725
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_Carroca",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_Carroca.glb",
+   "triangulos": 254,
+   "bytes": 28472,
+   "bbox_min": [
+    -1.2,
+    0.0,
+    -0.76
+   ],
+   "bbox_max": [
+    4.2763,
+    1.6962,
+    0.76
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_PorticoIrrigacao",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_PorticoIrrigacao.glb",
+   "triangulos": 1390,
+   "bytes": 151184,
+   "bbox_min": [
+    -7.32,
+    -0.0223,
+    -0.52
+   ],
+   "bbox_max": [
+    7.32,
+    5.875,
+    0.52
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "CA_PorticoSolar",
+   "bioma": "caatinga",
+   "arquivo": "modelos/CA_PorticoSolar.glb",
+   "triangulos": 1064,
+   "bytes": 116756,
+   "bbox_min": [
+    -7.1,
+    0.0,
+    -1.5376
+   ],
+   "bbox_max": [
+    7.1,
+    6.0521,
+    1.5295
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "papel",
+   "bioma": "comum",
+   "arquivo": "modelos/papel.glb",
+   "triangulos": 238,
+   "bytes": 26740,
+   "bbox_min": [
+    -0.3777,
+    0.0,
+    -0.3622
+   ],
+   "bbox_max": [
+    0.3743,
+    0.96,
+    0.414
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "plastico",
+   "bioma": "comum",
+   "arquivo": "modelos/plastico.glb",
+   "triangulos": 336,
+   "bytes": 37340,
+   "bbox_min": [
+    -0.36,
+    0.0,
+    -0.36
+   ],
+   "bbox_max": [
+    0.36,
+    1.18,
+    0.36
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "metal",
+   "bioma": "comum",
+   "arquivo": "modelos/metal.glb",
+   "triangulos": 226,
+   "bytes": 25448,
+   "bbox_min": [
+    -0.36,
+    0.0,
+    -0.36
+   ],
+   "bbox_max": [
+    0.36,
+    0.85,
+    0.36
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "vidro",
+   "bioma": "comum",
+   "arquivo": "modelos/vidro.glb",
+   "triangulos": 298,
+   "bytes": 33228,
+   "bbox_min": [
+    -0.36,
+    0.0,
+    -0.36
+   ],
+   "bbox_max": [
+    0.36,
+    1.03,
+    0.36
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "VL_PontoTroca",
+   "bioma": "comum",
+   "arquivo": "modelos/VL_PontoTroca.glb",
+   "triangulos": 180,
+   "bytes": 20480,
+   "bbox_min": [
+    -2.55,
+    0.0,
+    -1.05
+   ],
+   "bbox_max": [
+    2.55,
+    2.14,
+    1.05
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "VL_Horta",
+   "bioma": "comum",
+   "arquivo": "modelos/VL_Horta.glb",
+   "triangulos": 332,
+   "bytes": 36900,
+   "bbox_min": [
+    -2.3,
+    0.0,
+    -0.4
+   ],
+   "bbox_max": [
+    3.35,
+    1.12,
+    0.5902
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "VL_PaineisSolares",
+   "bioma": "comum",
+   "arquivo": "modelos/VL_PaineisSolares.glb",
+   "triangulos": 206,
+   "bytes": 25636,
+   "bbox_min": [
+    -1.3055,
+    0.0,
+    -1.1
+   ],
+   "bbox_max": [
+    1.3055,
+    2.3695,
+    1.1
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "VL_TelhadoVerde",
+   "bioma": "comum",
+   "arquivo": "modelos/VL_TelhadoVerde.glb",
+   "triangulos": 544,
+   "bytes": 60548,
+   "bbox_min": [
+    -1.4,
+    0.0,
+    -1.2
+   ],
+   "bbox_max": [
+    1.4,
+    2.946,
+    1.26
+   ],
+   "partes": [
+    "main"
+   ],
+   "ancoras": []
+  },
+  {
+   "nome": "PILOTO_corpo_sentada",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_corpo_sentada.glb",
+   "triangulos": 798,
+   "bytes": 89452,
+   "bbox_min": [
+    -0.4973,
+    -0.4575,
+    -0.6007
+   ],
+   "bbox_max": [
+    0.6866,
+    1.4116,
+    0.4007
+   ],
+   "partes": [
+    "base",
+    "shirt",
+    "skin"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_corpo_segura",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_corpo_segura.glb",
+   "triangulos": 754,
+   "bytes": 84708,
+   "bbox_min": [
+    -0.4973,
+    -0.751,
+    -0.5466
+   ],
+   "bbox_max": [
+    0.4973,
+    1.4116,
+    0.4007
+   ],
+   "partes": [
+    "base",
+    "shirt",
+    "skin"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_corpo_lanca",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_corpo_lanca.glb",
+   "triangulos": 754,
+   "bytes": 84708,
+   "bbox_min": [
+    -0.5466,
+    -0.751,
+    -0.7066
+   ],
+   "bbox_max": [
+    0.5866,
+    1.4116,
+    0.4007
+   ],
+   "partes": [
+    "base",
+    "shirt",
+    "skin"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_curto",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_curto.glb",
+   "triangulos": 96,
+   "bytes": 11548,
+   "bbox_min": [
+    -0.4284,
+    0.696,
+    -0.3754
+   ],
+   "bbox_max": [
+    0.4297,
+    1.444,
+    0.495
+   ],
+   "partes": [
+    "hair_curto"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_cacheado",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_cacheado.glb",
+   "triangulos": 408,
+   "bytes": 45264,
+   "bbox_min": [
+    -0.5298,
+    0.7101,
+    -0.4132
+   ],
+   "bbox_max": [
+    0.5322,
+    1.5585,
+    0.5366
+   ],
+   "partes": [
+    "hair_cacheado"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_crespo",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_crespo.glb",
+   "triangulos": 96,
+   "bytes": 11556,
+   "bbox_min": [
+    -0.6022,
+    0.56,
+    -0.4602
+   ],
+   "bbox_max": [
+    0.5972,
+    1.8,
+    0.734
+   ],
+   "partes": [
+    "hair_crespo"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_longo",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_longo.glb",
+   "triangulos": 126,
+   "bytes": 14776,
+   "bbox_min": [
+    -0.49,
+    0.5,
+    -0.3754
+   ],
+   "bbox_max": [
+    0.49,
+    1.444,
+    0.495
+   ],
+   "partes": [
+    "hair_longo"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_trancas",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_trancas.glb",
+   "triangulos": 240,
+   "bytes": 27112,
+   "bbox_min": [
+    -0.4821,
+    0.165,
+    -0.3754
+   ],
+   "bbox_max": [
+    0.4821,
+    1.444,
+    0.495
+   ],
+   "partes": [
+    "hair_trancas"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_coque",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_coque.glb",
+   "triangulos": 128,
+   "bytes": 15004,
+   "bbox_min": [
+    -0.4284,
+    0.696,
+    -0.3754
+   ],
+   "bbox_max": [
+    0.4297,
+    1.66,
+    0.495
+   ],
+   "partes": [
+    "hair_coque"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_franja",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_franja.glb",
+   "triangulos": 106,
+   "bytes": 12636,
+   "bbox_min": [
+    -0.4203,
+    0.7031,
+    -0.48
+   ],
+   "bbox_max": [
+    0.4215,
+    1.4369,
+    0.4868
+   ],
+   "partes": [
+    "hair_franja"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_chiquinhas",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_chiquinhas.glb",
+   "triangulos": 204,
+   "bytes": 23872,
+   "bbox_min": [
+    -0.6568,
+    0.7031,
+    -0.3672
+   ],
+   "bbox_max": [
+    0.6568,
+    1.4369,
+    0.4868
+   ],
+   "partes": [
+    "base",
+    "hair_chiquinhas"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_moicano",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_moicano.glb",
+   "triangulos": 84,
+   "bytes": 10260,
+   "bbox_min": [
+    -0.1063,
+    1.285,
+    -0.3863
+   ],
+   "bbox_max": [
+    0.1063,
+    1.55,
+    0.4263
+   ],
+   "partes": [
+    "hair_moicano"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hair_puffs",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hair_puffs.glb",
+   "triangulos": 204,
+   "bytes": 23212,
+   "bbox_min": [
+    -0.6068,
+    0.7101,
+    -0.359
+   ],
+   "bbox_max": [
+    0.6192,
+    1.58,
+    0.4786
+   ],
+   "partes": [
+    "hair_puffs"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hijab",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hijab.glb",
+   "triangulos": 236,
+   "bytes": 26656,
+   "bbox_min": [
+    -0.4607,
+    0.38,
+    -0.4083
+   ],
+   "bbox_max": [
+    0.4621,
+    1.5592,
+    0.5354
+   ],
+   "partes": [
+    "hijab"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_glasses_redondo",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_glasses_redondo.glb",
+   "triangulos": 166,
+   "bytes": 19916,
+   "bbox_min": [
+    -0.4317,
+    0.93,
+    -0.47
+   ],
+   "bbox_max": [
+    0.4317,
+    1.13,
+    0.0545
+   ],
+   "partes": [
+    "glasses_redondo"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_glasses_quadrado",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_glasses_quadrado.glb",
+   "triangulos": 70,
+   "bytes": 9544,
+   "bbox_min": [
+    -0.4317,
+    0.955,
+    -0.47
+   ],
+   "bbox_max": [
+    0.4317,
+    1.105,
+    0.0545
+   ],
+   "partes": [
+    "glasses_quadrado"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_glasses_sol",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_glasses_sol.glb",
+   "triangulos": 166,
+   "bytes": 19904,
+   "bbox_min": [
+    -0.4317,
+    0.93,
+    -0.47
+   ],
+   "bbox_max": [
+    0.4317,
+    1.13,
+    0.0545
+   ],
+   "partes": [
+    "glasses_sol"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_acc_bone",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_acc_bone.glb",
+   "triangulos": 94,
+   "bytes": 11328,
+   "bbox_min": [
+    -0.4536,
+    0.8025,
+    -0.59
+   ],
+   "bbox_max": [
+    0.4536,
+    1.55,
+    0.4836
+   ],
+   "partes": [
+    "acc_bone"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_acc_lenco",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_acc_lenco.glb",
+   "triangulos": 92,
+   "bytes": 11116,
+   "bbox_min": [
+    -0.4494,
+    0.76,
+    -0.4094
+   ],
+   "bbox_max": [
+    0.4494,
+    1.4236,
+    0.5566
+   ],
+   "partes": [
+    "acc_lenco"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_acc_abafador",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_acc_abafador.glb",
+   "triangulos": 216,
+   "bytes": 24520,
+   "bbox_min": [
+    -0.5443,
+    0.83,
+    -0.13
+   ],
+   "bbox_max": [
+    0.5443,
+    1.5243,
+    0.17
+   ],
+   "partes": [
+    "acc_abafador"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_acc_capacete",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_acc_capacete.glb",
+   "triangulos": 252,
+   "bytes": 29196,
+   "bbox_min": [
+    -0.47,
+    0.6573,
+    -0.4157
+   ],
+   "bbox_max": [
+    0.47,
+    1.4427,
+    0.4694
+   ],
+   "partes": [
+    "acc_capacete"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_acc_flor",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_acc_flor.glb",
+   "triangulos": 84,
+   "bytes": 10248,
+   "bbox_min": [
+    0.1772,
+    1.1484,
+    -0.1676
+   ],
+   "bbox_max": [
+    0.5028,
+    1.4516,
+    -0.0324
+   ],
+   "partes": [
+    "acc_flor"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_acc_tiara",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_acc_tiara.glb",
+   "triangulos": 136,
+   "bytes": 15868,
+   "bbox_min": [
+    -0.4747,
+    1.0361,
+    -0.0586
+   ],
+   "bbox_max": [
+    0.4747,
+    1.5147,
+    0.0406
+   ],
+   "partes": [
+    "acc_tiara"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_acc_coroa",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_acc_coroa.glb",
+   "triangulos": 118,
+   "bytes": 14708,
+   "bbox_min": [
+    -0.3836,
+    1.32,
+    -0.2875
+   ],
+   "bbox_max": [
+    0.3836,
+    1.56,
+    0.4285
+   ],
+   "partes": [
+    "acc_coroa"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_hearing",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_hearing.glb",
+   "triangulos": 44,
+   "bytes": 5924,
+   "bbox_min": [
+    -0.5235,
+    0.92,
+    -0.0435
+   ],
+   "bbox_max": [
+    0.5235,
+    1.1,
+    0.155
+   ],
+   "partes": [
+    "hearing"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  },
+  {
+   "nome": "PILOTO_chair",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_chair.glb",
+   "triangulos": 332,
+   "bytes": 37028,
+   "bbox_min": [
+    -0.485,
+    -0.54,
+    -0.52
+   ],
+   "bbox_max": [
+    0.485,
+    0.7434,
+    0.49
+   ],
+   "partes": [
+    "chair"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
+  }
+ ],
+ "falhas": []
+}
