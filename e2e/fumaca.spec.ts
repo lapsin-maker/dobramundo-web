@@ -9,8 +9,22 @@ test("@fumaca capa, piloto, voo curto e resultado", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "warning" || message.type() === "error") warnings.push(message.text());
+  });
+
   await page.goto("/?teste=1&semente=7&memoria=1&qualidade=baixa");
   await expect(page.getByRole("button", { name: "Jogar", exact: true })).toBeVisible();
+  // Sem WebGL a capa avisa e desabilita "Jogar": diga por quê, em vez de esperar o tempo-limite.
+  const webgl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    return { webgl2: canvas.getContext("webgl2") !== null, webgl1: canvas.getContext("webgl") !== null };
+  });
+  const erro3d = page.locator("#erro-3d");
+  if (await erro3d.isVisible()) {
+    throw new Error(`a cena 3D não iniciou (${JSON.stringify(webgl)}): ${warnings.join(" | ")}`);
+  }
   await page.getByRole("button", { name: "Jogar", exact: true }).click();
   await expect.poll(() => tela(page)).toBe("perfis");
   await page.getByRole("button", { name: "Novo piloto" }).click();
