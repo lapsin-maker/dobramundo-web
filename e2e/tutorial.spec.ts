@@ -61,6 +61,12 @@ test("o ensaio vem antes da primeira decolagem e os cinco passos se cumprem com 
   expect(await treino(page)).toMatchObject({ passo: "move", indice: 0, total: 5, depois: "voo", pausado: false });
   await expect(page.getByRole("heading", { name: "Mova o avião" })).toBeVisible();
   await expect(page.getByText("Treino · 1/5")).toBeVisible();
+  // As setas e o anel seguem o avião (camada escondida dos leitores de tela); o balão fixo só é reserva.
+  const guia = page.locator(".treino__guia");
+  await expect(guia).toHaveAttribute("aria-hidden", "true");
+  await expect(guia.locator(".treino__guia-anel")).toBeVisible();
+  await expect(guia.locator(".treino__guia-seta:not([visibility])")).toHaveCount(4);
+  await expect(page.locator(".treino__seta")).toBeHidden();
   await expect(page.getByRole("img", { name: "Treino: sem perder vidas" })).toBeVisible();
 
   const teclas = ["ArrowRight", "ArrowRight", "ArrowUp", "ArrowDown", "ArrowRight"];
