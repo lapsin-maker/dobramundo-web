@@ -21,7 +21,15 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     // Firefox e WebKit rodam só a fumaça (e2e/fumaca.spec.ts, marcada com @fumaca): a suíte completa é do Chromium.
-    { name: "firefox", use: { ...devices["Desktop Firefox"] }, grep: /@fumaca/ },
+    {
+      name: "firefox",
+      use: {
+        ...devices["Desktop Firefox"],
+        // O Firefox sem tela da CI desliga o WebGL; estas preferências pedem o WebGL por software.
+        launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false } },
+      },
+      grep: /@fumaca/,
+    },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, grep: /@fumaca/ },
   ],
 });

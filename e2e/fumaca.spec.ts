@@ -23,6 +23,15 @@ test("@fumaca capa, piloto, voo curto e resultado", async ({ page }) => {
   });
   const erro3d = page.locator("#erro-3d");
   if (await erro3d.isVisible()) {
+    // Navegador sem nenhum WebGL (acontece no Firefox sem tela da CI): a capa deve explicar e
+    // desabilitar "Jogar". O voo em si não dá para testar aqui.
+    if (!webgl.webgl1 && !webgl.webgl2) {
+      await expect(page.getByRole("button", { name: "Jogar", exact: true })).toBeDisabled();
+      expect(errors).toEqual([]);
+      test.info().annotations.push({ type: "sem WebGL", description: warnings.join(" | ") });
+      test.skip(true, "navegador sem WebGL: só a mensagem da capa foi conferida");
+      return;
+    }
     throw new Error(`a cena 3D não iniciou (${JSON.stringify(webgl)}): ${warnings.join(" | ")}`);
   }
   await page.getByRole("button", { name: "Jogar", exact: true }).click();
