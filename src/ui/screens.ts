@@ -157,15 +157,20 @@ export class HudView {
   }
 }
 
+export const PAUSE_HINT = "Aperte P ou Esc para continuar.";
+export const PAUSE_HINT_BODY = "Aperte P ou Esc, ou fique parado sobre o botão por 2 segundos.";
+
 export class PauseView {
   readonly el: HTMLElement;
   readonly resumeButton: HTMLButtonElement;
+  private readonly hint: HTMLElement;
 
   constructor(onResume: () => void, onQuit: () => void) {
     this.resumeButton = h("button", { class: "botao", type: "button" }, UI.continuar);
     const quit = h("button", { class: "botao botao--sec", type: "button" }, UI.encerrar);
     this.resumeButton.addEventListener("click", onResume);
     quit.addEventListener("click", onQuit);
+    this.hint = h("p", { class: "painel__dica", role: "status", "aria-live": "polite" }, PAUSE_HINT);
     this.el = h(
       "div",
       { class: "tela", role: "dialog", "aria-modal": "true", "aria-labelledby": "pausa-titulo", hidden: true },
@@ -173,10 +178,16 @@ export class PauseView {
         "div",
         { class: "painel" },
         h("h2", { id: "pausa-titulo" }, UI.pausado),
-        h("p", { class: "painel__dica" }, "Aperte P ou Esc para continuar."),
+        this.hint,
         h("div", { class: "painel__botoes" }, this.resumeButton, quit),
       ),
     );
+  }
+
+  /** Texto de apoio da pausa; `alert` destaca avisos como "Volte para a frente da câmera". */
+  setMessage(text: string, alert = false): void {
+    setText(this.hint, text);
+    this.el.dataset["aviso"] = String(alert);
   }
 
   show(visible: boolean): void {
