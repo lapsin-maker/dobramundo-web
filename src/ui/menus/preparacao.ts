@@ -1,6 +1,8 @@
 /** Preparação do voo: ritmo (Normal ou Difícil), controle e decolagem. */
 
 import { BIOMES } from "../../content";
+import { challengeLabel } from "../../app/optionsModel";
+import { challengeThemeFor } from "../../rules/challenges";
 import { MODE_LABELS } from "../../save/profile";
 import { ControlPicker } from "../controle";
 import { h, setText } from "../dom";
@@ -28,6 +30,15 @@ export class PreparationView extends MenuView {
     this.error.hidden = text === "";
   }
 
+  /** Desafio escolhido pelo supervisor (nada no voo aleatório): tema da região e semente. */
+  private challengeNote(): HTMLElement | string {
+    const seed = this.host.profile.opcoes.sementeDesafio;
+    if (seed === 0) return "";
+    const theme = challengeThemeFor(this.host.biomeKey, seed);
+    const text = theme === null ? challengeLabel(seed) : `${theme.title} · ${challengeLabel(seed)}`;
+    return h("p", { class: "menu__dica", "data-desafio": String(seed) }, text);
+  }
+
   protected render(): void {
     const profile = this.host.profile;
     const biome = BIOMES[this.host.biomeKey];
@@ -44,6 +55,7 @@ export class PreparationView extends MenuView {
     }
     this.content.replaceChildren(
       h("p", { class: "menu__sub" }, biome === undefined ? "" : `Destino: ${biome.city} · ${biome.name}`),
+      this.challengeNote(),
       h(
         "section",
         { class: "controle" },

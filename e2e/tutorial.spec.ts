@@ -155,7 +155,7 @@ test("Pular treino marca como visto, decola e não volta a aparecer; 'Rever voo'
 test("o mouse também cumpre o primeiro passo", async ({ page }) => {
   const errors = await abrir(page);
   await decolarParaOTreino(page);
-  const caixa = await page.locator("canvas").boundingBox();
+  const caixa = await page.locator("#mundo").boundingBox();
   if (caixa === null) throw new Error("sem canvas");
   await page.mouse.move(caixa.x + caixa.width * 0.5, caixa.y + caixa.height * 0.5);
   await page.mouse.move(caixa.x + caixa.width * 0.92, caixa.y + caixa.height * 0.5, { steps: 4 });
