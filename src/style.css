@@ -2075,3 +2075,195 @@ kbd {
   color: var(--tinta);
   text-decoration: underline;
 }
+
+/* ------------------------------------------------- ensaio de voo e treino de mira */
+.treino {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: "Nunito", system-ui, sans-serif;
+}
+
+.treino__painel {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(36rem, calc(100% - 12rem));
+  padding: 0.6rem 1.1rem;
+  border: 3px solid var(--tinta);
+  border-radius: 20px;
+}
+
+.treino__icone {
+  flex: none;
+  min-width: 4.2rem;
+  text-align: center;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--azul-escuro);
+}
+
+.treino__texto {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.treino__contagem {
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.treino__titulo {
+  margin: 0;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.6rem;
+}
+
+.treino__dica {
+  margin: 0;
+  font-weight: 700;
+}
+
+.treino__vidas {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  gap: 0.25rem;
+  border: 2px solid #2e7d32;
+}
+
+.treino__coracao {
+  width: 26px;
+  height: 26px;
+  fill: #2e7d32;
+}
+
+.treino__seta {
+  position: absolute;
+  left: 50%;
+  bottom: 28%;
+  transform: translateX(-50%);
+  padding: 0.1rem 1.2rem;
+  border: 4px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--ouro);
+  color: var(--tinta);
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  animation: treino-pulso 1.1s ease-in-out infinite;
+}
+
+@keyframes treino-pulso {
+  50% {
+    transform: translateX(-50%) scale(1.08);
+  }
+}
+
+.reduzir-movimento .treino__seta {
+  animation: none;
+}
+
+.treino__sucesso {
+  position: absolute;
+  left: 50%;
+  top: 32%;
+  transform: translateX(-50%);
+  padding: 0.6rem 2rem;
+  border: 3px solid #2e7d32;
+  border-radius: 18px;
+  background: var(--cartao);
+  color: #2e7d32;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.treino__acoes {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.treino__acoes .botao,
+.treino__pausa {
+  pointer-events: auto;
+}
+
+.mira__cena {
+  display: grid;
+  place-items: center;
+  width: min(100%, 28rem);
+  min-height: 14rem;
+  padding: 1rem;
+}
+
+.mira__cena--saida {
+  justify-items: start;
+}
+
+.mira__cena--saida::after {
+  content: "→";
+  justify-self: end;
+  font-size: 3rem;
+  color: var(--azul-escuro);
+}
+
+.mira__instrucao {
+  margin: 0;
+  padding: 0.4rem 1.2rem;
+  border: 3px solid var(--azul);
+  border-radius: 18px;
+  background: var(--cartao);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mira__alvo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 11rem;
+}
+
+.mira__icone {
+  width: 4.75rem;
+  height: 4.75rem;
+}
+
+.mira__anel-externo {
+  fill: none;
+  stroke: var(--azul-escuro);
+  stroke-width: 4;
+}
+
+.mira__anel-interno {
+  fill: none;
+  stroke: #1f8a7a;
+  stroke-width: 4;
+}
+
+.mira__centro {
+  fill: #ef7d22;
+}
+
+.mira__cruz {
+  fill: none;
+  stroke: var(--azul-escuro);
+  stroke-width: 3;
+}

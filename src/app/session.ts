@@ -38,6 +38,8 @@ export interface SessionSetup {
   mode?: string;
   run?: FlightRunOptions;
   onEvent?: (name: string, data: unknown) => void;
+  /** Chamado depois de cada passo fixo das regras (o ensaio confere o passo aqui). */
+  onStep?: () => void;
 }
 
 /** Cria o voo do bioma: sem opções, modo Normal com abertura didática, como no Python. */
@@ -93,6 +95,7 @@ export class FlightSession {
     const { ix, iy, target } = this.command();
     this.run.update(seconds, ix, iy, target);
     this.handleEvents();
+    this.setup.onStep?.();
   }
 
   /** Quadro de tela: converte o tempo real em passos fixos. */

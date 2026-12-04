@@ -25,11 +25,13 @@ import { OptionsView } from "../ui/menus/opcoes";
 import { ProfilesView } from "../ui/menus/perfis";
 import { PilotView } from "../ui/menus/piloto";
 import { PreparationView } from "../ui/menus/preparacao";
+import { AimPracticeView } from "../ui/menus/treinoMira";
 import { VillageView } from "../ui/menus/vila";
 import { hudModel } from "../ui/hud";
 import { resultModel } from "../ui/result";
 import type { ResultExtra } from "../ui/result";
 import { HudView, PAUSE_HINT, PAUSE_HINT_BODY, PauseView, ResultView } from "../ui/screens";
+import { TutorialView } from "../ui/tutorial";
 import { BodyHub, KEYBOARD_CONTROL } from "./bodyHub";
 import { flightSetup } from "./flightSetup";
 import { nextEntryScreen } from "./flow";
@@ -40,12 +42,13 @@ import { QualityGovernor } from "./quality";
 import { sceneConfigFor } from "./sceneConfig";
 import { BIOME_KEY, FlightSession, biome, playableBiomeKey } from "./session";
 import { STEP_S } from "./stepper";
+import { Rehearsal, prepareRehearsalRun } from "./tutorialModel";
 import { ensureVillageRequests, nextBuildHint } from "./village";
 import type { SceneView, ViewFactory } from "./view";
 
 /** "inicio" é a capa; "menu" cobre as telas de piloto, vila, mapa, hangar e opções. */
 export type GameState =
-  "inicio" | "menu" | "preparacao" | "consentimento" | "calibracao" | "voo" | "pausa" | "resultado";
+  "inicio" | "menu" | "preparacao" | "consentimento" | "calibracao" | "voo" | "pausa" | "resultado" | "treino";
 
 /** Por que o voo está pausado: pedido de quem joga, ausência diante da câmera ou câmera que parou. */
 export type PauseReason = "manual" | "ausencia" | "camera";
@@ -57,6 +60,20 @@ export interface BodyState {
   visivel: boolean;
   progresso: number;
   eixos: [number, number];
+}
+
+/** Ensaio de voo em andamento, para os testes. */
+export interface RehearsalState {
+  /** Tipo do passo atual: move, collect, up, down ou side. */
+  passo: string;
+  /** Posição do passo (0 a 4). */
+  indice: number;
+  total: number;
+  /** "Muito bem!" na tela. */
+  sucesso: boolean;
+  pausado: boolean;
+  /** Para onde o ensaio vai ao terminar: "voo" (decola) ou uma tela de menu. */
+  depois: string;
 }
 
 /** O que a página de testes (?teste=1) enxerga em window.__dobramundo. */
@@ -71,6 +88,8 @@ export interface TestHook {
   readonly pausaMotivo: PauseReason | null;
   /** Estado do controle corporal, ou null com teclado e mouse. */
   readonly corpo: BodyState | null;
+  /** Ensaio de voo em andamento (estado "treino"), ou null. */
+  readonly treino: RehearsalState | null;
   /** Bioma do voo escolhido no mapa (amazonia ou caatinga). */
   readonly bioma: string;
   /** Resolve quando os modelos 3D em uso terminaram de carregar. */
@@ -138,6 +157,14 @@ export class Game implements MenuHost {
   private readonly profilesView: ProfilesView;
   private readonly preparationView: PreparationView;
   private readonly optionsView: OptionsView;
+  private readonly aimView: AimPracticeView;
+  private readonly tutorialView: TutorialView;
+  /** Ensaio de voo em andamento e o que vem depois dele ("voo" ou uma tela de menu). */
+  private rehearsal: Rehearsal | null = null;
+  private rehearsalNext: "voo" | MenuScreen = "voo";
+  /** "Rever voo": o próximo voo do menu é um ensaio que volta a esta tela (com ou sem tutorialVisto). */
+  private forcedRehearsal: MenuScreen | null = null;
+  private mousePos: [number, number] | null = null;
   private readonly menus: ReadonlyMap<MenuScreen, MenuView>;
   private current: { id: string; profile: Profile } | null = null;
   private saveChain: Promise<void> = Promise.resolve();
@@ -184,6 +211,13 @@ export class Game implements MenuHost {
     this.profilesView = new ProfilesView(this);
     this.preparationView = new PreparationView(this);
     this.optionsView = new OptionsView(this);
+    this.aimView = new AimPracticeView(this);
+    this.tutorialView = new TutorialView({
+      onNext: () => this.advanceRehearsal(),
+      onSkip: () => this.finishRehearsal(),
+      onBack: () => this.leaveRehearsal(),
+      onResume: () => this.setRehearsalPaused(false),
+    });
     const views: MenuView[] = [
       this.profilesView,
       new NoticeView(this),
@@ -194,12 +228,14 @@ export class Game implements MenuHost {
       new HangarView(this),
       this.optionsView,
       this.preparationView,
+      this.aimView,
     ];
     this.menus = new Map(views.map((view) => [view.name, view]));
 
     el.ui.append(
       ...views.map((view) => view.el),
       this.hud.el,
+      this.tutorialView.el,
       this.pauseView.el,
       this.resultView.el,
       this.consentView.el,
@@ -372,6 +408,22 @@ export class Game implements MenuHost {
     this.optionsView.refresh();
   }
 
+  practiceAim(back: MenuScreen): void {
+    this.aimView.open(back);
+  }
+
+  practiceFlight(back: MenuScreen): void {
+    this.forcedRehearsal = back;
+    this.takeOff();
+  }
+
+  /** Cursor do jogador: o do corpo, ou o do mouse se ele se mexeu há pouco (ou não há corpo). */
+  pointer(): [number, number] | null {
+    const mouseBusy = performance.now() / 1000 - this.mouseMovedAt <= MOUSE_PRIORITY_S;
+    const body = mouseBusy ? null : this.hub.pointer(window.innerWidth, window.innerHeight);
+    return body ?? this.mousePos;
+  }
+
   setFullscreen(on: boolean): void {
     const root = document.documentElement;
     const request = on
@@ -401,10 +453,16 @@ export class Game implements MenuHost {
     window.addEventListener("keyup", (e) => this.session.keys.up(e.code));
     window.addEventListener("blur", () => this.session.keys.clear());
     window.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "mouse") this.mouseMovedAt = performance.now() / 1000;
+      if (e.pointerType === "mouse") {
+        this.mouseMovedAt = performance.now() / 1000;
+        this.mousePos = [e.clientX, e.clientY];
+      }
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) this.pause();
+      if (document.hidden) {
+        this.pause();
+        this.setRehearsalPaused(true);
+      }
     });
     document.addEventListener("fullscreenchange", () => this.onFullscreenChange());
     const unlock = (): void => this.unlockAudio();
@@ -424,10 +482,10 @@ export class Game implements MenuHost {
       return [e.clientX - rect.left, e.clientY - rect.top];
     };
     canvas.addEventListener("pointermove", (e) => {
-      if (this.state === "voo") this.session.pointer.move(...toCanvas(e));
+      if (this.state === "voo" || this.state === "treino") this.session.pointer.move(...toCanvas(e));
     });
     canvas.addEventListener("pointerdown", (e) => {
-      if (this.state === "voo") this.session.pointer.move(...toCanvas(e));
+      if (this.state === "voo" || this.state === "treino") this.session.pointer.move(...toCanvas(e));
     });
     canvas.addEventListener("pointerleave", () => this.session.pointer.leave());
     canvas.addEventListener("pointerup", (e) => {
@@ -451,6 +509,7 @@ export class Game implements MenuHost {
         created.profile.consentimento = true;
         created.profile.pilotoMontado = true;
         created.profile.aberturaVista = true;
+        created.profile.tutorialVisto = true; // atalho dos testes: o ensaio de voo tem seus próprios testes
         await this.services.repo.save(created.id, created.profile);
         this.adopt(created.id, created.profile);
       }
@@ -532,8 +591,22 @@ export class Game implements MenuHost {
       perfil: { get: () => this.current?.profile ?? null, enumerable: true },
       pausaMotivo: { get: () => this.pauseReason, enumerable: true },
       corpo: { get: () => this.bodyState(), enumerable: true },
+      treino: { get: () => this.rehearsalState(), enumerable: true },
     });
     window.__dobramundo = hook;
+  }
+
+  private rehearsalState(): RehearsalState | null {
+    const rehearsal = this.rehearsal;
+    if (this.state !== "treino" || rehearsal === null) return null;
+    return {
+      passo: rehearsal.step.kind,
+      indice: rehearsal.stepIndex,
+      total: rehearsal.total,
+      sucesso: rehearsal.feedback > 0,
+      pausado: this.session.paused,
+      depois: this.rehearsalNext,
+    };
   }
 
   private bodyState(): BodyState | null {
@@ -627,6 +700,8 @@ export class Game implements MenuHost {
 
   // ------------------------------------------------------------ estados
   private hideScreens(): void {
+    this.tutorialView.show(false);
+    this.rehearsal = null;
     this.pauseView.show(false);
     this.resultView.show(false);
     this.consentView.show(false);
@@ -646,6 +721,7 @@ export class Game implements MenuHost {
     this.hud.show(false);
     this.cameraMini.show(false);
     this.el.start.hidden = false;
+    this.forcedRehearsal = null;
     this.state = "inicio";
     this.pauseReason = null;
     this.session = this.makeSession();
@@ -657,6 +733,7 @@ export class Game implements MenuHost {
     this.hideScreens();
     this.hud.show(false);
     this.cameraMini.show(false);
+    this.forcedRehearsal = null;
     this.el.start.hidden = true;
     for (const [name, view] of this.menus) view.show(name === screen);
     this.screen = screen;
@@ -664,7 +741,18 @@ export class Game implements MenuHost {
     this.pauseReason = null;
   }
 
+  /** Depois do consentimento e da calibração: o ensaio de voo (1ª vez ou "Rever voo") ou o voo de verdade. */
   startFlight(): void {
+    if (this.view === null) return;
+    const forced = this.forcedRehearsal;
+    if (this.current !== null && (forced !== null || !this.profile.tutorialVisto)) {
+      this.startRehearsal(forced ?? "voo");
+      return;
+    }
+    this.launchFlight();
+  }
+
+  private launchFlight(): void {
     if (this.view === null) return;
     this.syncScene();
     this.session = this.makeSession(true);
@@ -675,6 +763,108 @@ export class Game implements MenuHost {
     this.pauseReason = null;
     this.state = "voo";
     this.el.canvas.focus();
+  }
+
+  // ------------------------------------------------------------ ensaio de voo
+  /**
+   * Treino sem vidas e sem pontuação (TutorialScene do Python): voo sem sorteio de objetos, avião
+   * invencível. Ao terminar ou pular, grava `tutorialVisto` e segue para `next` (o voo, ou a tela de origem).
+   */
+  private startRehearsal(next: "voo" | MenuScreen): void {
+    if (this.view === null || this.current === null) return;
+    const setup = flightSetup(this.profile, this.biomeKey, this.params.semente);
+    this.syncScene();
+    const screen = { screenToPlayerPlane: (x: number, y: number) => this.view?.screenToPlayerPlane(x, y) ?? null };
+    this.session = new FlightSession(screen, this.params.semente, this.hub, {
+      biomeKey: this.biomeKey,
+      mode: setup.mode,
+      run: { ...setup.options, intro: false, focus: false, spawnEnabled: false, sessionLimitS: 0, exploration: false },
+      onStep: () => this.rehearsalStep(),
+    });
+    prepareRehearsalRun(this.session.run);
+    this.hideAll();
+    this.forcedRehearsal = null;
+    this.hud.show(false);
+    this.cameraMini.show(this.hub.usesBody);
+    this.rehearsal = new Rehearsal(this.session.run, biome(this.biomeKey));
+    this.rehearsalNext = next;
+    this.pauseReason = null;
+    this.state = "treino";
+    this.tutorialView.show(true);
+    this.showRehearsalStep();
+    this.el.canvas.focus();
+  }
+
+  private showRehearsalStep(): void {
+    const rehearsal = this.rehearsal;
+    if (rehearsal === null) return;
+    this.tutorialView.setStep(
+      rehearsal.step,
+      rehearsal.stepIndex,
+      rehearsal.total,
+      this.rehearsalNext === "voo" ? "Voltar ao mapa" : "Voltar às opções",
+    );
+    this.tutorialView.setSuccess(false);
+  }
+
+  /** Depois de cada passo das regras: o passo foi cumprido? */
+  private rehearsalStep(): void {
+    if (this.state !== "treino" || this.rehearsal === null) return;
+    if (this.rehearsal.check()) {
+      this.tutorialView.setSuccess(true);
+      this.services.audio.playSfx("sfx_estrela", 0.65);
+    }
+  }
+
+  /** Passa o tempo do "Muito bem!" e segue sozinho para o próximo passo. */
+  private afterRehearsal(dt: number): void {
+    if (this.rehearsal === null || this.session.paused) return;
+    if (this.rehearsal.tick(dt)) this.advanceRehearsal();
+  }
+
+  private advanceRehearsal(): void {
+    const rehearsal = this.rehearsal;
+    if (this.state !== "treino" || rehearsal === null) return;
+    if (!rehearsal.advance()) {
+      this.finishRehearsal();
+      return;
+    }
+    this.session.keys.clear(); // a seta mantida ao concluir um passo não pilota o próximo às cegas
+    this.showRehearsalStep();
+  }
+
+  /** Terminou ou pulou: o piloto já viu o ensaio e o jogo segue (voo, ou a tela de onde veio). */
+  private finishRehearsal(): void {
+    if (this.state !== "treino" || this.current === null) return;
+    const next = this.rehearsalNext;
+    this.profile.tutorialVisto = true;
+    this.save();
+    this.session.keys.clear();
+    if (next === "voo") {
+      this.launchFlight();
+    } else {
+      this.session = this.makeSession();
+      this.showMenu(next);
+    }
+  }
+
+  /** Saiu sem terminar (Esc, "Voltar ao mapa"): não marca o ensaio como visto. */
+  private leaveRehearsal(): void {
+    if (this.state !== "treino") return;
+    const next = this.rehearsalNext;
+    this.session.keys.clear();
+    this.session = this.makeSession();
+    this.showMenu(next === "voo" ? "mapa" : next);
+  }
+
+  private setRehearsalPaused(paused: boolean): void {
+    if (this.state !== "treino" || this.session.paused === paused) return;
+    if (paused) {
+      if (!this.session.pause()) return;
+    } else {
+      this.session.resume();
+    }
+    this.tutorialView.setPaused(paused);
   }
 
   pause(reason: PauseReason = "manual"): void {
@@ -748,6 +938,20 @@ export class Game implements MenuHost {
       view?.back();
       return;
     }
+    if (this.state === "treino") {
+      // Esc e Backspace saem do ensaio, P pausa e retoma (como no Python); as setas pilotam.
+      if (e.code === "Escape" || e.code === "Backspace") {
+        e.preventDefault();
+        this.leaveRehearsal();
+      } else if (e.code === "KeyP") {
+        e.preventDefault();
+        if (!e.repeat) this.setRehearsalPaused(!this.session.paused);
+      } else if (flightKey(e.code) !== null && !this.session.paused) {
+        e.preventDefault();
+        this.session.keys.down(e.code);
+      }
+      return;
+    }
     if (isPauseKey(e.code)) {
       if (e.repeat) return;
       if (this.state === "voo") {
@@ -783,6 +987,9 @@ export class Game implements MenuHost {
       this.afterStep(dt);
     } else if (this.state === "pausa") {
       this.session.frame(dt);
+    } else if (this.state === "treino") {
+      this.session.frame(dt);
+      this.afterRehearsal(dt);
     } else if (this.screen !== null) {
       this.menus.get(this.screen)?.update(dt);
     }
@@ -844,7 +1051,7 @@ export class Game implements MenuHost {
     if (this.state === "pausa" && this.pauseReason === "ausencia") {
       this.pauseView.setMessage(this.absenceText(), true);
     }
-    if (this.state === "voo" || this.state === "pausa") {
+    if (this.state === "voo" || this.state === "pausa" || this.state === "treino") {
       this.cameraMini.update(hub.source?.video ?? null, body.landmarks, body.segment, presenceStatus(body));
     }
   }
@@ -883,6 +1090,7 @@ export class Game implements MenuHost {
   private dwellScope(): HTMLElement | null {
     if (this.state === "pausa") return this.pauseView.el;
     if (this.state === "resultado") return this.resultView.el;
+    if (this.state === "treino") return this.tutorialView.el;
     if (this.state === "inicio") return this.el.start;
     if ((this.state === "menu" || this.state === "preparacao") && this.screen !== null) {
       return this.menus.get(this.screen)?.el ?? null;
@@ -957,6 +1165,14 @@ export class Game implements MenuHost {
   }
 
   private accelerate(seconds: number): GameState {
+    if (this.state === "treino") {
+      const steps = Math.round(seconds / STEP_S);
+      for (let i = 0; i < steps && this.state === "treino"; i++) {
+        this.session.step(STEP_S);
+        this.afterRehearsal(STEP_S);
+      }
+      return this.state;
+    }
     if (this.state !== "voo") return this.state;
     const steps = Math.round(seconds / STEP_S);
     for (let i = 0; i < steps && !this.session.run.finished; i++) this.session.step(STEP_S);

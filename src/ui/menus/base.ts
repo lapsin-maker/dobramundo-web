@@ -42,6 +42,12 @@ export interface MenuHost {
   selectControl(key: string): void;
   readonly controlKey: string;
   takeOff(): void;
+  /** Treino de mira (esperar o anel de permanência); ao terminar ou sair, volta à tela `back`. */
+  practiceAim(back: MenuScreen): void;
+  /** Ensaio de voo sem vidas; ao terminar ou sair, volta à tela `back`. */
+  practiceFlight(back: MenuScreen): void;
+  /** Cursor do jogador na janela (corpo ou mouse), ou null se não há. */
+  pointer(): [number, number] | null;
   setFullscreen(on: boolean): void;
   /** Texto de erro da câmera para a preparação (vazio se não há). */
   readonly cameraMessage: string;
