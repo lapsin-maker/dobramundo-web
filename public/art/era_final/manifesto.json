@@ -1,0 +1,162 @@
+{
+  "qualidade": 82,
+  "total_bytes": 483628,
+  "desenhos": [
+    {
+      "nome": "EF_ApartamentosExo",
+      "largura": 482,
+      "altura": 479,
+      "bytes": 47646
+    },
+    {
+      "nome": "EF_ArcoTrepadeira",
+      "largura": 504,
+      "altura": 273,
+      "bytes": 18234
+    },
+    {
+      "nome": "EF_ArvoreArtNouveau",
+      "largura": 296,
+      "altura": 275,
+      "bytes": 15300
+    },
+    {
+      "nome": "EF_BalaoSolar",
+      "largura": 237,
+      "altura": 351,
+      "bytes": 14420
+    },
+    {
+      "nome": "EF_BancoJardim",
+      "largura": 236,
+      "altura": 171,
+      "bytes": 9694
+    },
+    {
+      "nome": "EF_Bicicletario",
+      "largura": 254,
+      "altura": 202,
+      "bytes": 13602
+    },
+    {
+      "nome": "EF_BondeVLT",
+      "largura": 504,
+      "altura": 110,
+      "bytes": 10048
+    },
+    {
+      "nome": "EF_CanteiroBiorretencao",
+      "largura": 504,
+      "altura": 202,
+      "bytes": 11180
+    },
+    {
+      "nome": "EF_CentroComunitario",
+      "largura": 494,
+      "altura": 302,
+      "bytes": 28122
+    },
+    {
+      "nome": "EF_Compostor",
+      "largura": 504,
+      "altura": 252,
+      "bytes": 14712
+    },
+    {
+      "nome": "EF_Dirigivel",
+      "largura": 504,
+      "altura": 197,
+      "bytes": 16762
+    },
+    {
+      "nome": "EF_EdificioArtNouveau",
+      "largura": 495,
+      "altura": 421,
+      "bytes": 42868
+    },
+    {
+      "nome": "EF_EscolaTaipa",
+      "largura": 381,
+      "altura": 197,
+      "bytes": 19006
+    },
+    {
+      "nome": "EF_Floreira",
+      "largura": 192,
+      "altura": 163,
+      "bytes": 7186
+    },
+    {
+      "nome": "EF_FotoBiorreator",
+      "largura": 100,
+      "altura": 503,
+      "bytes": 13512
+    },
+    {
+      "nome": "EF_HubMobilidade",
+      "largura": 477,
+      "altura": 231,
+      "bytes": 26406
+    },
+    {
+      "nome": "EF_LotusSolar",
+      "largura": 504,
+      "altura": 275,
+      "bytes": 26296
+    },
+    {
+      "nome": "EF_MercadoBambu",
+      "largura": 504,
+      "altura": 227,
+      "bytes": 23982
+    },
+    {
+      "nome": "EF_PassarelaFauna",
+      "largura": 504,
+      "altura": 247,
+      "bytes": 19240
+    },
+    {
+      "nome": "EF_PergolaPraca",
+      "largura": 504,
+      "altura": 247,
+      "bytes": 12374
+    },
+    {
+      "nome": "EF_PosteSolar",
+      "largura": 66,
+      "altura": 247,
+      "bytes": 5248
+    },
+    {
+      "nome": "EF_ResidencialTerracos",
+      "largura": 503,
+      "altura": 422,
+      "bytes": 30220
+    },
+    {
+      "nome": "EF_TorreEolica",
+      "largura": 122,
+      "altura": 491,
+      "bytes": 11566
+    },
+    {
+      "nome": "EF_TorreWarka",
+      "largura": 134,
+      "altura": 492,
+      "bytes": 25220
+    },
+    {
+      "nome": "EF_TotemSinal",
+      "largura": 94,
+      "altura": 247,
+      "bytes": 6340
+    },
+    {
+      "nome": "EF_ViadutoPomar",
+      "largura": 504,
+      "altura": 318,
+      "bytes": 14444
+    }
+  ]
+}
