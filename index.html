@@ -9,11 +9,23 @@
     <title>Dobramundo</title>
   </head>
   <body>
-    <canvas id="mundo" aria-hidden="true"></canvas>
-    <main class="capa">
+    <canvas id="mundo" aria-hidden="true" tabindex="-1"></canvas>
+    <div id="ui"></div>
+    <main class="capa" id="capa">
       <img class="capa__logo" src="./logo.png" alt="Dobramundo" width="420" height="236" />
       <p class="capa__lema">Dobre o papel, voe e transforme o mundo.</p>
-      <p class="capa__aviso">Versão para navegador em construção.</p>
+      <button class="botao botao--grande" id="voar" type="button">Voar em Manaus</button>
+      <p class="capa__erro" id="erro-3d" role="alert" hidden>
+        Não foi possível iniciar o gráfico 3D neste navegador. Tente outro navegador ou ative a aceleração de hardware.
+      </p>
+      <ul class="capa__teclas" aria-label="Controles">
+        <li>
+          <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
+          <kbd>D</kbd> movem o avião
+        </li>
+        <li>Ou aponte com o mouse sobre a tela</li>
+        <li><kbd>P</kbd> ou <kbd>Esc</kbd> pausam</li>
+      </ul>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
