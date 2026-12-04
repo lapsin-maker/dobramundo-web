@@ -1,0 +1,96 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { ObstacleSpec } from "../content";
+import { PAINTED_OBSTACLE_HEIGHT, itemExtent, paintedObstacleSpan } from "./paintedEntities";
+import { pilotMount, pilotRecipe, placed, planePattern } from "./paintedPlaneArt";
+import type { PilotManifest } from "./paintedPlaneArt";
+import { paintedPlaneSize } from "./planeActor";
+
+const manifest = JSON.parse(
+  readFileSync(new URL("../../public/art/voo/piloto/piloto.json", import.meta.url), "utf8"),
+) as PilotManifest;
+
+function spec(kind: ObstacleSpec["kind"], yMin: number, yMax: number): ObstacleSpec {
+  return { kind, yMin, yMax, width: 120 } as ObstacleSpec;
+}
+
+describe("objetos pintados do voo", () => {
+  it("o desenho do obstáculo cobre a mesma faixa de altura que no Python", () => {
+    expect(paintedObstacleSpan(spec("low", 0, 90))).toEqual({ y0: 0, y1: 90 });
+    expect(paintedObstacleSpan(spec("low", 0, 400))).toEqual({ y0: 0, y1: PAINTED_OBSTACLE_HEIGHT });
+    expect(paintedObstacleSpan(spec("gate", 110, 999))).toEqual({ y0: 110, y1: PAINTED_OBSTACLE_HEIGHT });
+    expect(paintedObstacleSpan(spec("gate", 260, 999))).toEqual({ y0: 199, y1: PAINTED_OBSTACLE_HEIGHT });
+    expect(paintedObstacleSpan(spec("tower", 0, 999))).toEqual({ y0: 0, y1: PAINTED_OBSTACLE_HEIGHT });
+  });
+
+  it("itens mantêm a proporção do desenho com a maior medida fixa", () => {
+    expect(itemExtent(2, 60)).toEqual({ width: 60, height: 30 });
+    expect(itemExtent(0.5, 60)).toEqual({ width: 30, height: 60 });
+  });
+
+  it("o avião pintado tem a envergadura da colisão e altura limitada", () => {
+    expect(paintedPlaneSize(0.5)).toEqual({ width: 130, height: 65 });
+    const tall = paintedPlaneSize(2);
+    expect(tall.height).toBe(120);
+    expect(tall.width).toBeCloseTo(60, 9);
+  });
+});
+
+describe("avião em aquarela com piloto", () => {
+  it("o piloto entra centrado perto do cockpit (bis14 menor, tsuru mais baixo)", () => {
+    expect(pilotMount("dart", 640, 400, 210, 314)).toEqual({ x: 320 - 48, y: 48, width: 96, height: 144 });
+    expect(pilotMount("bis14", 640, 400, 210, 314).height).toBe(128);
+    expect(pilotMount("crane", 640, 400, 210, 314).y).toBe(96);
+  });
+
+  it("sem escolhas, o piloto usa as cores neutras e não tem cabelo", () => {
+    const recipe = pilotRecipe(manifest, {});
+    expect(recipe.skin).toEqual(manifest.fallbacks.pele_sem_escolha);
+    expect(recipe.front).toEqual([]);
+    expect(recipe.back).toEqual([]);
+    expect(recipe.padding).toBe(0);
+  });
+
+  it("cabelo tingido, aparelho e cadeira (que vence o andador) nas camadas certas", () => {
+    const recipe = pilotRecipe(manifest, {
+      pele: "pele3",
+      roupa: "verde",
+      cabelo: "longo",
+      cor_cabelo: "ruivo",
+      aparelho: "sim",
+      cadeira: "sim",
+      andador: "sim",
+    });
+    expect(recipe.skin).toEqual(manifest.tabelas.pele.pele3);
+    expect(recipe.shirt).toEqual(manifest.tabelas.roupa.verde);
+    expect(recipe.padding).toBe(manifest.mobilidade?.cadeira?.padding);
+    expect(recipe.back).toEqual([{ file: "piloto_cadeira.webp", x: 0 }]);
+    expect(recipe.front).toEqual([
+      { file: "piloto_cabelo_longo_frente.webp", x: recipe.padding, tint: manifest.tabelas.cor_cabelo.ruivo },
+      { file: "piloto_aparelho_frente.webp", x: recipe.padding, tint: null },
+    ]);
+  });
+
+  it("todos os arquivos do manifesto existem", () => {
+    const files = [
+      ...Object.values(manifest.cabelo).flatMap((c) => [c.tras, c.frente]),
+      ...Object.values(manifest.mobilidade ?? {}).map((m) => m.camada),
+      "piloto_base.webp",
+      "piloto_mascaras.webp",
+    ].filter((f): f is string => f !== null);
+    for (const file of files) {
+      expect(() => readFileSync(new URL(`../../public/art/voo/piloto/${file}`, import.meta.url))).not.toThrow();
+    }
+  });
+
+  it("estampa lisa ou desconhecida não pinta nada", () => {
+    expect(planePattern("liso")).toBeNull();
+    expect(planePattern("nao_existe")).toBeNull();
+  });
+
+  it("uma camada desloca para dentro do quadro mais largo", () => {
+    const layer = { width: 2, height: 1, data: new Uint8ClampedArray([1, 2, 3, 4, 5, 6, 7, 8]) };
+    expect(Array.from(placed(layer, 4, 1))).toEqual([0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0]);
+    expect(placed(layer, 2, 0)).toBe(layer.data);
+  });
+});

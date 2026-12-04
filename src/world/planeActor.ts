@@ -1,7 +1,15 @@
-/** Avião de papel, piloto, sombra e escudo. Pose: posição do jogador, rolagem, balanço e manobra. */
+/**
+ * Avião de papel, piloto, sombra e escudo. Pose: posição do jogador, rolagem, balanço e manobra.
+ *
+ * Com o avião pintado pronto (`setPaintedSprite`), o voo mostra a ilustração em aquarela com o
+ * piloto montado, como na versão Python: uma placa de frente para a câmera que gira com a
+ * rolagem, estica com a subida e vira de cabeça para baixo no alto do looping. O avião 3D fica
+ * só como reserva.
+ */
 
 import {
   BoxGeometry,
+  CanvasTexture,
   Color,
   DoubleSide,
   EdgesGeometry,
@@ -11,12 +19,15 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshToonMaterial,
+  PlaneGeometry,
   SphereGeometry,
+  SRGBColorSpace,
 } from "three";
 import type { DataTexture, Texture } from "three";
 import { MANEUVER_STYLES } from "../content";
 import {
   HIT_FLASH_S,
+  MANEUVER_MIN_THICKNESS,
   MAX_VERTICAL_SPEED,
   PAPER_FLUTTER_DEG,
   PITCH_STRETCH,
@@ -41,6 +52,19 @@ const PILOT_SCALE = 21;
 const PLANE_SPAN = PLANE_WIDTH * 0.78;
 const PLANE_LENGTH = 100;
 const KEEL_DEPTH = 0.18;
+/** Altura máxima do avião pintado no mundo (o piloto alto não cobre a tela, como no Python). */
+const PAINTED_MAX_HEIGHT = 120;
+
+/** Largura e altura do avião pintado com proporção `aspect` (altura/largura). */
+export function paintedPlaneSize(aspect: number): { width: number; height: number } {
+  let width = PLANE_WIDTH;
+  let height = width * aspect;
+  if (height > PAINTED_MAX_HEIGHT) {
+    height = PAINTED_MAX_HEIGHT;
+    width = height / Math.max(1e-6, aspect);
+  }
+  return { width, height };
+}
 
 export interface PlanePose {
   /** Posição no mundo (x lateral, y altura, profundidade z). */
@@ -52,6 +76,8 @@ export interface PlanePose {
   pitch: number;
   /** Escala de profundidade (manobra afasta o avião). */
   depthScale: number;
+  /** Em manobra (a arfagem é o ângulo da manobra, não o da subida). */
+  maneuver: boolean;
 }
 
 /** Pose do avião (pura, testável): voo normal com balanço, ou manobra por cima. */
@@ -75,6 +101,7 @@ export function planePose(
   out.y = player.y + bob;
   out.z = PLAYER_Z;
   out.depthScale = 1;
+  out.maneuver = false;
   out.roll = (player.roll + flutter) * DEG;
   out.pitch = clamp(player.vy / MAX_VERTICAL_SPEED, -1, 1) * PITCH_STRETCH * 2.2;
   if (pose !== null && player.maneuver !== null) {
@@ -87,6 +114,7 @@ export function planePose(
       out.depthScale = 1;
       out.roll = (player.roll + mRoll) * DEG;
       out.pitch = mPitch * DEG;
+      out.maneuver = true;
     }
   }
   return out;
@@ -103,7 +131,7 @@ export class PlaneActor {
   private readonly pilot = new Group();
   private readonly fallbackPilot = new Group();
   private readonly bubble: Mesh;
-  private readonly pose: PlanePose = { x: 0, y: 0, z: PLAYER_Z, roll: 0, pitch: 0, depthScale: 1 };
+  private readonly pose: PlanePose = { x: 0, y: 0, z: PLAYER_Z, roll: 0, pitch: 0, depthScale: 1, maneuver: false };
   private readonly flash = new Color();
   private readonly gradient: DataTexture;
   private pilotMaterials: MeshToonMaterial[] = [];
@@ -115,6 +143,9 @@ export class PlaneActor {
   private seenVersion = -1;
   private calm = false;
   private strong = true;
+  private readonly sprite: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private spriteTexture: CanvasTexture | null = null;
+  private spriteAspect = 0.6;
 
   constructor(
     gradient: DataTexture,
@@ -151,6 +182,13 @@ export class PlaneActor {
       new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }),
     );
     this.shadow.renderOrder = -4;
+
+    this.sprite = new Mesh(
+      new PlaneGeometry(1, 1),
+      new MeshBasicMaterial({ side: DoubleSide, alphaToCoverage: true, fog: false }),
+    );
+    this.sprite.visible = false;
+    this.group.add(this.sprite);
     this.setLook(DEFAULT_PLANE_LOOK, {});
   }
 
@@ -193,6 +231,29 @@ export class PlaneActor {
       this.pilotChoice = pilot;
       this.pilotBuilt = ""; // refaz o piloto no próximo quadro
     }
+  }
+
+  /** Avião pintado com o piloto (canvas já composto), ou null para voltar ao avião 3D. */
+  setPaintedSprite(canvas: HTMLCanvasElement | null): void {
+    this.spriteTexture?.dispose();
+    this.spriteTexture = null;
+    if (canvas === null) {
+      this.sprite.visible = false;
+      this.body.visible = true;
+      return;
+    }
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    this.spriteTexture = texture;
+    this.sprite.material.map = texture;
+    this.sprite.material.needsUpdate = true;
+    this.spriteAspect = canvas.height / Math.max(1, canvas.width);
+    this.sprite.visible = true;
+    this.body.visible = false;
+  }
+
+  get painted(): boolean {
+    return this.spriteTexture !== null;
   }
 
   /** Monta o piloto com os GLB que já chegaram; refaz quando chega modelo novo ou o visual muda. */
@@ -240,6 +301,7 @@ export class PlaneActor {
     const p = planePose(run.player, time, this.calm, this.pose);
     this.group.position.set(p.x, p.y, -p.z);
     this.body.rotation.set(p.pitch, 0, p.roll);
+    if (this.spriteTexture !== null) this.placeSprite(p);
 
     // pisca depois da colisão (como o Python); em modo calmo ou sem efeitos fortes, só o clarão avermelhado
     const blink = !this.calm && this.strong && run.invulnerableTimer > 0 && Math.floor(time * 14) % 2 === 1;
@@ -247,6 +309,7 @@ export class PlaneActor {
     const hit = clamp(run.hitFlashTimer / HIT_FLASH_S, 0, 1) * (this.strong ? 1 : 0.3);
     this.flash.setRGB(0.9 * hit, 0.1 * hit, 0.05 * hit);
     this.paper.emissive.copy(this.flash);
+    this.sprite.material.color.setRGB(1, 1 - 0.6 * hit, 1 - 0.65 * hit);
 
     const shield = run.shieldTimer > 0;
     this.bubble.visible = shield && (run.shieldTimer > 1.2 || this.calm || Math.floor(time * 8) % 2 === 0);
@@ -259,7 +322,25 @@ export class PlaneActor {
     this.shadow.visible = this.group.visible || this.calm;
   }
 
+  /**
+   * Placa pintada: gira com a rolagem (no sentido da tela) e estica com a subida; na manobra, encolhe
+   * na vertical com o cosseno da arfagem e vira de cabeça para baixo quando ele fica negativo.
+   */
+  private placeSprite(p: PlanePose): void {
+    const { width, height } = paintedPlaneSize(this.spriteAspect);
+    const vertical = Math.cos(p.pitch);
+    const stretch = p.maneuver
+      ? Math.max(MANEUVER_MIN_THICKNESS, Math.abs(vertical)) * (vertical < 0 ? -1 : 1)
+      : 1 + p.pitch / 2.2;
+    this.sprite.scale.set(width, height * stretch, 1);
+    // pygame gira no sentido anti-horário para ângulos positivos, como o eixo z da cena visto da câmera
+    this.sprite.rotation.set(0, 0, p.roll);
+  }
+
   dispose(): void {
+    this.spriteTexture?.dispose();
+    this.sprite.geometry.dispose();
+    this.sprite.material.dispose();
     this.clearPilot();
     this.texture?.dispose();
     this.wings.geometry.dispose();

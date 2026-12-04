@@ -3,6 +3,9 @@
  * (capacidade fixa; por quadro só se reescrevem as matrizes). Resíduos e obstáculos usam os
  * modelos low-poly (GLB) quando já carregaram e as formas procedurais enquanto não chegam ou
  * se falharem. Também as sombras no chão e os respingos de cor da coleta.
+ *
+ * Com os desenhos em aquarela prontos (`setPainted`), resíduos, power-ups e obstáculos passam a ser
+ * os desenhos da versão Python (PaintedEntities); os recortes da era final continuam como estão.
  */
 
 import { AdditiveBlending, BackSide, Color, DoubleSide, Group, MeshBasicMaterial, MeshToonMaterial } from "three";
@@ -21,6 +24,7 @@ import { InstancePool } from "./instancePool";
 import type { ModelLibrary } from "./modelLibrary";
 import { isObstacleCutout, obstacleCutoutBox } from "./obstacleCutouts";
 import { obstacleParts } from "./obstacleParts";
+import type { PaintedEntities, PaintedItem } from "./paintedEntities";
 import type { PartTone } from "./obstacleParts";
 import { OBSTACLE_COLORS } from "./palette";
 import { groundDisc, magnetGeometry, plusGeometry, shieldGeometry, splashRing, unitBox, wasteGeometry } from "./shapes";
@@ -31,6 +35,9 @@ const MODEL_CAPACITY = 32;
 const OUTLINE = 0x1d2a4a;
 /** Altura no mundo de cada resíduo em GLB (o procedural tem uns 50). */
 const WASTE_HEIGHT: Readonly<Record<string, number>> = { papel: 50, plastico: 58, metal: 48, vidro: 52 };
+/** Maior medida dos desenhos: o diâmetro da coleta no Python (raios 30 e 28). */
+const PAINTED_WASTE_SIZE = 60;
+const PAINTED_POWERUP_SIZE = 56;
 
 interface WasteModel {
   pool: InstancePool;
@@ -68,6 +75,7 @@ export class EntityLayer {
   private contrast: ContrastLook = contrastLook(false, 1);
   private reducedMotion = false;
   private outlines = true;
+  private painted: PaintedEntities | null = null;
 
   constructor(
     gradient: DataTexture,
@@ -189,7 +197,14 @@ export class EntityLayer {
     return pool;
   }
 
+  /** Liga os desenhos em aquarela (já carregados) ou volta aos modelos 3D (null). */
+  setPainted(painted: PaintedEntities | null): void {
+    this.painted = painted;
+  }
+
   update(run: FlightRun, time: number): void {
+    const painted = this.painted;
+    painted?.begin();
     for (const pool of this.waste.values()) pool.begin();
     for (const made of this.wasteModels.values()) made.pool.begin();
     for (const pool of this.obstaclePools.values()) pool.begin();
@@ -210,7 +225,14 @@ export class EntityLayer {
       const x = e.x;
       const z = -e.z;
       const kind = e.kind;
-      if (kind === "waste") {
+      if (painted !== null && e.spec === null) {
+        const item = (kind === "waste" ? (e.sprite in WASTE_HEIGHT ? e.sprite : "papel") : kind) as PaintedItem;
+        const bob = Math.sin(time * 3.2 + e.z * 0.01) * 4 * motion;
+        const roll = 0.12 * Math.sin(time * 1.3 + x) * motion;
+        const size = kind === "waste" ? PAINTED_WASTE_SIZE : PAINTED_POWERUP_SIZE;
+        painted.addItem(item, x, e.y + bob, z, size, roll);
+        this.shadow(x, e.y, z, kind === "waste" ? 21 : 24);
+      } else if (kind === "waste") {
         const bob = Math.sin(time * 3.2 + e.z * 0.01) * 4 * motion;
         const spin = calm ? e.z * 0.02 : time * 1.6 + e.z * 0.02;
         const tilt = 0.25 * Math.sin(time * 1.3 + x) * motion;
@@ -270,6 +292,7 @@ export class EntityLayer {
     this.cutoutLayer?.end();
     this.shadows.end();
     this.splash.end();
+    painted?.end();
   }
 
   /**
@@ -281,6 +304,11 @@ export class EntityLayer {
     if (this.cutoutLayer !== null && isObstacleCutout(spec) && this.cutoutLayer.has(spec.sprite)) {
       // base no chão, altura do obstáculo, de frente; o vão do portão é o do próprio desenho
       this.cutoutLayer.add(spec.sprite, obstacleCutoutBox(spec, x).x, z, spec.visualHeight, tint ?? this.white, false);
+      return;
+    }
+    if (this.painted !== null) {
+      // desenho esticado sobre a caixa de colisão; no alto contraste, a placa de borda faz o papel da cor
+      this.painted.addObstacle(spec, solar, x, z, undefined);
       return;
     }
     const model = this.library?.get(spec.sprite);

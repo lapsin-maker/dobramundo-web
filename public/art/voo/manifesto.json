@@ -1,4 +1,50 @@
 {
+  "avioes": {
+    "accordion": {
+      "altura": 188,
+      "largura": 358
+    },
+    "binder": {
+      "altura": 182,
+      "largura": 368
+    },
+    "bis14": {
+      "altura": 184,
+      "largura": 329
+    },
+    "crane": {
+      "altura": 204,
+      "largura": 364
+    },
+    "dart": {
+      "altura": 183,
+      "largura": 347
+    },
+    "glider": {
+      "altura": 151,
+      "largura": 370
+    },
+    "hoverboard": {
+      "altura": 144,
+      "largura": 375
+    },
+    "jetfighter": {
+      "altura": 197,
+      "largura": 370
+    },
+    "needle": {
+      "altura": 183,
+      "largura": 353
+    },
+    "stubby": {
+      "altura": 165,
+      "largura": 280
+    },
+    "tailboom": {
+      "altura": 204,
+      "largura": 380
+    }
+  },
   "chao": [
     "chao_negro",
     "chao_solimoes",
@@ -13,6 +59,36 @@
     "fundo_caatinga_1",
     "fundo_caatinga_2"
   ],
+  "itens": {
+    "item_magnet": {
+      "altura": 252,
+      "largura": 256
+    },
+    "item_metal": {
+      "altura": 256,
+      "largura": 221
+    },
+    "item_papel": {
+      "altura": 248,
+      "largura": 256
+    },
+    "item_plastico": {
+      "altura": 256,
+      "largura": 208
+    },
+    "item_repair": {
+      "altura": 248,
+      "largura": 256
+    },
+    "item_shield": {
+      "altura": 256,
+      "largura": 233
+    },
+    "item_vidro": {
+      "altura": 256,
+      "largura": 156
+    }
+  },
   "margem_amazonia_00": {
     "altura": 267,
     "largura": 340
@@ -108,5 +184,31 @@
   "margem_caatinga_11": {
     "altura": 309,
     "largura": 256
+  },
+  "obstaculos": {
+    "obstaculo_gate_industrial": {
+      "altura": 93,
+      "largura": 512
+    },
+    "obstaculo_gate_solar": {
+      "altura": 82,
+      "largura": 512
+    },
+    "obstaculo_low_industrial": {
+      "altura": 175,
+      "largura": 456
+    },
+    "obstaculo_low_solar": {
+      "altura": 298,
+      "largura": 481
+    },
+    "obstaculo_tower_industrial": {
+      "altura": 457,
+      "largura": 154
+    },
+    "obstaculo_tower_solar": {
+      "altura": 464,
+      "largura": 232
+    }
   }
 }

@@ -1,0 +1,309 @@
+{
+  "pose": "back_seated",
+  "visao": "flight",
+  "padding": 0,
+  "largura": 210,
+  "altura": 476,
+  "skin_key": [
+    252,
+    193,
+    128
+  ],
+  "shirt_key": [
+    162,
+    200,
+    225
+  ],
+  "corte_voo": 0.66,
+  "altura_corte": 314,
+  "arquivos": [
+    "piloto_andador.webp",
+    "piloto_aparelho_frente.webp",
+    "piloto_base.webp",
+    "piloto_cabelo_cacheado_frente.webp",
+    "piloto_cabelo_chiquinhas_frente.webp",
+    "piloto_cabelo_coque_frente.webp",
+    "piloto_cabelo_crespo_frente.webp",
+    "piloto_cabelo_curto_frente.webp",
+    "piloto_cabelo_franja_frente.webp",
+    "piloto_cabelo_hijab_frente.webp",
+    "piloto_cabelo_longo_frente.webp",
+    "piloto_cabelo_moicano_frente.webp",
+    "piloto_cabelo_puffs_frente.webp",
+    "piloto_cabelo_raspado_frente.webp",
+    "piloto_cabelo_trancas_frente.webp",
+    "piloto_cadeira.webp",
+    "piloto_mascaras.webp"
+  ],
+  "cabelo": {
+    "curto": {
+      "tras": null,
+      "frente": "piloto_cabelo_curto_frente.webp"
+    },
+    "cacheado": {
+      "tras": null,
+      "frente": "piloto_cabelo_cacheado_frente.webp"
+    },
+    "crespo": {
+      "tras": null,
+      "frente": "piloto_cabelo_crespo_frente.webp"
+    },
+    "longo": {
+      "tras": null,
+      "frente": "piloto_cabelo_longo_frente.webp"
+    },
+    "trancas": {
+      "tras": null,
+      "frente": "piloto_cabelo_trancas_frente.webp"
+    },
+    "coque": {
+      "tras": null,
+      "frente": "piloto_cabelo_coque_frente.webp"
+    },
+    "franja": {
+      "tras": null,
+      "frente": "piloto_cabelo_franja_frente.webp"
+    },
+    "chiquinhas": {
+      "tras": null,
+      "frente": "piloto_cabelo_chiquinhas_frente.webp"
+    },
+    "puffs": {
+      "tras": null,
+      "frente": "piloto_cabelo_puffs_frente.webp"
+    },
+    "moicano": {
+      "tras": null,
+      "frente": "piloto_cabelo_moicano_frente.webp"
+    },
+    "hijab": {
+      "tras": null,
+      "frente": "piloto_cabelo_hijab_frente.webp"
+    },
+    "raspado": {
+      "tras": null,
+      "frente": "piloto_cabelo_raspado_frente.webp"
+    }
+  },
+  "pecas_separadas": {
+    "aparelho": {
+      "tras": null,
+      "frente": "piloto_aparelho_frente.webp"
+    }
+  },
+  "pecas_sem_efeito_em_voo": [
+    "acessorio_bone",
+    "acessorio_lenco",
+    "acessorio_abafador",
+    "acessorio_capacete",
+    "acessorio_flor",
+    "acessorio_tiara",
+    "acessorio_coroa"
+  ],
+  "mobilidade": {
+    "cadeira": {
+      "padding": 50,
+      "camada": "piloto_cadeira.webp",
+      "ordem": "atras",
+      "largura": 310,
+      "altura": 476
+    },
+    "andador": {
+      "padding": 63,
+      "camada": "piloto_andador.webp",
+      "ordem": "atras",
+      "largura": 336,
+      "altura": 476
+    }
+  },
+  "posicao_com_padding": {
+    "base": "x = padding (a base recolorida de 210 px entra no canvas largura + 2*padding)",
+    "cabelo_e_aparelho": "gerados pelo compose com o mesmo padding; sao a camada de 210 px deslocada em x = padding (conferido na validacao)",
+    "mobilidade": "camada ja no canvas largura + 2*padding; vai atras da base (ordem atras)",
+    "padding_fora_de_mobilidade": 0
+  },
+  "recoloracao": {
+    "luminancia": "round(0.299*r + 0.587*g + 0.114*b) sobre a base; difere do pygame.transform.grayscale em no maximo 1 nivel",
+    "pele": "canal pele = luminancia tingida por skin_key -> escolha de pele, multiplicada pela mascara R",
+    "roupa": "canal roupa = luminancia tingida por shirt_key -> escolha de roupa, multiplicada pela mascara G",
+    "composicao": "base recolorida, depois camada de cabelo de tras (vazia no voo), depois camada de frente, depois pecas"
+  },
+  "tingimento_cabelo": "canal_saida = cinza * round(c * 255 / max(c)) / 255, por canal; alfa inalterado",
+  "fallbacks": {
+    "pele_sem_escolha": [
+      243,
+      230,
+      210
+    ],
+    "roupa_sem_escolha_ou_desconhecida": [
+      239,
+      226,
+      194
+    ],
+    "cor_cabelo_sem_escolha": [
+      105,
+      76,
+      58
+    ],
+    "cabelo_sem_escolha": "nenhuma camada de cabelo (arquivos nao existem)",
+    "cor_cabelo_ao_mapear_hair_sem_camada": "cabelo sem camada cai no desenho procedural, nao exportado"
+  },
+  "tabelas": {
+    "pele": {
+      "sem_escolha": [
+        245,
+        233,
+        210
+      ],
+      "pele1": [
+        246,
+        211,
+        179
+      ],
+      "pele2": [
+        232,
+        180,
+        138
+      ],
+      "pele3": [
+        201,
+        142,
+        98
+      ],
+      "pele4": [
+        160,
+        103,
+        63
+      ],
+      "pele5": [
+        122,
+        74,
+        42
+      ],
+      "pele6": [
+        79,
+        47,
+        27
+      ],
+      "roxo": [
+        169,
+        123,
+        220
+      ],
+      "azul": [
+        111,
+        179,
+        232
+      ],
+      "verde": [
+        124,
+        207,
+        134
+      ],
+      "rosa": [
+        244,
+        163,
+        191
+      ]
+    },
+    "roupa": {
+      "papel": [
+        239,
+        226,
+        194
+      ],
+      "amarela": [
+        249,
+        194,
+        46
+      ],
+      "verde": [
+        63,
+        174,
+        90
+      ],
+      "azul": [
+        47,
+        127,
+        214
+      ],
+      "vermelha": [
+        226,
+        72,
+        61
+      ],
+      "roxa": [
+        142,
+        90,
+        209
+      ],
+      "laranja": [
+        240,
+        124,
+        42
+      ],
+      "rosa": [
+        240,
+        98,
+        146
+      ],
+      "turquesa": [
+        31,
+        176,
+        168
+      ]
+    },
+    "cor_cabelo": {
+      "preto": [
+        30,
+        26,
+        24
+      ],
+      "castanho": [
+        90,
+        58,
+        34
+      ],
+      "ruivo": [
+        181,
+        82,
+        42
+      ],
+      "loiro": [
+        224,
+        184,
+        90
+      ],
+      "grisalho": [
+        184,
+        184,
+        184
+      ],
+      "azul": [
+        58,
+        123,
+        213
+      ],
+      "rosa": [
+        232,
+        106,
+        166
+      ],
+      "verde": [
+        63,
+        174,
+        90
+      ],
+      "roxo": [
+        142,
+        90,
+        209
+      ],
+      "branco": [
+        242,
+        242,
+        242
+      ]
+    }
+  }
+}

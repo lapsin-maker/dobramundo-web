@@ -25,9 +25,11 @@ import { ModelLibrary } from "./modelLibrary";
 import { computePalette, createPalette, farThemeFor } from "./palette";
 import { PaintedBackdrop } from "./paintedBackdrop";
 import { PaintedBanks } from "./paintedBanks";
+import { PaintedEntities } from "./paintedEntities";
 import { PaintedGround } from "./paintedGround";
 import { PencilPost } from "./pencilPost";
 import { faunaFramesFor } from "./regionalLife";
+import { PaintedPlaneArt } from "./paintedPlaneArt";
 import { PlaneActor } from "./planeActor";
 import { pilotModels } from "./pilotLook";
 import { DEFAULT_ACCESSIBILITY } from "./sceneConfig";
@@ -70,6 +72,11 @@ export class FlightView {
   private readonly backdrop = new PaintedBackdrop();
   private readonly paintedBanks: PaintedBanks;
   private readonly paintedGround: PaintedGround;
+  private readonly paintedEntities: PaintedEntities;
+  /** Resíduos, power-ups e obstáculos em aquarela (todos os desenhos chegaram). */
+  private paintedObjects = false;
+  private readonly planeArt = new PaintedPlaneArt();
+  private planeArtKey = "";
   /** A paisagem pintada está em uso (todas as pinturas do bioma chegaram). */
   private painted = false;
   private extraModels: readonly string[] = [];
@@ -85,6 +92,8 @@ export class FlightView {
   private readonly hit = { x: 0, y: 0 };
   private biome: Biome;
   private loading: Promise<void> = Promise.resolve();
+  private planeArtLoading: Promise<void> = Promise.resolve();
+  private disposed = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -110,11 +119,13 @@ export class FlightView {
     this.track = new Track(biome, this.gradient, this.anisotropy, this.library, this.cutouts);
     this.paintedBanks = new PaintedBanks(this.anisotropy);
     this.paintedGround = new PaintedGround(this.anisotropy);
+    this.paintedEntities = new PaintedEntities(this.anisotropy);
     this.entities = new EntityLayer(this.gradient, this.library, this.cutouts);
     this.plane = new PlaneActor(this.gradient, this.library);
     this.scene.add(
       this.backdrop.mesh,
       this.paintedBanks.group,
+      this.paintedEntities.group,
       this.sky.group,
       this.skyline.group,
       this.skyCutouts.group,
@@ -160,13 +171,28 @@ export class FlightView {
     this.access = config.accessibility;
     this.contrast = contrastLook(config.accessibility.altoContraste, config.accessibility.escalaContraste);
     this.plane.setLook(config.plane, config.pilot);
+    this.requestPlaneArt(config);
     this.requestModels(pilotModels(config.pilot));
     this.applyFlags();
   }
 
+  /** Avião em aquarela com o piloto (como no Python); até chegar, e se faltar algum desenho, fica o 3D. */
+  private requestPlaneArt(config: SceneConfig): void {
+    const key = JSON.stringify([config.plane, config.pilot]);
+    if (key === this.planeArtKey) return;
+    this.planeArtKey = key;
+    const art = this.planeArt
+      .compose(config.plane, config.pilot)
+      .then((canvas) => {
+        if (key === this.planeArtKey && !this.disposed) this.plane.setPaintedSprite(canvas);
+      })
+      .catch((error: unknown) => console.warn("Avião em aquarela indisponível; fica o 3D.", error));
+    this.planeArtLoading = art;
+  }
+
   /** Resolve quando os modelos do bioma e do piloto em uso terminaram de carregar (ou falharam). */
   whenReady(): Promise<void> {
-    return this.loading;
+    return Promise.all([this.loading, this.planeArtLoading]).then(() => undefined);
   }
 
   /** Modelos do bioma e do piloto; os desenhos da era final só vêm fora da qualidade baixa (que não mostra margens). */
@@ -182,6 +208,7 @@ export class FlightView {
       this.backdrop.ensure(this.biome.key),
       this.paintedBanks.ensure(this.biome.key),
       this.paintedGround.ensure(),
+      this.paintedEntities.ensure(),
       this.library.ensure([...modelsForBiome(this.biome), ...vehicleModel, ...extra]),
       this.cutouts.ensure(drawings),
       this.faunaDrawings.ensure(fauna),
@@ -212,6 +239,7 @@ export class FlightView {
     this.fauna.setOutline(this.contrast.enabled, this.contrast.edgeColor);
     this.skyline.setVisible(!low && !painted);
     this.entities.setCutoutOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
+    this.paintedEntities.setOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
     this.plane.setCalm(low || reduced);
     this.plane.setStrongEffects(this.access.efeitosFortes);
     this.plane.setContrast(this.contrast);
@@ -224,6 +252,11 @@ export class FlightView {
 
   /** Liga a paisagem pintada assim que as pinturas do bioma chegam (e o chão pintado na pista atual). */
   private syncPainted(): void {
+    const objects = this.paintedEntities.ready();
+    if (objects !== this.paintedObjects) {
+      this.paintedObjects = objects;
+      this.entities.setPainted(objects ? this.paintedEntities : null);
+    }
     const key = this.biome.key;
     const set = this.paintedGround.set();
     const ready = set !== null && this.backdrop.ready(key) && this.paintedBanks.ready(key);
@@ -331,9 +364,11 @@ export class FlightView {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.backdrop.dispose();
     this.paintedBanks.dispose();
     this.paintedGround.dispose();
+    this.paintedEntities.dispose();
     this.sky.dispose();
     this.track.dispose();
     this.skyline.dispose();

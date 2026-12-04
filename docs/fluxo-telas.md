@@ -83,3 +83,10 @@ O voo usa as mesmas aquarelas da versão Python, em três camadas:
 Enquanto as pinturas não chegam, ou se falham, o voo usa o céu, o horizonte e as margens low-poly desenhados no código. Com as pinturas, esses ficam escondidos.
 
 `tools/converter_voo_aquarela.py` gera `public/art/voo/` a partir do repositório Python (`python -X utf8 tools/converter_voo_aquarela.py`). Nas peças das margens, o script guarda só a maior mancha de cada célula do atlas (a grade corta pedaços do vizinho), apaga a franja colorida e leva a cor da borda para a parte transparente, para não aparecer halo claro de longe. As pinturas da Amazônia e o chão vão para o pré-cache do app; as da Caatinga são guardadas quando usadas.
+
+### Objetos, avião e piloto pintados (etapa 10)
+
+- **Resíduos, power-ups e obstáculos** (`src/world/paintedEntities.ts`): os desenhos em aquarela da versão Python, em pé. Os obstáculos são esticados sobre a própria caixa de colisão (o que se vê é o que bate), com a altura de `paintedObstacleSpan`, e trocam de versão industrial para solar com a cidade. No alto contraste sem o passe a lápis, uma placa escura atrás de cada desenho marca a borda.
+- **Avião e piloto** (`src/world/paintedPlaneArt.ts`): a ilustração da dobradura escolhida recebe a cor e a estampa só no papel cru (máscara `aviao_<modelo>_papel.webp`). O piloto de costas é montado com pele e roupa recoloridas, cabelo tingido, aparelho auditivo e cadeira de rodas ou andador, recortado nos 66% de cima e encaixado perto do cockpit. As contas de pixel (`src/world/paintedPixels.ts`) reproduzem byte a byte as do pygame, com testes conferidos contra o Python. O resultado vira uma placa voltada para a câmera (`PlaneActor.setPaintedSprite`) que gira com a rolagem e estica na subida e nas manobras.
+
+Sem esses desenhos, os objetos, o avião e o piloto ficam nos modelos 3D. `tools/converter_voo_aquarela.py` exporta os objetos e os aviões, e `tools/exportar_piloto_voo.py` exporta as camadas do piloto (`public/art/voo/piloto/`, com `piloto.json`).

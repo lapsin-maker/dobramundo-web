@@ -11,6 +11,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Margens em aquarela.** Casas sobre palafitas, porto, açaizeiros, samaúma, Teatro Amazonas, mandacaru, umbuzeiro, mangueiras, cisternas e parreiras ladeiam o caminho e mudam com a cidade.
 - O acabamento de papel não desenha mais faixas retas no chão.
 
+### Etapa 10 - Objetos, avião e piloto em aquarela
+
+- **Resíduos, power-ups e obstáculos pintados.** Garrafas, latas, papel, vidro, escudo, ímã e reparo são os desenhos em aquarela da versão original, e os obstáculos industriais viram solares conforme a cidade muda.
+- **Avião e piloto em aquarela.** A dobradura escolhida aparece ilustrada, com a cor e a estampa do hangar, e o piloto vai sentado de costas, com pele, roupa, cabelo, aparelho auditivo e cadeira de rodas ou andador escolhidos.
+
 ## [2.2.1] - 2026-12-04
 
 Som no Safari antigo.

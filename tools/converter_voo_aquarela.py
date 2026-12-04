@@ -9,13 +9,18 @@ A pasta padrao e ../dobramundo (ao lado deste repositorio web). Gera:
 - margens: assets/watercolor/banks_{bioma}.png (grade 4x3, 12 celulas) -> margem_{bioma}_{i:02d}.webp,
   aparadas pelo canal alfa (limiar 30), com alfa zerado abaixo de 90, só a maior mancha (a grade corta
   pedaços do vizinho), altura limitada a 420 px e a cor da borda levada para a parte transparente
-- public/art/voo/manifesto.json com as medidas das margens e as listas de fundos e chao.
+- obstaculos: assets/watercolor/obstacles_refined.png, 6 recortes por retangulo -> obstaculo_{low|gate|tower}_{industrial|solar}
+- itens: assets/watercolor/items_refined.png (grade 4x2, 7 itens) -> item_{nome}
+- avioes: atlas de voo (watercolor_prepared ou watercolor), 2x2 por atlas, so a maior mancha ->
+  aviao_{chave} e aviao_{chave}_papel (mascara do papel, igual a PaintedPlanes._paper_mask)
+- public/art/voo/manifesto.json com as medidas das margens, obstaculos, itens e avioes, e as listas de fundos e chao.
 So le arquivos locais.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -34,6 +39,27 @@ QUALIDADE_FUNDO = 82
 QUALIDADE_CHAO = 85
 QUALIDADE_MARGEM = 85
 QUALIDADE_ALFA_MARGEM = 90
+# (tipo, cenario, caixa x0, y0, x1, y1) no atlas 1536x1024, como em paper_items._obstacle_atlas_cells
+CAIXAS_OBSTACULOS = (
+    ("low", "industrial", (56, 297, 512, 472)),
+    ("gate", "industrial", (548, 174, 1078, 270)),
+    ("tower", "industrial", (1258, 23, 1412, 480)),
+    ("low", "solar", (31, 655, 512, 953)),
+    ("gate", "solar", (548, 646, 1145, 742)),
+    ("tower", "solar", (1223, 513, 1455, 977)),
+)
+LADO_MAXIMO_OBSTACULO = 512
+QUALIDADE_OBSTACULO = 85
+QUALIDADE_ALFA_OBSTACULO = 90
+NOMES_ITENS = ("papel", "plastico", "metal", "vidro", "shield", "magnet", "repair")  # indice 7 da grade fica vazio
+LADO_MAXIMO_ITEM = 256
+QUALIDADE_ITEM = 85
+QUALIDADE_ALFA_ITEM = 90
+ATLAS_AVIOES = ("planes_flight_a_clean", "planes_flight_b", "planes_flight_c")  # 4 aviões por atlas (2x2)
+ALFA_MINIMO_PLANO = 20
+LARGURA_MAXIMA_AVIAO = 640
+QUALIDADE_AVIAO = 88
+QUALIDADE_ALFA_AVIAO = 95
 
 
 def salvar(img: Image.Image, destino: Path, qualidade: int, **extras: int | bool) -> int:
@@ -196,6 +222,190 @@ def converter_margens(origem: Path, manifesto_bytes: dict[str, int]) -> dict[str
     return medidas
 
 
+def reduzir_lado(img: Image.Image, lado_maximo: int) -> Image.Image:
+    """Limita o lado maior (mantém a proporção)."""
+    if max(img.size) <= lado_maximo:
+        return img
+    escala = lado_maximo / max(img.size)
+    nova = (max(1, round(img.width * escala)), max(1, round(img.height * escala)))
+    return img.resize(nova, Image.LANCZOS)
+
+
+def maior_componente_8(mascara: np.ndarray) -> np.ndarray:
+    """Maior mancha conectada (8 vizinhos) de uma máscara booleana, sem scipy."""
+    altura, largura = mascara.shape
+    frente = mascara.ravel().tolist()
+    visto = bytearray(altura * largura)
+    melhor: list[int] = []
+    for inicio in np.flatnonzero(mascara.ravel()).tolist():
+        if visto[inicio]:
+            continue
+        visto[inicio] = 1
+        pilha = [inicio]
+        componente: list[int] = []
+        while pilha:
+            p = pilha.pop()
+            componente.append(p)
+            y, x = divmod(p, largura)
+            for ny in (y - 1, y, y + 1):
+                if ny < 0 or ny >= altura:
+                    continue
+                for nx in (x - 1, x, x + 1):
+                    if nx < 0 or nx >= largura:
+                        continue
+                    q = ny * largura + nx
+                    if frente[q] and not visto[q]:
+                        visto[q] = 1
+                        pilha.append(q)
+        if len(componente) > len(melhor):
+            melhor = componente
+    saida = np.zeros(altura * largura, dtype=bool)
+    saida[melhor] = True
+    return saida.reshape(altura, largura)
+
+
+def mascara_papel(img: Image.Image) -> np.ndarray:
+    """Mesma regra de PaintedPlanes._paper_mask: claro (min >= 138), pouco saturado (spread <= 90), alfa >= 20."""
+    arr = np.asarray(img, dtype=np.int32)
+    rgb, alfa = arr[..., :3], arr[..., 3]
+    minimo = rgb.min(axis=-1)
+    espalhamento = rgb.max(axis=-1) - minimo
+    return (alfa >= 20) & (minimo >= 138) & (espalhamento <= 90)
+
+
+def converter_obstaculos(origem: Path, manifesto_bytes: dict[str, int]) -> dict[str, dict[str, int]]:
+    fonte = origem / "assets" / "watercolor" / "obstacles_refined.png"
+    if not fonte.exists():
+        raise SystemExit(f"Obstaculos ausentes: {fonte}")
+    medidas: dict[str, dict[str, int]] = {}
+    with Image.open(fonte) as atlas:
+        atlas = atlas.convert("RGBA")
+        for tipo, cenario, caixa in CAIXAS_OBSTACULOS:
+            recorte = atlas.crop(caixa)  # a caixa inteira: o jogo estica a imagem sobre a caixa de colisão
+            r, g, b, a = recorte.split()
+            a = a.point(lambda v: 0 if v < ALFA_MINIMO_LIMPEZA else v)
+            recorte = reduzir_lado(Image.merge("RGBA", (r, g, b, a)), LADO_MAXIMO_OBSTACULO)
+            recorte = sangrar_cor(recorte)
+            nome = f"obstaculo_{tipo}_{cenario}"
+            destino = SAIDA / f"{nome}.webp"
+            manifesto_bytes[f"{nome}.webp"] = salvar(
+                recorte,
+                destino,
+                QUALIDADE_OBSTACULO,
+                alpha_quality=QUALIDADE_ALFA_OBSTACULO,
+                exact=True,
+            )
+            medidas[nome] = {"largura": recorte.width, "altura": recorte.height}
+    return medidas
+
+
+def converter_itens(origem: Path, manifesto_bytes: dict[str, int]) -> dict[str, dict[str, int]]:
+    fonte = origem / "assets" / "watercolor" / "items_refined.png"
+    if not fonte.exists():
+        raise SystemExit(f"Itens ausentes: {fonte}")
+    medidas: dict[str, dict[str, int]] = {}
+    with Image.open(fonte) as grade:
+        grade = grade.convert("RGBA")
+        largura, altura = grade.size
+        for indice, nome_item in enumerate(NOMES_ITENS):
+            col, linha = indice % 4, indice // 4
+            celula = grade.crop(
+                (
+                    col * largura // 4,
+                    linha * altura // 2,
+                    (col + 1) * largura // 4,
+                    (linha + 1) * altura // 2,
+                )
+            )
+            r, g, b, a = celula.split()
+            a = a.point(lambda v: 0 if v < ALFA_MINIMO_LIMPEZA else v)
+            celula = maior_desenho(Image.merge("RGBA", (r, g, b, a)))
+            caixa = celula.getchannel("A").getbbox()
+            if caixa is not None:
+                celula = celula.crop(caixa)
+            celula = reduzir_lado(celula, LADO_MAXIMO_ITEM)
+            celula = sangrar_cor(celula)
+            nome = f"item_{nome_item}"
+            destino = SAIDA / f"{nome}.webp"
+            manifesto_bytes[f"{nome}.webp"] = salvar(
+                celula,
+                destino,
+                QUALIDADE_ITEM,
+                alpha_quality=QUALIDADE_ALFA_ITEM,
+                exact=True,
+            )
+            medidas[nome] = {"largura": celula.width, "altura": celula.height}
+    return medidas
+
+
+def chaves_avioes(origem: Path) -> list[str]:
+    """Lê PLANE_MODELS de dobramundo/content/planes.py (a ordem define o atlas de cada avião)."""
+    texto = (origem / "dobramundo" / "content" / "planes.py").read_text(encoding="utf-8")
+    bloco = texto.split("PLANE_MODELS: List")[1].split("\n]")[0]
+    return re.findall(r'\("(\w+)",', bloco)
+
+
+def achar_atlas(origem: Path, nome: str) -> Path:
+    """Procura primeiro em watercolor_prepared, depois em watercolor (mesma ordem do jogo)."""
+    for pasta in ("watercolor_prepared", "watercolor"):
+        fonte = origem / "assets" / pasta / f"{nome}.png"
+        if fonte.exists():
+            return fonte
+    raise SystemExit(f"Atlas de avioes ausente: {nome}")
+
+
+def converter_avioes(origem: Path, manifesto_bytes: dict[str, int]) -> dict[str, dict[str, int]]:
+    chaves = chaves_avioes(origem)
+    if len(chaves) != 11:
+        raise SystemExit(f"PLANE_MODELS com {len(chaves)} chaves em vez de 11")
+    medidas: dict[str, dict[str, int]] = {}
+    atlas_lidos: dict[str, Image.Image] = {}
+    for indice, chave in enumerate(chaves):
+        grupo, posicao = divmod(indice, 4)
+        nome_atlas = ATLAS_AVIOES[grupo]
+        if nome_atlas not in atlas_lidos:
+            with Image.open(achar_atlas(origem, nome_atlas)) as atlas:
+                atlas_lidos[nome_atlas] = atlas.convert("RGBA")
+        atlas = atlas_lidos[nome_atlas]
+        cel_w, cel_h = atlas.width // 2, atlas.height // 2
+        col, linha = posicao % 2, posicao // 2
+        celula = atlas.crop((col * cel_w, linha * cel_h, (col + 1) * cel_w, (linha + 1) * cel_h))
+        arr = np.asarray(celula).copy()
+        mascara = maior_componente_8(arr[..., 3] >= ALFA_MINIMO_PLANO)
+        if not mascara.any():
+            raise SystemExit(f"Aviao {chave} sem pixels no atlas {nome_atlas}")
+        ys, xs = np.nonzero(mascara)
+        caixa = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+        arr[..., 3] = np.where(mascara, arr[..., 3], 0)
+        img = Image.fromarray(arr).crop(caixa)
+        if img.width > LARGURA_MAXIMA_AVIAO:
+            nova = (LARGURA_MAXIMA_AVIAO, max(1, round(img.height * LARGURA_MAXIMA_AVIAO / img.width)))
+            img = img.resize(nova, Image.LANCZOS)
+        img = sangrar_cor(img)
+        nome = f"aviao_{chave}"
+        manifesto_bytes[f"{nome}.webp"] = salvar(
+            img,
+            SAIDA / f"{nome}.webp",
+            QUALIDADE_AVIAO,
+            alpha_quality=QUALIDADE_ALFA_AVIAO,
+            exact=True,
+        )
+        papel = mascara_papel(img)
+        mascara_img = np.zeros((img.height, img.width, 4), dtype=np.uint8)
+        mascara_img[..., :3] = 255
+        mascara_img[..., 3] = np.where(papel, 255, 0)
+        nome_papel = f"{nome}_papel"
+        manifesto_bytes[f"{nome_papel}.webp"] = salvar(
+            Image.fromarray(mascara_img),
+            SAIDA / f"{nome_papel}.webp",
+            100,
+            lossless=True,
+            exact=True,
+        )
+        medidas[chave] = {"largura": img.width, "altura": img.height}
+    return medidas
+
+
 def main() -> None:
     origem = Path(sys.argv[1]) if len(sys.argv) > 1 else ORIGEM_PADRAO
     SAIDA.mkdir(parents=True, exist_ok=True)
@@ -203,7 +413,17 @@ def main() -> None:
     fundos = converter_fundos(origem, tamanhos)
     chao = converter_chao(origem, tamanhos)
     margens = converter_margens(origem, tamanhos)
-    manifesto: dict[str, object] = {**margens, "fundos": fundos, "chao": chao}
+    obstaculos = converter_obstaculos(origem, tamanhos)
+    itens = converter_itens(origem, tamanhos)
+    avioes = converter_avioes(origem, tamanhos)
+    manifesto: dict[str, object] = {
+        **margens,
+        "fundos": fundos,
+        "chao": chao,
+        "obstaculos": obstaculos,
+        "itens": itens,
+        "avioes": avioes,
+    }
     (SAIDA / "manifesto.json").write_text(
         json.dumps(manifesto, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
