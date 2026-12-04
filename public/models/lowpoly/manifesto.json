@@ -1724,6 +1724,30 @@
     "anchor_head",
     "anchor_torso"
    ]
+  },
+  {
+   "nome": "PILOTO_walker",
+   "bioma": "piloto",
+   "arquivo": "modelos/PILOTO_walker.glb",
+   "triangulos": 276,
+   "bytes": 30968,
+   "bbox_min": [
+    -0.515,
+    -0.63,
+    -0.8
+   ],
+   "bbox_max": [
+    0.515,
+    0.425,
+    -0.125
+   ],
+   "partes": [
+    "walker"
+   ],
+   "ancoras": [
+    "anchor_head",
+    "anchor_torso"
+   ]
   }
  ],
  "falhas": []
