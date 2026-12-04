@@ -14,11 +14,13 @@ import type { ContrastLook } from "./contrast";
 import { applyCamera, cameraSetup, projectWorld, unprojectToPlane } from "./coords";
 import type { CameraSetup } from "./coords";
 import { CutoutLibrary } from "./cutoutLibrary";
-import { cutoutsForBiome } from "./cutouts";
+import { cutoutsForBiome, isCutout } from "./cutouts";
 import { EntityLayer } from "./entityLayer";
+import { FaunaLayer } from "./faunaLayer";
 import { ModelLibrary } from "./modelLibrary";
 import { computePalette, createPalette, farThemeFor } from "./palette";
 import { PencilPost } from "./pencilPost";
+import { faunaFramesFor } from "./regionalLife";
 import { PlaneActor } from "./planeActor";
 import { pilotModels } from "./pilotLook";
 import { DEFAULT_ACCESSIBILITY } from "./sceneConfig";
@@ -50,6 +52,8 @@ export class FlightView {
   private readonly library = new ModelLibrary();
   private readonly cutouts: CutoutLibrary;
   private readonly skyCutouts: SkyCutoutLayer;
+  private readonly faunaDrawings: CutoutLibrary;
+  private readonly fauna: FaunaLayer;
   private extraModels: readonly string[] = [];
   private readonly post: PencilPost | null;
   private readonly anisotropy: number;
@@ -81,13 +85,16 @@ export class FlightView {
 
     this.cutouts = new CutoutLibrary(this.anisotropy);
     this.sky = new SkyBackdrop();
-    this.skyCutouts = new SkyCutoutLayer(this.cutouts, biome);
+    this.faunaDrawings = new CutoutLibrary(this.anisotropy, `${import.meta.env.BASE_URL}art/fauna/`);
+    this.fauna = new FaunaLayer(this.faunaDrawings);
+    this.skyCutouts = new SkyCutoutLayer(this.cutouts, biome, this.library);
     this.track = new Track(biome, this.gradient, this.anisotropy, this.library, this.cutouts);
     this.entities = new EntityLayer(this.gradient, this.library);
     this.plane = new PlaneActor(this.gradient, this.library);
     this.scene.add(
       this.sky.group,
       this.skyCutouts.group,
+      this.fauna.group,
       this.track.group,
       this.entities.group,
       this.plane.group,
@@ -140,9 +147,14 @@ export class FlightView {
   private requestModels(extra: readonly string[] = this.extraModels): void {
     this.extraModels = extra;
     const drawings = this.quality === "baixa" ? [] : cutoutsForBiome(this.biome);
+    // o veículo do horizonte é modelo 3D (barco) ou desenho (bonde, já pedido com os desenhos)
+    const vehicle = this.biome.horizonVehicle[0];
+    const vehicleModel = isCutout(vehicle) ? [] : [vehicle];
+    const fauna = this.quality === "baixa" ? [] : faunaFramesFor(this.biome.river);
     this.loading = Promise.all([
-      this.library.ensure([...modelsForBiome(this.biome), ...extra]),
+      this.library.ensure([...modelsForBiome(this.biome), ...vehicleModel, ...extra]),
       this.cutouts.ensure(drawings),
+      this.faunaDrawings.ensure(fauna),
     ]).then(() => undefined);
   }
 
@@ -162,6 +174,9 @@ export class FlightView {
     // alto contraste sem o passe a lápis: contorno de placa escura nos recortes (com o passe, o contorno é dele)
     this.track.setCutoutOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
     this.skyCutouts.setVisible(!low);
+    this.fauna.setVisible(!low);
+    this.fauna.setReducedMotion(reduced);
+    this.fauna.setOutline(this.contrast.enabled, this.contrast.edgeColor);
     this.plane.setCalm(low || reduced);
     this.plane.setStrongEffects(this.access.efeitosFortes);
     this.plane.setContrast(this.contrast);
@@ -208,6 +223,7 @@ export class FlightView {
       world.solarShare(),
       world.challengeTheme?.decorations,
     );
+    this.fauna.update(world);
     this.entities.update(run, this.time);
     this.plane.update(run, this.time);
     if (this.post !== null && this.postActive()) {
@@ -257,6 +273,8 @@ export class FlightView {
     this.sky.dispose();
     this.track.dispose();
     this.skyCutouts.dispose();
+    this.fauna.dispose();
+    this.faunaDrawings.dispose();
     this.cutouts.dispose();
     this.entities.dispose();
     this.plane.dispose();

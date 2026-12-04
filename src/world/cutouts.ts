@@ -134,3 +134,11 @@ export function horizonVehicleAmount(name: string, amount: number, tags: readonl
   const themed = (name.startsWith("AM_") && tags.includes("boat")) || (name === "EF_BondeVLT" && tags.includes("tram"));
   return themed ? Math.min(1, amount * 1.15) : amount;
 }
+
+/**
+ * Veículo do horizonte que é modelo 3D (barco de Manaus): largura e altura de referência em pixels,
+ * com a proporção do modelo (comprimento / altura, lado a lado como o sprite do Python).
+ */
+export function horizonModelExtent(aspect: number, height: number): { width: number; height: number } {
+  return { width: height * aspect, height };
+}

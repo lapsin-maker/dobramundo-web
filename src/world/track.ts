@@ -7,7 +7,17 @@
  * disponível, as margens caem nas silhuetas procedurais.
  */
 
-import { Color, DoubleSide, Group, Material, Mesh, MeshBasicMaterial, MeshToonMaterial, PlaneGeometry } from "three";
+import {
+  Color,
+  DoubleSide,
+  Group,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshToonMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
+} from "three";
 import type { DataTexture, Texture } from "three";
 import type { Biome } from "../content";
 import type { Color as RgbColor } from "../rules/util";
@@ -22,6 +32,7 @@ import type { ScenePalette } from "./palette";
 import { modelsForBiome, segmentPlacements } from "./sceneryPlan";
 import type { Placement } from "./sceneryPlan";
 import { factoryGeometry, stiltHouseGeometry, treeGeometry } from "./shapes";
+import { RIVER_ENCOUNTER, RIVER_NEGRO, riverMeeting } from "./riverMeeting";
 import { drawWatercolor, toRepeatTexture } from "./textures";
 
 const TRACK_NEAR = -120; // começa um pouco atrás da câmera
@@ -60,6 +71,8 @@ const SLOTS: readonly Slot[] = [
 export class Track {
   readonly group = new Group();
   private readonly surface: Mesh;
+  /** Metade direita do rio (encontro das águas); null fora da Amazônia. */
+  private readonly surfaceRight: Mesh | null = null;
   private readonly banks: Mesh[] = [];
   private readonly shore: Mesh[] = [];
   private readonly surfaceTexture: Texture;
@@ -77,6 +90,7 @@ export class Track {
   private readonly tile: number;
   private readonly bankTile = 520;
   private readonly tint = new Color();
+  private readonly target = new Color();
   private readonly white = new Color(1, 1, 1);
   private propsVisible = true;
   private reducedMotion = false;
@@ -112,14 +126,32 @@ export class Track {
     );
     this.surfaceTexture = toRepeatTexture(surfaceCanvas, anisotropy);
     this.surfaceTexture.repeat.set(biome.river ? (this.half * 2) / this.tile : 1, TRACK_LENGTH / this.tile);
-    this.surface = new Mesh(
-      new PlaneGeometry(this.half * 2, TRACK_LENGTH).rotateX(-Math.PI / 2),
-      new MeshBasicMaterial({ map: this.surfaceTexture, color: 0xffffff }),
-    );
-    this.surface.position.set(0, 0, -(TRACK_FAR + TRACK_NEAR) / 2);
-    this.surface.renderOrder = -10;
-    this.surface.frustumCulled = false;
-    this.group.add(this.surface);
+    const surfaceCenter = -(TRACK_FAR + TRACK_NEAR) / 2;
+    if (biome.river) {
+      // o rio tem duas metades com a mesma textura, para o encontro das águas colorir cada lado
+      const half = (side: number): Mesh => {
+        const geometry = new PlaneGeometry(this.half, TRACK_LENGTH).rotateX(-Math.PI / 2);
+        const uv = geometry.getAttribute("uv");
+        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + side * 0.5);
+        const mesh = new Mesh(geometry, new MeshBasicMaterial({ map: this.surfaceTexture, color: 0xffffff }));
+        mesh.position.set((side - 0.5) * this.half, 0, surfaceCenter);
+        mesh.renderOrder = -10;
+        mesh.frustumCulled = false;
+        this.group.add(mesh);
+        return mesh;
+      };
+      this.surface = half(0);
+      this.surfaceRight = half(1);
+    } else {
+      this.surface = new Mesh(
+        new PlaneGeometry(this.half * 2, TRACK_LENGTH).rotateX(-Math.PI / 2),
+        new MeshBasicMaterial({ map: this.surfaceTexture, color: 0xffffff }),
+      );
+      this.surface.position.set(0, 0, surfaceCenter);
+      this.surface.renderOrder = -10;
+      this.surface.frustumCulled = false;
+      this.group.add(this.surface);
+    }
 
     const bankCanvas = drawWatercolor({
       size: 512,
@@ -186,7 +218,9 @@ export class Track {
     // a água respira de leve para os lados; a estrada não
     surf.offset.x = this.river && !this.reducedMotion ? Math.sin(time * 0.35) * 0.012 : 0;
     const surfaceMat = this.surface.material as MeshBasicMaterial;
-    surfaceMat.color.copy(this.river ? p.water : p.road).multiplyScalar(this.river ? 1.9 : 1.35);
+    const gain = this.river ? 1.9 : 1.35;
+    surfaceMat.color.copy(this.river ? p.water : p.road).multiplyScalar(gain);
+    if (this.surfaceRight !== null) this.meetRivers(surfaceMat, p, world, gain);
 
     const bankTex = this.bankTexture;
     bankTex.offset.y = ((dist + TRACK_NEAR) / this.bankTile) % 1;
@@ -194,6 +228,22 @@ export class Track {
     for (const shore of this.shore) (shore.material as MeshBasicMaterial).color.copy(p.bank).multiplyScalar(0.7);
 
     this.placeProps(world);
+  }
+
+  /** Encontro das águas: a metade direita vai para a cor do Solimões e a esquerda escurece como o Negro. */
+  private meetRivers(leftMat: MeshBasicMaterial, p: ScenePalette, world: World, gain: number): void {
+    const meeting = riverMeeting(this.river, world.visual, world.challengeTheme?.decorations ?? NO_TAGS);
+    const rightMat = (this.surfaceRight as Mesh).material as MeshBasicMaterial;
+    const base = this.tint.copy(p.water).multiplyScalar(gain);
+    rightMat.color.copy(base);
+    if (meeting.right > 0) {
+      this.target.setRGB(RIVER_ENCOUNTER[0] / 255, RIVER_ENCOUNTER[1] / 255, RIVER_ENCOUNTER[2] / 255, SRGBColorSpace);
+      rightMat.color.lerp(this.target.multiplyScalar(gain), meeting.right);
+    }
+    if (meeting.left > 0) {
+      this.target.setRGB(RIVER_NEGRO[0] / 255, RIVER_NEGRO[1] / 255, RIVER_NEGRO[2] / 255, SRGBColorSpace);
+      leftMat.color.lerp(this.target.multiplyScalar(gain), meeting.left);
+    }
   }
 
   /** Pool do modelo (criado quando o GLB chega), ou undefined se ainda não há. */
@@ -318,7 +368,13 @@ export class Track {
     for (const pool of this.modelPools.values()) pool.dispose(); // as geometrias são da biblioteca
     this.modelMaterial.dispose();
     this.cutoutLayer?.dispose();
-    for (const mesh of [this.surface, ...this.banks, ...this.shore]) {
+    const meshes = [
+      this.surface,
+      ...(this.surfaceRight === null ? [] : [this.surfaceRight]),
+      ...this.banks,
+      ...this.shore,
+    ];
+    for (const mesh of meshes) {
       mesh.geometry.dispose();
       (mesh.material as Material).dispose();
     }
