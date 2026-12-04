@@ -1775,9 +1775,12 @@ kbd {
 /* vila pintada: início, meio e final se misturam com o progresso */
 .vila__cena {
   position: relative;
-  width: 100%;
+  /* proporção do quadro de 1100x650 da versão Python: as obras ficam em porcentagens desse quadro */
+  aspect-ratio: 1100 / 650;
+  width: min(100%, calc(20rem * 1100 / 650));
   max-height: none;
-  height: clamp(12rem, 38vh, 22rem);
+  height: auto;
+  margin-inline: auto;
   border: 0;
   border-radius: 0;
 }
@@ -1801,6 +1804,147 @@ kbd {
 .vila__cena .vila-svg {
   max-height: none;
   height: 100%;
+}
+
+/* obras prontas, fantasma "?" e moradores sobre a pintura */
+.vila-obras {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.vila-obra {
+  position: absolute;
+}
+
+.vila-obra__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 2px 2px rgba(34, 50, 58, 0.35));
+}
+
+.vila-obra--nova {
+  animation: vila-aparecer 0.9s ease-out both;
+}
+
+.vila-obra--fantasma .vila-obra__img {
+  opacity: 0.69;
+  filter: saturate(0.7) drop-shadow(0 2px 2px rgba(34, 50, 58, 0.3));
+}
+
+.vila-obra--fantasma {
+  outline: 3px dashed #f6c33b;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.vila-obra__interrogacao {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.25rem, 4.5vw, 2.5rem);
+  font-weight: 800;
+  color: #f6c33b;
+  text-shadow:
+    0 0 3px var(--tinta),
+    0 0 3px var(--tinta),
+    0 0 6px var(--tinta);
+}
+
+.vila-morador {
+  position: static;
+}
+
+.vila-morador__corpo {
+  position: absolute;
+  object-fit: contain;
+  object-position: 50% 100%;
+  animation: vila-balancar 3.2s ease-in-out infinite;
+  animation-delay: var(--vila-atraso, 0s);
+}
+
+.vila-balao {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+  background: #faf3de;
+  animation: vila-balancar 3.2s ease-in-out infinite;
+  animation-delay: var(--vila-atraso, 0s);
+}
+
+.vila-balao::after {
+  content: "";
+  position: absolute;
+  left: 46%;
+  bottom: -22%;
+  width: 14%;
+  height: 28%;
+  background: #faf3de;
+  border-right: 2px solid var(--tinta);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.vila-balao img {
+  width: 72%;
+  height: 76%;
+  object-fit: contain;
+}
+
+.vila-balao__ok {
+  position: absolute;
+  top: -8%;
+  right: -8%;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #42a05f;
+}
+
+.vila-balao__ok::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  top: 18%;
+  width: 22%;
+  height: 40%;
+  border: solid #fffff5;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+@keyframes vila-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(8%) scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vila-balancar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-3%);
+  }
 }
 
 /* mapa */
@@ -1901,6 +2045,7 @@ kbd {
 }
 
 .alto-contraste .vila-pintura__camada,
+.alto-contraste .vila-morador__corpo,
 .alto-contraste .abertura__pintura,
 .alto-contraste .bioma__viagem,
 .alto-contraste .mapa-svg__pigmento {
@@ -2014,7 +2159,19 @@ kbd {
   transition: none;
 }
 
+.reduzir-movimento .vila-obra--nova,
+.reduzir-movimento .vila-morador__corpo,
+.reduzir-movimento .vila-balao {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .vila-obra--nova,
+  .vila-morador__corpo,
+  .vila-balao {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {
@@ -2074,4 +2231,34 @@ kbd {
   background: transparent;
   color: var(--tinta);
   text-decoration: underline;
+}
+
+/* alto contraste: obras e balões com contorno forte, fantasma bem marcado */
+.alto-contraste .vila-obra__img {
+  filter: grayscale(0.4) brightness(1.15) contrast(0.85) drop-shadow(0 0 2px #fff);
+}
+
+.alto-contraste .vila-obra--fantasma {
+  outline: 4px dashed #000;
+  box-shadow: 0 0 0 2px #fff;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.alto-contraste .vila-obra--fantasma .vila-obra__img {
+  opacity: 0.85;
+}
+
+.alto-contraste .vila-obra__interrogacao {
+  color: #000;
+  text-shadow: 0 0 4px #fff;
+}
+
+.alto-contraste .vila-balao {
+  border: 3px solid #000;
+  background: #fff;
+}
+
+.alto-contraste .vila-balao::after {
+  background: #fff;
+  border-right-color: #000;
 }

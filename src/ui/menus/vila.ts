@@ -6,15 +6,19 @@ import { BIOME_ORDER, VILLAGE_UPGRADES, canAfford, missing } from "../../content
 import type { VillageUpgrade } from "../../content";
 import { SCREEN_SFX } from "../../audio/events";
 import { totalStars } from "../../save/profile";
+import type { Profile } from "../../save/profile";
 import { h } from "../dom";
 import { TIPS } from "../texts";
 import { upgradeBadge, villageScene } from "./art";
 import { paintedVillage } from "./aquarela";
+import { obrasLayer } from "./vilaObras";
 import { MenuView, WASTE_NAMES, menuButton, progressBar, resourceChips, starsRow } from "./base";
 import type { MenuHost } from "./base";
 
 export class VillageView extends MenuView {
   private selected: string | null = null;
+  /** Obras já desenhadas na cena: só as que entram depois da primeira pintura ganham a animação de aparecer. */
+  private drawn: Set<string> | null = null;
 
   constructor(host: MenuHost) {
     super(host, "vila", "Sua vila", null, true);
@@ -31,6 +35,7 @@ export class VillageView extends MenuView {
   override show(visible: boolean): void {
     if (visible && !this.shown) {
       this.selected = null;
+      this.drawn = null;
       if (ensureVillageRequests(this.host.profile)) this.host.save();
     }
     super.show(visible);
@@ -75,17 +80,31 @@ export class VillageView extends MenuView {
     const tip = TIPS[profile.voos % TIPS.length] ?? "";
     this.content.replaceChildren(
       header,
-      h(
-        "div",
-        { class: "vila__cena recorte" },
-        paintedVillage(progress, `Desenho da vila, ${percent}% sustentável`, () =>
-          villageScene(profile.vila, progress),
-        ),
-      ),
+      this.scene(profile, progress, percent),
       body,
       nav,
       h("p", { class: "menu__dica" }, tip),
     );
+  }
+
+  /** Pintura da vila com as obras prontas, o fantasma "?" da obra em foco e os moradores por cima. */
+  private scene(profile: Profile, progress: number, percent: number): HTMLElement {
+    const recent = new Set<string>();
+    if (this.drawn !== null) for (const key of profile.vila) if (!this.drawn.has(key)) recent.add(key);
+    this.drawn = new Set(profile.vila);
+    const painted = paintedVillage(progress, `Desenho da vila, ${percent}% sustentável`, () =>
+      villageScene(profile.vila, progress),
+    );
+    const layer = obrasLayer({
+      vila: profile.vila,
+      pedidos: profile.pedidosVila,
+      highlight: this.selected ?? nextBuild(profile)?.key ?? null,
+      recent,
+    });
+    const stage = h("div", { class: "vila__cena recorte" }, painted, layer);
+    // se a pintura falhar, o desenho de reserva já traz as obras: as camadas saem para não duplicar
+    painted.addEventListener("error", () => layer.remove(), { capture: true, once: true });
+    return stage;
   }
 
   private grid(): HTMLElement {
