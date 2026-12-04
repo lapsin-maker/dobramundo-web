@@ -4,6 +4,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.2.0] - 2026-12-04
+
+Vida na paisagem, ensaio guiado e acessibilidade auditada.
+
 ### Etapa 8 - Vida na paisagem e acabamento
 
 - **Ensaio com guia sobre o avião.** Um anel acompanha o avião e setas grandes mostram para onde ir em cada passo; o objeto do passo (papel ou obstáculo) fica marcado.
