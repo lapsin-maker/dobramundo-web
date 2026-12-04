@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AudioEngine, MAX_SFX_VOICES } from "./audio";
+import { AudioEngine, MAX_SFX_VOICES, audioExtension } from "./audio";
 import type { AudioContextLike, AudioParamLike, GainNodeLike, SourceNodeLike } from "./audio";
 
 class FakeParam implements AudioParamLike {
@@ -75,7 +75,7 @@ class FakeContext implements AudioContextLike {
   }
 }
 
-function setup(opts: { oggSupport?: boolean; maxVoices?: number } = {}) {
+function setup(opts: { oggSupport?: boolean; m4aSupport?: boolean; maxVoices?: number } = {}) {
   const ctx = new FakeContext();
   const warn = vi.fn();
   const fetchBytes = vi.fn((url: string) => Promise.resolve(new ArrayBuffer(url.length)));
@@ -86,6 +86,7 @@ function setup(opts: { oggSupport?: boolean; maxVoices?: number } = {}) {
     warn,
     baseUrl: "/x/audio/",
     oggSupport: opts.oggSupport ?? true,
+    m4aSupport: opts.m4aSupport ?? false,
     ...(opts.maxVoices === undefined ? {} : { maxVoices: opts.maxVoices }),
   });
   return { ctx, warn, fetchBytes, createContext, engine };
@@ -260,8 +261,27 @@ describe("AudioEngine: pausa", () => {
   });
 });
 
+describe("formato dos arquivos de som", () => {
+  it("OGG quando o navegador toca; senão M4A (Safari antigo); senão nenhum", () => {
+    expect(audioExtension(true, true)).toBe("ogg");
+    expect(audioExtension(true, false)).toBe("ogg");
+    expect(audioExtension(false, true)).toBe("m4a");
+    expect(audioExtension(false, false)).toBeNull();
+  });
+});
+
 describe("AudioEngine: sem Ogg ou falha de decodificação", () => {
-  it("navegador sem Ogg: silêncio, um aviso, nenhum contexto", async () => {
+  it("navegador sem Ogg mas com AAC: toca as cópias em M4A", async () => {
+    const { engine, fetchBytes, warn } = setup({ oggSupport: false, m4aSupport: true });
+    expect(engine.available).toBe(true);
+    await engine.unlock();
+    engine.playSfx("sfx_colisao");
+    await flush();
+    expect(fetchBytes).toHaveBeenCalledWith("/x/audio/sfx_colisao.m4a");
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("navegador sem Ogg e sem AAC: silêncio, um aviso, nenhum contexto", async () => {
     const { engine, warn, createContext } = setup({ oggSupport: false });
     expect(engine.available).toBe(false);
     expect(engine.playSfx("sfx_colisao")).toBe(false);

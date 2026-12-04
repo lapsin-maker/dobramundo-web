@@ -71,6 +71,8 @@ export interface AudioEngineOptions {
   baseUrl?: string;
   /** Resultado de `canPlayType('audio/ogg; codecs="vorbis"')`; padrão: pergunta ao navegador. */
   oggSupport?: boolean;
+  /** Resultado de `canPlayType('audio/mp4; codecs="mp4a.40.2"')` (AAC em M4A); padrão: pergunta ao navegador. */
+  m4aSupport?: boolean;
   maxVoices?: number;
   warn?: (message: string) => void;
 }
@@ -86,9 +88,18 @@ interface MusicLayer {
   gain: GainNodeLike;
 }
 
-function browserOggSupport(): boolean {
+function browserSupports(type: string): boolean {
   if (typeof document === "undefined") return false;
-  return document.createElement("audio").canPlayType('audio/ogg; codecs="vorbis"') !== "";
+  return document.createElement("audio").canPlayType(type) !== "";
+}
+
+/**
+ * Formato dos arquivos de som: OGG (o original, mais leve) quando o navegador toca; senão M4A (AAC), a cópia
+ * para o Safari antigo; null se nenhum dos dois toca.
+ */
+export function audioExtension(ogg: boolean, m4a: boolean): "ogg" | "m4a" | null {
+  if (ogg) return "ogg";
+  return m4a ? "m4a" : null;
 }
 
 function defaultBaseUrl(): string {
@@ -101,6 +112,7 @@ export class AudioEngine {
   private readonly createContext: () => AudioContextLike;
   private readonly fetchBytes: (url: string) => Promise<ArrayBuffer>;
   private readonly baseUrl: string;
+  private readonly extension: "ogg" | "m4a" | null;
   private readonly maxVoices: number;
   private readonly warnFn: (message: string) => void;
 
@@ -141,7 +153,11 @@ export class AudioEngine {
     this.baseUrl = options.baseUrl ?? defaultBaseUrl();
     this.maxVoices = options.maxVoices ?? MAX_SFX_VOICES;
     this.warnFn = options.warn ?? ((m: string): void => console.warn(m));
-    if (!(options.oggSupport ?? browserOggSupport())) this.fail("este navegador não toca Ogg Vorbis");
+    this.extension = audioExtension(
+      options.oggSupport ?? browserSupports('audio/ogg; codecs="vorbis"'),
+      options.m4aSupport ?? browserSupports('audio/mp4; codecs="mp4a.40.2"'),
+    );
+    if (this.extension === null) this.fail("este navegador não toca Ogg Vorbis nem AAC");
   }
 
   /** O som está funcionando (sem falha de suporte ou de decodificação). */
@@ -311,10 +327,10 @@ export class AudioEngine {
     const promise = (async (): Promise<unknown> => {
       if (!ctx || this.broken) return null;
       try {
-        const bytes = await this.fetchBytes(`${this.baseUrl}${name}.ogg`);
+        const bytes = await this.fetchBytes(`${this.baseUrl}${name}.${this.extension ?? "ogg"}`);
         return await ctx.decodeAudioData(bytes);
       } catch {
-        this.fail(`não foi possível carregar ou decodificar ${name}.ogg`);
+        this.fail(`não foi possível carregar ou decodificar ${name}.${this.extension ?? "ogg"}`);
         return null;
       }
     })();
