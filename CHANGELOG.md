@@ -4,6 +4,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.1.0] - 2026-12-04
+
+Tudo o que a versão Python tinha e a 2.0.0 ainda não trazia.
+
 ### Etapa 7 - O que faltava da versão Python
 
 - **Ensaio de controles.** Antes da primeira decolagem, um voo de treino sem vidas ensina a mover, pegar o papel, passar por cima, por baixo e desviar para o lado. Dá para pular, seguir para o próximo passo e repetir em Opções ("Rever voo").
