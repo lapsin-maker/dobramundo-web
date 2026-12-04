@@ -1,5 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect as baseExpect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { PILOTO_PRONTO, irParaVoo } from "./ajuda";
+
+// A cena 3D roda em renderização por software no Chromium de teste, com vários testes juntos: dá folga às esperas.
+test.describe.configure({ timeout: 120_000 });
+const expect = baseExpect.configure({ timeout: 30_000 });
 
 const estado = (page: Page) => page.evaluate(() => window.__dobramundo?.estado);
 
@@ -9,9 +14,8 @@ async function abrirEVoar(page: Page): Promise<string[]> {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await page.goto("/?teste=1&semente=7");
-  await page.getByRole("button", { name: "Voar em Manaus" }).click();
-  await expect.poll(() => estado(page)).toBe("voo");
+  await page.goto(`/?teste=1&semente=7&${PILOTO_PRONTO}`);
+  await irParaVoo(page);
   return errors;
 }
 
@@ -61,7 +65,7 @@ test("P pausa e retoma; o tempo de voo para durante a pausa", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test("o voo termina na tela de resultado, que deixa voar de novo ou voltar ao início", async ({ page }) => {
+test("o voo termina na tela de resultado, que deixa voar de novo ou voltar à vila", async ({ page }) => {
   const errors = await abrirEVoar(page);
   const final = await page.evaluate(() => window.__dobramundo?.acelerar(900));
   expect(final).toBe("resultado");
@@ -81,9 +85,9 @@ test("o voo termina na tela de resultado, que deixa voar de novo ou voltar ao in
   await page.keyboard.press("p");
   await page.getByRole("button", { name: "Encerrar voo" }).click();
   await expect.poll(() => estado(page)).toBe("resultado");
-  await page.getByRole("button", { name: "Início" }).click();
-  await expect.poll(() => estado(page)).toBe("inicio");
-  await expect(page.getByRole("button", { name: "Voar em Manaus" })).toBeVisible();
+  await page.getByRole("button", { name: "Voltar à vila" }).click();
+  await expect.poll(() => estado(page)).toBe("menu");
+  await expect(page.getByRole("button", { name: "Hangar" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -1,5 +1,6 @@
 import { expect as baseExpect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { PILOTO_PRONTO, irParaPreparacao } from "./ajuda";
 
 // A cena 3D roda em renderização por software no Chromium de teste e vários testes correm juntos:
 // os quadros podem ser lentos, e a calibração precisa de pelo menos 15 leituras (uma por quadro).
@@ -29,7 +30,7 @@ function pose(page: Page, points: Pose | null): Promise<void> {
   }, points);
 }
 
-async function open(page: Page, query = "teste=1&semente=7&pose=sintetica"): Promise<string[]> {
+async function open(page: Page, query = `teste=1&semente=7&pose=sintetica&${PILOTO_PRONTO}`): Promise<string[]> {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -41,15 +42,17 @@ async function open(page: Page, query = "teste=1&semente=7&pose=sintetica"): Pro
 
 /** Escolhe a mão direita, aceita o consentimento e calibra com a mão parada: termina em pleno voo. */
 async function calibrateAndFly(page: Page): Promise<void> {
+  await irParaPreparacao(page);
   await page.getByRole("button", { name: "Mão direita" }).click();
-  await page.getByRole("button", { name: "Voar em Manaus" }).click();
+  await page.getByRole("button", { name: "Decolar" }).click();
   await page.getByRole("button", { name: "Usar a câmera" }).click();
   await pose(page, hand(0.5, 0.5));
   await expect.poll(() => estado(page), { timeout: SLOW }).toBe("voo");
 }
 
-test("a capa deixa escolher o controle: teclado e mouse ou um dos seis segmentos", async ({ page }) => {
+test("a preparação do voo deixa escolher o controle: teclado e mouse ou um dos seis segmentos", async ({ page }) => {
   const errors = await open(page);
+  await irParaPreparacao(page);
   const grupo = page.getByRole("group", { name: "Como você vai jogar?" });
   const nomes = [
     "Teclado e mouse",
@@ -73,8 +76,9 @@ test("a capa deixa escolher o controle: teclado e mouse ou um dos seis segmentos
 
 test("o consentimento vem antes da câmera, explica a privacidade e deixa jogar sem câmera", async ({ page }) => {
   const errors = await open(page);
+  await irParaPreparacao(page);
   await page.getByRole("button", { name: "Mão direita" }).click();
-  await page.getByRole("button", { name: "Voar em Manaus" }).click();
+  await page.getByRole("button", { name: "Decolar" }).click();
   await expect.poll(() => estado(page)).toBe("consentimento");
   const dialogo = page.getByRole("dialog", { name: "Usar a câmera?" });
   await expect(dialogo).toBeVisible();
@@ -84,17 +88,18 @@ test("o consentimento vem antes da câmera, explica a privacidade e deixa jogar 
   expect(await page.evaluate(() => window.__dobramundo?.corpo)).toBeNull(); // nada de câmera ainda
 
   await dialogo.getByRole("button", { name: "Jogar sem câmera" }).click();
-  await expect.poll(() => estado(page)).toBe("inicio");
+  await expect.poll(() => estado(page)).toBe("preparacao");
   await expect(page.getByRole("button", { name: "Teclado e mouse" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Voar em Manaus" }).click();
+  await page.getByRole("button", { name: "Decolar" }).click();
   await expect.poll(() => estado(page)).toBe("voo");
   expect(errors).toEqual([]);
 });
 
 test("calibra com a pose parada, mostra a prévia, avisa quando o segmento some e começa o voo", async ({ page }) => {
   const errors = await open(page);
+  await irParaPreparacao(page);
   await page.getByRole("button", { name: "Mão direita" }).click();
-  await page.getByRole("button", { name: "Voar em Manaus" }).click();
+  await page.getByRole("button", { name: "Decolar" }).click();
   await page.getByRole("button", { name: "Usar a câmera" }).click();
   await expect.poll(() => estado(page)).toBe("calibracao");
 
@@ -210,18 +215,19 @@ test("o cursor do corpo aciona um botão da pausa por permanência, com o anel d
   expect(errors).toEqual([]);
 });
 
-test("sem câmera ou sem permissão, a capa explica e o jogo segue com teclado e mouse", async ({ page }) => {
-  await open(page, "teste=1&semente=7"); // fonte real: o Chromium de teste não tem câmera
+test("sem câmera ou sem permissão, a preparação explica e o jogo segue com teclado e mouse", async ({ page }) => {
+  await open(page, `teste=1&semente=7&${PILOTO_PRONTO}`); // fonte real: o Chromium de teste não tem câmera
+  await irParaPreparacao(page);
   await page.getByRole("button", { name: "Cabeça" }).click();
-  await page.getByRole("button", { name: "Voar em Manaus" }).click();
+  await page.getByRole("button", { name: "Decolar" }).click();
   await page.getByRole("button", { name: "Usar a câmera" }).click();
-  await expect.poll(() => estado(page), { timeout: SLOW }).toBe("inicio");
+  await expect.poll(() => estado(page), { timeout: SLOW }).toBe("preparacao");
   const erro = page.locator("#erro-camera");
   await expect(erro).toBeVisible();
   await expect(erro).toContainText("teclado e mouse");
   await expect(page.getByRole("button", { name: "Teclado e mouse" })).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("button", { name: "Voar em Manaus" }).click();
+  await page.getByRole("button", { name: "Decolar" }).click();
   await expect.poll(() => estado(page)).toBe("voo");
   await page.keyboard.down("ArrowRight");
   await page.waitForTimeout(500);

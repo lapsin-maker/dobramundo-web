@@ -200,13 +200,16 @@ export class ResultView {
   readonly el: HTMLElement;
   readonly againButton: HTMLButtonElement;
   private readonly body: HTMLElement;
+  /** Aviso opcional abaixo dos recursos (a próxima obra da vila). */
+  private readonly hint: HTMLElement;
 
   constructor(onAgain: () => void, onHome: () => void) {
     this.againButton = h("button", { class: "botao", type: "button" }, UI.voarDeNovo);
-    const home = h("button", { class: "botao botao--sec", type: "button" }, UI.inicio);
+    const home = h("button", { class: "botao botao--sec", type: "button" }, UI.vila);
     this.againButton.addEventListener("click", onAgain);
     home.addEventListener("click", onHome);
     this.body = h("div", { class: "resultado__corpo" });
+    this.hint = h("p", { class: "resultado__proxima", hidden: true });
     this.el = h(
       "div",
       { class: "tela", role: "dialog", "aria-modal": "true", "aria-labelledby": "resultado-titulo", hidden: true },
@@ -214,14 +217,23 @@ export class ResultView {
         "div",
         { class: "painel painel--largo" },
         this.body,
+        this.hint,
         h("div", { class: "painel__botoes" }, this.againButton, home),
       ),
     );
   }
 
-  render(model: ResultModel): void {
+  render(model: ResultModel, nextBuild: string | null = null): void {
+    setText(this.hint, nextBuild ?? "");
+    this.hint.hidden = nextBuild === null;
     const stars = h("div", { class: "resultado__estrelas", role: "img", "aria-label": `${model.stars} de 3 estrelas` });
     for (let i = 0; i < 3; i++) stars.append(icon(STAR_PATH, i < model.stars ? "estrela estrela--ganha" : "estrela"));
+    const news = [
+      model.newStars > 0 ? (model.newStars === 1 ? "Nova estrela!" : `${model.newStars} novas estrelas!`) : "",
+      model.newRecord ? "Novo recorde!" : (model.recordText ?? ""),
+    ]
+      .filter((text) => text !== "")
+      .join("  ·  ");
     const cells = h("ul", { class: "resultado__recursos" });
     for (const cell of model.cells) {
       const item = h(
@@ -237,6 +249,7 @@ export class ResultView {
       h("h2", { id: "resultado-titulo" }, model.title),
       stars,
       h("p", { class: "resultado__linha" }, `${model.restorationText}  ·  ${model.scoreText}`),
+      h("p", { class: "resultado__novidades", "data-novidades": "", hidden: news === "" }, news),
       h("h3", {}, "Recursos para a vila"),
       cells,
       h("p", { class: "resultado__detalhes" }, model.details.join("  ·  ")),

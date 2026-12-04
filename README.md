@@ -32,9 +32,23 @@ npm run dev
 | `npm run build`    | Site final em `dist/`                           |
 | `npm run test:e2e` | Testes no navegador (Playwright), sobre o build |
 
+## O que já dá para fazer
+
+O ciclo completo funciona na Amazônia (Manaus): **voar, coletar, melhorar e voltar**.
+
+1. **Jogar** na capa leva à escolha do piloto: criar, abrir, apagar (com confirmação), exportar e importar o piloto em JSON. Até 8 pilotos por navegador, guardados no IndexedDB.
+2. Na primeira vez: aviso ao supervisor (consentimento guardado no piloto), montar o piloto e uma abertura curta, que dá para pular.
+3. **Vila**: recursos, melhorias com custo (cada obra tem um pedido do morador), e portas para mapa, hangar, piloto e opções.
+4. **Mapa** (estrelas e cidade transformada; a Caatinga aparece como "em breve") e **preparação** (ritmo Normal ou Difícil e controle).
+5. **Voo**, com música do bioma e efeitos sonoros, e **resultado** com recursos ganhos, estrelas novas, recorde e a próxima obra da vila.
+6. **Hangar**: aviões, cores, padrões (comprados com pontos) e peças (instaladas com recursos).
+7. **Opções** em quatro abas: Controle, Som e imagem, Acessibilidade e Supervisor (exploração, apoio, limite de voo, histórico de voos).
+
+O piloto é salvo depois de cada voo, compra, melhoria e mudança de opção. Mapa de telas e regras em [docs/fluxo-telas.md](docs/fluxo-telas.md).
+
 ## Controles
 
-Na capa, "Como você vai jogar?" escolhe o controle: **Teclado e mouse** ou um de seis segmentos do corpo (pés, tronco em pé, tronco sentado, mão esquerda, mão direita, cabeça).
+Na preparação do voo, "Como você vai jogar?" escolhe o controle (a opção fica salva no piloto): **Teclado e mouse** ou um de seis segmentos do corpo (pés, tronco em pé, tronco sentado, mão esquerda, mão direita, cabeça).
 
 | Controle                 | Como funciona                                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -50,8 +64,8 @@ Com o corpo:
 - **Consentimento.** Antes de pedir a câmera, o jogo explica o que acontece com a imagem e deixa jogar sem câmera.
 - **Calibração.** Uma prévia espelhada mostra o esqueleto, a instrução do segmento e a contagem dos 2 s de repouso, com aviso se o segmento não está visível.
 - **Presença.** Se o segmento fica fora da câmera por 1,0 s, o voo pausa ("Volte para a frente da câmera"); depois de 1,2 s de volta, ele retoma sozinho. Uma ausência de 3,0 s apaga o repouso e o jogo calibra de novo quando a pessoa volta e fica parada. No voo há uma miniatura opcional da câmera e um indicador de presença.
-- **Menus.** Na capa, na pausa e no resultado, o segmento move um cursor e o botão é escolhido ficando parado sobre ele por 2 s (um anel mostra o progresso). Mouse e teclado continuam funcionando sempre.
-- **Sem câmera, sem permissão ou sem suporte.** A capa mostra uma mensagem clara e o jogo segue com teclado e mouse.
+- **Menus.** Em todas as telas (capa, menus, pausa e resultado), o segmento move um cursor e o botão é escolhido ficando parado sobre ele por 2 s, ou 3 s nos editores de piloto e hangar (um anel mostra o progresso; os tempos mudam nas opções). Mouse e teclado continuam funcionando sempre.
+- **Sem câmera, sem permissão ou sem suporte.** A preparação do voo mostra uma mensagem clara e o jogo segue com teclado e mouse.
 
 ## Privacidade
 
@@ -62,7 +76,7 @@ Com o corpo:
 
 ## Testes sem câmera
 
-Com `?teste=1&pose=sintetica`, uma fonte sintética no lugar da webcam recebe poses por `window.__dobramundo.pose(landmarks | null)`, com os 33 pontos no formato do MediaPipe (`x`, `y`, `z`, `visibility`; `null` = ninguém na imagem). Os testes de ponta a ponta (`e2e/webcam.spec.ts`) usam isso. Detalhes em [docs/controle-corpo.md](docs/controle-corpo.md).
+Com `?teste=1&pose=sintetica`, uma fonte sintética no lugar da webcam recebe poses por `window.__dobramundo.pose(landmarks | null)`, com os 33 pontos no formato do MediaPipe (`x`, `y`, `z`, `visibility`; `null` = ninguém na imagem). Os testes de ponta a ponta (`e2e/webcam.spec.ts`) usam isso. Também com `teste=1`: `memoria=1` guarda os pilotos só em memória e `perfil=pronto` faz "Jogar" abrir um piloto já montado, direto na vila (`e2e/ciclo.spec.ts` percorre o cadastro de verdade). O gancho ainda expõe `tela`, `perfil`, `salvar()` e `salvo()`. Detalhes em [docs/controle-corpo.md](docs/controle-corpo.md).
 
 ## Etapas
 
@@ -80,6 +94,7 @@ Com `?teste=1&pose=sintetica`, uma fonte sintética no lugar da webcam recebe po
 
 - [GDD v10](docs/GDD_Dobramundo_v10.pdf)
 - [Regras do jogo em TypeScript](docs/regras.md): módulos, paridade com o Python e a diferença no sorteio
+- [Fluxo de telas, perfil e opções](docs/fluxo-telas.md): telas, o que cada opção liga e o que ainda só fica salvo
 - [Controle pelo corpo](docs/controle-corpo.md): porte do controle do Python, webcam, presença e permanência
 - [Guia do jogo e arquitetura da versão Python](docs/referencia-python/), referência para o porte
 - [Créditos das aquarelas](docs/creditos-aquarela.txt)

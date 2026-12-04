@@ -21,6 +21,19 @@ export interface ResultModel {
   cells: ResultCell[];
   /** Linhas curtas de detalhe: duração, batidas, momentos de foco, modos. */
   details: string[];
+  /** Estrelas conquistadas pela primeira vez neste voo. */
+  newStars: number;
+  /** Bateu o recorde de pontos da fase e do modo. */
+  newRecord: boolean;
+  /** "Recorde: 1.234 pontos" (null se ainda não há recorde). */
+  recordText: string | null;
+}
+
+/** O que o assentamento do voo no perfil informa à tela. */
+export interface ResultExtra {
+  newStars: number;
+  newRecord: boolean;
+  record: number;
 }
 
 /** O que a tela lê do FlightRun. */
@@ -52,7 +65,7 @@ export function resultTitle(
   return "Bom voo!";
 }
 
-export function resultModel(run: ResultSource): ResultModel {
+export function resultModel(run: ResultSource, extra: ResultExtra | null = null): ResultModel {
   const s = run.summary();
   const stars = Math.min(3, Math.max(0, Math.trunc(num(s["estrelas"]))));
   const details: string[] = [`Tempo de voo ${formatDuration(num(s["duracao_s"]))}`];
@@ -77,5 +90,8 @@ export function resultModel(run: ResultSource): ResultModel {
       color: `rgb(${waste.color.join(",")})`,
     })),
     details,
+    newStars: extra?.newStars ?? 0,
+    newRecord: extra?.newRecord ?? false,
+    recordText: extra !== null && extra.record > 0 ? `Recorde: ${extra.record.toLocaleString("pt-BR")} pontos` : null,
   };
 }

@@ -2,6 +2,7 @@ import { BIOMES } from "../content";
 import type { Biome } from "../content";
 import { MANEUVERS } from "../content";
 import { FlightRun } from "../rules";
+import type { FlightRunOptions } from "../rules";
 import { KeyboardControl } from "../input/keys";
 import { PointerControl } from "../input/pointer";
 import type { Command } from "../input/pointer";
@@ -15,6 +16,8 @@ export interface BodyTarget {
 }
 
 export const BIOME_KEY = "amazonia";
+/** Biomas jogáveis nesta etapa (a Caatinga entra na etapa 5 e aparece no mapa como "em breve"). */
+export const PLAYABLE_BIOMES: readonly string[] = [BIOME_KEY];
 
 export function biome(): Biome {
   const found = BIOMES[BIOME_KEY];
@@ -22,9 +25,17 @@ export function biome(): Biome {
   return found;
 }
 
-/** Cria o voo de Manaus: modo Normal com abertura didática, como no Python. */
-export function newRun(seed: number | null): FlightRun {
-  return new FlightRun(biome(), "normal", { intro: true, maneuvers: MANEUVERS, seed });
+/** O que muda o voo: modo e opções do FlightRun (vêm do perfil) e o aviso de cada acontecimento. */
+export interface SessionSetup {
+  mode?: string;
+  run?: FlightRunOptions;
+  onEvent?: (name: string, data: unknown) => void;
+}
+
+/** Cria o voo de Manaus: sem opções, modo Normal com abertura didática, como no Python. */
+export function newRun(seed: number | null, setup: SessionSetup = {}): FlightRun {
+  const options: FlightRunOptions = setup.run ?? { intro: true, maneuvers: MANEUVERS };
+  return new FlightRun(biome(), setup.mode ?? "normal", { ...options, seed });
 }
 
 /** Um voo em andamento: junta as regras, a entrada, o passo fixo e os banners (sem DOM). */
@@ -43,8 +54,9 @@ export class FlightSession {
     private readonly view: Pick<SceneView, "screenToPlayerPlane">,
     seed: number | null = null,
     private readonly body: BodyTarget | null = null,
+    private readonly setup: SessionSetup = {},
   ) {
-    this.run = newRun(seed);
+    this.run = newRun(seed, setup);
   }
 
   /**
@@ -90,6 +102,7 @@ export class FlightSession {
     const context = { biome: this.run.biome, parts: this.run.parts };
     for (const [name, data] of this.run.takeEvents()) {
       if (name === "hit") this.hits += 1;
+      this.setup.onEvent?.(name, data);
       const banner = bannerFor(name, data, context);
       if (banner !== null) this.banners.push(banner);
     }

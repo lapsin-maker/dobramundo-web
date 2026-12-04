@@ -1,3 +1,5 @@
+import { MUSIC_VILA, SCREEN_SFX, SFX_GAIN, musicFor, sfxForEvent } from "../audio/events";
+import type { AudioEngine } from "../audio/audio";
 import { DWELL_S, DwellMenu } from "../input/dwell";
 import type { DwellButton } from "../input/dwell";
 import { flightKey, isPauseKey } from "../input/keys";
@@ -7,19 +9,42 @@ import type { PresenceMode } from "../input/presence";
 import { SyntheticPoseSource } from "../input/syntheticPose";
 import type { CameraSource } from "../input/webcam";
 import type { FlightRun } from "../rules";
+import { applyRun } from "../rules/settlement";
+import { CONTROL_SEGMENTS, record as recordOf } from "../save/profile";
+import type { Profile } from "../save/profile";
+import type { ProfileRepository } from "../save/store";
 import { CameraMini, DwellCursorView } from "../ui/camera";
-import { CalibrationView, ConsentView, ControlPicker } from "../ui/controle";
+import { CalibrationView, ConsentView } from "../ui/controle";
+import { h } from "../ui/dom";
+import { IntroView } from "../ui/menus/abertura";
+import { NoticeView } from "../ui/menus/aviso";
+import type { MenuHost, MenuView, NoticeTone } from "../ui/menus/base";
+import { HangarView } from "../ui/menus/hangar";
+import { MapView } from "../ui/menus/mapa";
+import { OptionsView } from "../ui/menus/opcoes";
+import { ProfilesView } from "../ui/menus/perfis";
+import { PilotView } from "../ui/menus/piloto";
+import { PreparationView } from "../ui/menus/preparacao";
+import { VillageView } from "../ui/menus/vila";
 import { hudModel } from "../ui/hud";
 import { resultModel } from "../ui/result";
+import type { ResultExtra } from "../ui/result";
 import { HudView, PAUSE_HINT, PAUSE_HINT_BODY, PauseView, ResultView } from "../ui/screens";
 import { BodyHub, KEYBOARD_CONTROL } from "./bodyHub";
+import { flightSetup } from "./flightSetup";
+import { nextEntryScreen } from "./flow";
+import type { MenuScreen } from "./flow";
+import { bodySettingsFor, dwellFor, volumesFor } from "./optionsModel";
 import type { TestParams } from "./params";
 import { QualityGovernor } from "./quality";
-import { FlightSession, biome } from "./session";
+import { BIOME_KEY, FlightSession, biome } from "./session";
 import { STEP_S } from "./stepper";
+import { ensureVillageRequests, nextBuildHint } from "./village";
 import type { SceneView, ViewFactory } from "./view";
 
-export type GameState = "inicio" | "consentimento" | "calibracao" | "voo" | "pausa" | "resultado";
+/** "inicio" é a capa; "menu" cobre as telas de piloto, vila, mapa, hangar e opções. */
+export type GameState =
+  "inicio" | "menu" | "preparacao" | "consentimento" | "calibracao" | "voo" | "pausa" | "resultado";
 
 /** Por que o voo está pausado: pedido de quem joga, ausência diante da câmera ou câmera que parou. */
 export type PauseReason = "manual" | "ausencia" | "camera";
@@ -37,6 +62,10 @@ export interface BodyState {
 export interface TestHook {
   readonly run: FlightRun;
   readonly estado: GameState;
+  /** Tela de menu aberta (ou null fora dos menus). */
+  readonly tela: MenuScreen | null;
+  /** Piloto aberto (o objeto vivo, para os testes darem recursos), ou null. */
+  readonly perfil: Profile | null;
   /** Motivo da pausa atual, ou null fora da pausa. */
   readonly pausaMotivo: PauseReason | null;
   /** Estado do controle corporal, ou null com teclado e mouse. */
@@ -45,6 +74,10 @@ export interface TestHook {
   acelerar(segundos: number): GameState;
   /** Com ?pose=sintetica: injeta os 33 pontos que a "câmera" vai ver (null = ninguém na imagem). */
   pose(landmarks: readonly Landmark[] | null): void;
+  /** Grava o piloto aberto (depois de mudá-lo pelo hook). */
+  salvar(): void;
+  /** Resolve quando as gravações pendentes terminam. */
+  salvo(): Promise<void>;
 }
 
 declare global {
@@ -59,12 +92,14 @@ export interface GameElements {
   start: HTMLElement;
   startButton: HTMLButtonElement;
   startError: HTMLElement;
-  /** Onde aparece o erro da câmera na capa. */
-  cameraError: HTMLElement;
-  /** Onde entra a escolha de controle na capa. */
-  controlSlot: HTMLElement;
-  /** Onde entram o HUD, a pausa e o resultado. */
+  /** Onde entram o HUD, as telas de menu, a pausa e o resultado. */
   ui: HTMLElement;
+}
+
+/** O que o jogo usa de fora: onde guardar os pilotos e o motor de som. */
+export interface GameServices {
+  repo: ProfileRepository;
+  audio: AudioEngine;
 }
 
 /** Cria a fonte de pontos (a webcam, ou a sintética dos testes). */
@@ -74,17 +109,19 @@ export type PoseSourceFactory = () => CameraSource;
 const READY_HOLD_S = 0.6;
 /** Com o mouse em uso nesse tempo, o cursor do corpo não compete com ele. */
 const MOUSE_PRIORITY_S = 2;
+/** Tempo que o aviso curto fica à mostra. */
+const TOAST_MS = 3500;
 
-/** Laço do jogo: tela inicial, voo, pausa e resultado, sobre o canvas da cena. */
-export class Game {
+/** Laço do jogo: capa, menus, voo, pausa e resultado, sobre o canvas da cena. */
+export class Game implements MenuHost {
   state: GameState = "inicio";
   pauseReason: PauseReason | null = null;
+  private screen: MenuScreen | null = null;
   private view: SceneView | null = null;
   private session: FlightSession;
   private readonly hud: HudView;
   private readonly pauseView: PauseView;
   private readonly resultView: ResultView;
-  private readonly picker: ControlPicker;
   private readonly consentView: ConsentView;
   private readonly calibrationView: CalibrationView;
   private readonly cameraMini = new CameraMini();
@@ -92,6 +129,17 @@ export class Game {
   private readonly hub: BodyHub;
   private readonly dwell = new DwellMenu();
   private readonly governor = new QualityGovernor();
+  private readonly toast = h("div", { class: "aviso-global", role: "status", "aria-live": "polite", hidden: true });
+  private readonly profilesView: ProfilesView;
+  private readonly preparationView: PreparationView;
+  private readonly optionsView: OptionsView;
+  private readonly menus: ReadonlyMap<MenuScreen, MenuView>;
+  private current: { id: string; profile: Profile } | null = null;
+  private saveChain: Promise<void> = Promise.resolve();
+  private toastTimer = 0;
+  private cameraMsg = "";
+  private unlocked = false;
+  private music: string | null = null;
   private last = 0;
   private tremor = 0;
   /** Consentimento da câmera nesta visita à página (não é guardado em disco). */
@@ -107,6 +155,7 @@ export class Game {
     private readonly createView: ViewFactory,
     private readonly params: TestParams,
     createPoseSource: PoseSourceFactory,
+    private readonly services: GameServices,
   ) {
     this.hub = new BodyHub(createPoseSource);
     this.session = this.makeSession();
@@ -116,27 +165,214 @@ export class Game {
       () => this.quit(),
     );
     this.resultView = new ResultView(
-      () => this.chooseStart(),
-      () => this.goHome(),
+      () => this.takeOff(),
+      () => this.goVillage(),
     );
-    this.picker = new ControlPicker((key) => this.selectControl(key));
     this.consentView = new ConsentView(
       () => this.acceptConsent(),
       () => this.useKeyboard(),
     );
     this.calibrationView = new CalibrationView(() => this.useKeyboard());
-    el.controlSlot.append(this.picker.el);
+
+    this.profilesView = new ProfilesView(this);
+    this.preparationView = new PreparationView(this);
+    this.optionsView = new OptionsView(this);
+    const views: MenuView[] = [
+      this.profilesView,
+      new NoticeView(this),
+      new PilotView(this),
+      new IntroView(this),
+      new VillageView(this),
+      new MapView(this),
+      new HangarView(this),
+      this.optionsView,
+      this.preparationView,
+    ];
+    this.menus = new Map(views.map((view) => [view.name, view]));
+
     el.ui.append(
+      ...views.map((view) => view.el),
       this.hud.el,
       this.pauseView.el,
       this.resultView.el,
       this.consentView.el,
       this.calibrationView.el,
       this.cameraMini.el,
+      this.toast,
     );
     document.body.append(this.cursorView.el);
   }
 
+  // ----------------------------------------------------------- MenuHost
+  get profile(): Profile {
+    if (this.current === null) throw new Error("nenhum piloto aberto");
+    return this.current.profile;
+  }
+
+  get profileId(): string | null {
+    return this.current?.id ?? null;
+  }
+
+  get repo(): ProfileRepository {
+    return this.services.repo;
+  }
+
+  get controlKey(): string {
+    return this.hub.controlKey;
+  }
+
+  get cameraMessage(): string {
+    return this.cameraMsg;
+  }
+
+  go(screen: MenuScreen): void {
+    if (screen === "inicio") this.showHome();
+    else this.showMenu(screen);
+  }
+
+  save(): void {
+    const current = this.current;
+    if (current === null) return;
+    this.saveChain = this.saveChain
+      .then(() => this.services.repo.save(current.id, current.profile))
+      .catch((error: unknown) => {
+        this.notify(error instanceof Error ? error.message : "Não consegui salvar o piloto.", "aviso");
+      });
+  }
+
+  optionsChanged(): void {
+    this.applyOptions();
+    this.save();
+  }
+
+  sfx(name: string): void {
+    this.services.audio.playSfx(name, SFX_GAIN[name] ?? 1);
+  }
+
+  notify(text: string, tone: NoticeTone = "ok"): void {
+    this.toast.textContent = text;
+    this.toast.className = tone === "aviso" ? "aviso-global aviso-global--aviso" : "aviso-global";
+    this.toast.hidden = false;
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => {
+      this.toast.hidden = true;
+    }, TOAST_MS);
+  }
+
+  async openProfile(id: string): Promise<void> {
+    try {
+      const loaded = await this.services.repo.loadWithNotice(id);
+      this.adopt(id, loaded.profile);
+      if (loaded.notice !== null) this.notify(loaded.notice, "aviso");
+      void this.services.repo.setLastUsed(id);
+      this.go(nextEntryScreen(loaded.profile));
+    } catch (error) {
+      this.profilesView.message(error instanceof Error ? error.message : "Não consegui abrir o piloto.");
+    }
+  }
+
+  async createProfile(): Promise<void> {
+    try {
+      const created = await this.services.repo.create();
+      await this.openProfile(created.id);
+    } catch (error) {
+      this.profilesView.message(error instanceof Error ? error.message : "Não consegui criar o piloto.");
+    }
+  }
+
+  async removeProfile(id: string): Promise<void> {
+    try {
+      await this.services.repo.remove(id);
+      if (this.current?.id === id) this.current = null;
+    } catch (error) {
+      this.profilesView.message(error instanceof Error ? error.message : "Não consegui apagar o piloto.");
+    }
+    await this.profilesView.reload();
+  }
+
+  async importProfile(text: string): Promise<void> {
+    try {
+      const imported = await this.services.repo.importJson(text);
+      await this.openProfile(imported.id);
+    } catch (error) {
+      this.profilesView.message(error instanceof Error ? error.message : "Não consegui importar o piloto.");
+    }
+  }
+
+  async exportProfile(id: string): Promise<void> {
+    try {
+      if (this.current?.id === id) {
+        this.save();
+        await this.saveChain;
+      }
+      const text = await this.services.repo.exportJson(id);
+      const link = h("a", {
+        href: URL.createObjectURL(new Blob([text], { type: "application/json" })),
+        download: `dobramundo-piloto-${id.slice(0, 8)}.json`,
+      });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      this.notify("Piloto exportado.");
+    } catch (error) {
+      this.notify(error instanceof Error ? error.message : "Não consegui exportar o piloto.", "aviso");
+    }
+  }
+
+  acceptNotice(): void {
+    this.profile.consentimento = true;
+    this.profile.consentimentoEm = new Date().toISOString();
+    this.save();
+    this.go(nextEntryScreen(this.profile));
+  }
+
+  finishPilot(): void {
+    this.profile.pilotoMontado = true;
+    this.save();
+    this.go(nextEntryScreen(this.profile));
+  }
+
+  finishIntro(): void {
+    this.profile.aberturaVista = true;
+    this.save();
+    this.go("vila");
+  }
+
+  chooseBiome(key: string): void {
+    void key;
+    this.go("preparacao");
+  }
+
+  chooseMode(mode: string): void {
+    this.profile.modo = mode;
+    this.save();
+    this.preparationView.refresh();
+  }
+
+  selectControl(key: string): void {
+    this.hub.setControl(key);
+    this.cameraMsg = "";
+    this.preparationView.setError("");
+    if (this.current !== null) {
+      this.profile.controle = this.hub.controlKey;
+      this.save();
+    }
+    this.preparationView.refresh();
+    this.optionsView.refresh();
+  }
+
+  setFullscreen(on: boolean): void {
+    const root = document.documentElement;
+    const request = on
+      ? root.requestFullscreen()
+      : document.fullscreenElement
+        ? document.exitFullscreen()
+        : Promise.resolve();
+    request.catch(() => this.notify("O navegador não deixou usar a tela cheia.", "aviso"));
+  }
+
+  // ---------------------------------------------------------------- início
   /** Liga a cena, a entrada e o laço. */
   init(): void {
     try {
@@ -158,6 +394,18 @@ export class Game {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) this.pause();
     });
+    document.addEventListener("fullscreenchange", () => this.onFullscreenChange());
+    const unlock = (): void => this.unlockAudio();
+    document.addEventListener("pointerdown", unlock, true);
+    document.addEventListener("keydown", unlock, true);
+    document.addEventListener(
+      "click",
+      (e) => {
+        const button = e.target instanceof Element ? e.target.closest("button") : null;
+        if (button !== null && !button.disabled && !button.hasAttribute("data-sem-som")) this.sfx(SCREEN_SFX.selecao);
+      },
+      true,
+    );
     const canvas = this.el.canvas;
     const toCanvas = (e: PointerEvent): [number, number] => {
       const rect = canvas.getBoundingClientRect();
@@ -174,7 +422,7 @@ export class Game {
       if (e.pointerType !== "mouse") this.session.pointer.leave();
     });
     canvas.addEventListener("pointercancel", () => this.session.pointer.leave());
-    this.el.startButton.addEventListener("click", () => this.chooseStart());
+    this.el.startButton.addEventListener("click", () => void this.play());
     if (this.params.teste) this.exposeTestHook();
     requestAnimationFrame((t) => {
       this.last = t;
@@ -182,14 +430,86 @@ export class Game {
     });
   }
 
+  /** "Jogar": escolha do piloto (nos testes com ?perfil=pronto, um piloto já montado, direto na vila). */
+  private async play(): Promise<void> {
+    if (this.view === null) return;
+    if (this.params.perfilPronto) {
+      if (this.current === null) {
+        const created = await this.services.repo.create();
+        created.profile.consentimento = true;
+        created.profile.pilotoMontado = true;
+        created.profile.aberturaVista = true;
+        await this.services.repo.save(created.id, created.profile);
+        this.adopt(created.id, created.profile);
+      }
+      this.go("vila");
+      return;
+    }
+    this.go("perfis");
+  }
+
+  /** Passa a usar o piloto: controle, opções e som seguem o que está salvo. */
+  private adopt(id: string, profile: Profile): void {
+    this.current = { id, profile };
+    this.hub.setControl(CONTROL_SEGMENTS.includes(profile.controle) ? profile.controle : KEYBOARD_CONTROL);
+    this.applyOptions();
+  }
+
+  /** Aplica as opções do piloto: som, controle do corpo, contraste e movimento. */
+  private applyOptions(): void {
+    if (this.current === null) return;
+    const o = this.profile.opcoes;
+    this.services.audio.setVolumes(volumesFor(o));
+    this.hub.configure(bodySettingsFor(o));
+    const root = document.documentElement;
+    root.classList.toggle("alto-contraste", o.altoContraste);
+    root.classList.toggle("reduzir-movimento", o.reduzirMovimento);
+  }
+
+  private onFullscreenChange(): void {
+    if (this.current === null) return;
+    const on = document.fullscreenElement !== null;
+    if (this.profile.opcoes.telaCheia === on) return;
+    this.profile.opcoes.telaCheia = on;
+    this.save();
+    this.optionsView.refresh();
+  }
+
+  private unlockAudio(): void {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    this.services.audio.unlock().then(
+      () => {
+        this.music = null;
+      },
+      () => {
+        this.unlocked = false;
+      },
+    );
+  }
+
+  /** Música da vila nos menus e a do bioma e da etapa no voo. */
+  private syncMusic(): void {
+    if (!this.unlocked) return;
+    const flying = this.state === "voo" || this.state === "pausa";
+    const wanted = flying ? musicFor(BIOME_KEY, this.session.run.stage) : MUSIC_VILA;
+    if (wanted === this.music) return;
+    this.music = wanted;
+    this.services.audio.playMusic(wanted);
+  }
+
   private exposeTestHook(): void {
     const hook = {
       acelerar: (segundos: number) => this.accelerate(segundos),
       pose: (landmarks: readonly Landmark[] | null) => this.injectPose(landmarks),
+      salvar: () => this.save(),
+      salvo: () => this.saveChain,
     } as TestHook;
     Object.defineProperties(hook, {
       run: { get: () => this.session.run, enumerable: true },
       estado: { get: () => this.state, enumerable: true },
+      tela: { get: () => this.screen, enumerable: true },
+      perfil: { get: () => this.current?.profile ?? null, enumerable: true },
       pausaMotivo: { get: () => this.pauseReason, enumerable: true },
       corpo: { get: () => this.bodyState(), enumerable: true },
     });
@@ -215,41 +535,42 @@ export class Game {
     source.inject(landmarks);
   }
 
-  /** Voo novo (ou a vitrine da tela inicial). O mouse consulta a cena que existir no momento. */
-  private makeSession(): FlightSession {
-    return new FlightSession(
-      { screenToPlayerPlane: (x, y) => this.view?.screenToPlayerPlane(x, y) ?? null },
-      this.params.semente,
-      this.hub,
-    );
+  /** Voo novo (ou a vitrine dos menus). O mouse consulta a cena que existir no momento. */
+  private makeSession(withProfile = false): FlightSession {
+    const screen = { screenToPlayerPlane: (x: number, y: number) => this.view?.screenToPlayerPlane(x, y) ?? null };
+    if (!withProfile || this.current === null) return new FlightSession(screen, this.params.semente, this.hub);
+    const setup = flightSetup(this.profile, BIOME_KEY, this.params.semente);
+    return new FlightSession(screen, this.params.semente, this.hub, {
+      mode: setup.mode,
+      run: setup.options,
+      onEvent: (name, data) => {
+        const sound = sfxForEvent(name, data);
+        if (sound !== null) this.sfx(sound);
+      },
+    });
   }
 
-  // ------------------------------------------------------- escolha de controle
-  private selectControl(key: string): void {
-    this.hub.setControl(key);
-    this.picker.select(this.hub.controlKey);
-    this.el.cameraError.hidden = true;
-  }
-
-  /** Volta para teclado e mouse (a câmera desliga) e para a capa. */
+  // ------------------------------------------------------------ preparação e câmera
+  /** Volta para teclado e mouse (a câmera desliga) e para a preparação. */
   private useKeyboard(): void {
     this.cameraToken += 1;
     this.selectControl(KEYBOARD_CONTROL);
-    this.showHome();
+    this.showMenu("preparacao");
   }
 
-  /** "Voar": teclado e mouse entram direto; o corpo passa pelo consentimento e pela calibração. */
-  chooseStart(): void {
-    if (this.view === null) return;
-    this.el.cameraError.hidden = true;
+  /** "Decolar": teclado e mouse entram direto; o corpo passa pelo consentimento e pela calibração. */
+  takeOff(): void {
+    if (this.view === null || this.current === null) return;
+    this.cameraMsg = "";
+    this.preparationView.setError("");
+    this.sfx(SCREEN_SFX.decolagem);
     if (this.hub.segment === null || this.hub.ready) {
       this.startFlight();
     } else if (this.consented) {
       void this.beginCalibration();
     } else {
       this.state = "consentimento";
-      this.hideScreens();
-      this.el.start.hidden = true;
+      this.hideAll();
       this.consentView.show(true, this.hub.controlKey);
     }
   }
@@ -261,8 +582,7 @@ export class Game {
 
   private async beginCalibration(): Promise<void> {
     const token = ++this.cameraToken;
-    this.hideScreens();
-    this.el.start.hidden = true;
+    this.hideAll();
     this.state = "calibracao";
     this.readyFor = 0;
     this.calibrationView.show(true);
@@ -274,11 +594,12 @@ export class Game {
     }
   }
 
-  /** A câmera não ligou ou parou: volta à capa com a mensagem e segue com teclado e mouse. */
+  /** A câmera não ligou ou parou: volta à preparação com a mensagem e segue com teclado e mouse. */
   private failCamera(message: string): void {
     this.selectControl(KEYBOARD_CONTROL);
-    this.showHome();
-    setMessage(this.el.cameraError, message);
+    this.showMenu("preparacao");
+    this.cameraMsg = message;
+    this.preparationView.setError(message);
   }
 
   // ------------------------------------------------------------ estados
@@ -289,8 +610,16 @@ export class Game {
     this.calibrationView.show(false);
   }
 
-  private showHome(): void {
+  /** Esconde capa, menus e telas de voo (antes de consentimento, calibração e voo). */
+  private hideAll(): void {
     this.hideScreens();
+    this.el.start.hidden = true;
+    for (const view of this.menus.values()) view.show(false);
+    this.screen = null;
+  }
+
+  private showHome(): void {
+    this.hideAll();
     this.hud.show(false);
     this.cameraMini.show(false);
     this.el.start.hidden = false;
@@ -300,12 +629,23 @@ export class Game {
     this.el.startButton.focus();
   }
 
+  private showMenu(screen: MenuScreen): void {
+    if (screen === "vila" && this.current !== null && ensureVillageRequests(this.profile)) this.save();
+    this.hideScreens();
+    this.hud.show(false);
+    this.cameraMini.show(false);
+    this.el.start.hidden = true;
+    for (const [name, view] of this.menus) view.show(name === screen);
+    this.screen = screen;
+    this.state = screen === "preparacao" ? "preparacao" : "menu";
+    this.pauseReason = null;
+  }
+
   startFlight(): void {
     if (this.view === null) return;
-    this.session = this.makeSession();
+    this.session = this.makeSession(true);
     this.hud.reset();
-    this.el.start.hidden = true;
-    this.hideScreens();
+    this.hideAll();
     this.hud.show(true);
     this.cameraMini.show(this.hub.usesBody);
     this.pauseReason = null;
@@ -336,9 +676,11 @@ export class Game {
     this.endFlight();
   }
 
-  goHome(): void {
+  /** Do resultado de volta à vila. */
+  goVillage(): void {
     this.resultView.show(false);
-    this.showHome();
+    this.session = this.makeSession();
+    this.showMenu("vila");
   }
 
   private endFlight(): void {
@@ -348,7 +690,22 @@ export class Game {
     this.hud.show(false);
     this.hud.reset();
     this.cameraMini.show(false);
-    this.resultView.render(resultModel(this.session.run));
+    const run = this.session.run;
+    let extra: ResultExtra | null = null;
+    let next: string | null = null;
+    if (this.current !== null) {
+      const settled = applyRun(this.profile, run);
+      ensureVillageRequests(this.profile);
+      this.save();
+      extra = {
+        newStars: settled.newStars,
+        newRecord: settled.newRecord,
+        record: recordOf(this.profile, run.biome.key, run.mode),
+      };
+      const hint = nextBuildHint(this.profile);
+      next = hint === null ? null : `${hint.label}: ${hint.upgrade.name}`;
+    }
+    this.resultView.render(resultModel(run, extra), next);
     this.resultView.show(true);
   }
 
@@ -361,6 +718,12 @@ export class Game {
   // --------------------------------------------------------------- laço
   private onKeyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((this.state === "menu" || this.state === "preparacao") && e.code === "Escape") {
+      e.preventDefault();
+      const view = this.screen === null ? undefined : this.menus.get(this.screen);
+      view?.back();
+      return;
+    }
     if (isPauseKey(e.code)) {
       if (e.repeat) return;
       if (this.state === "voo") {
@@ -396,8 +759,11 @@ export class Game {
       this.afterStep(dt);
     } else if (this.state === "pausa") {
       this.session.frame(dt);
+    } else if (this.screen !== null) {
+      this.menus.get(this.screen)?.update(dt);
     }
     this.updateDwell(dt);
+    this.syncMusic();
     view.render(this.session.run, this.state === "pausa" ? 0 : dt);
   }
 
@@ -469,7 +835,11 @@ export class Game {
   private cameraLost(message: string): void {
     const state = this.state;
     this.cameraToken += 1;
-    this.selectControl(KEYBOARD_CONTROL);
+    this.hub.setControl(KEYBOARD_CONTROL);
+    if (this.current !== null) {
+      this.profile.controle = KEYBOARD_CONTROL;
+      this.save();
+    }
     this.cameraMini.show(false);
     if (state === "calibracao" || state === "consentimento") {
       this.failCamera(message);
@@ -479,7 +849,8 @@ export class Game {
       this.pauseReason = "camera";
       this.pauseView.setMessage(this.pauseText("camera"), true);
     } else {
-      setMessage(this.el.cameraError, message);
+      this.cameraMsg = message;
+      this.preparationView.setError(message);
     }
   }
 
@@ -489,7 +860,17 @@ export class Game {
     if (this.state === "pausa") return this.pauseView.el;
     if (this.state === "resultado") return this.resultView.el;
     if (this.state === "inicio") return this.el.start;
+    if ((this.state === "menu" || this.state === "preparacao") && this.screen !== null) {
+      return this.menus.get(this.screen)?.el ?? null;
+    }
     return null;
+  }
+
+  /** Permanência do botão: a do piloto (mais lenta nos editores) ou a padrão antes de haver piloto. */
+  private dwellSeconds(): number {
+    if (this.current === null) return DWELL_S;
+    const view = this.screen === null ? undefined : this.menus.get(this.screen);
+    return dwellFor(this.profile.opcoes, view?.editor === true && this.state === "menu");
   }
 
   private updateDwell(dt: number): void {
@@ -502,6 +883,7 @@ export class Game {
       this.dwell.reset();
       return;
     }
+    const seconds = this.dwellSeconds();
     const buttons: DwellButton[] = [];
     this.dwellButtons = [];
     for (const button of scope.querySelectorAll("button")) {
@@ -514,10 +896,10 @@ export class Game {
       });
       this.dwellButtons.push(button);
     }
-    const hit = this.dwell.update(dt, pointer, buttons, DWELL_S);
+    const hit = this.dwell.update(dt, pointer, buttons, seconds);
     const hover = this.dwell.hover === null ? null : (this.dwellButtons[Number(this.dwell.hover)] ?? null);
     this.setDwellTarget(this.dwell.armed ? hover : null);
-    this.cursorView.update(pointer, this.dwell.progress(DWELL_S));
+    this.cursorView.update(pointer, this.dwell.progress(seconds));
     if (hit !== null) this.dwellButtons[Number(hit)]?.click();
   }
 
@@ -531,7 +913,8 @@ export class Game {
   /** Atualiza o HUD e reage a batida e a fim de voo. */
   private afterStep(dt: number): void {
     const session = this.session;
-    if (session.takeHits() > 0) {
+    const strong = this.current === null || this.profile.opcoes.efeitosFortes;
+    if (session.takeHits() > 0 && strong) {
       this.hud.hitFlash();
       this.tremor = 0.28;
       this.el.canvas.classList.add("tremor");
@@ -552,9 +935,4 @@ export class Game {
     this.afterStep(0);
     return this.state;
   }
-}
-
-function setMessage(el: HTMLElement, message: string): void {
-  el.textContent = message;
-  el.hidden = false;
 }
