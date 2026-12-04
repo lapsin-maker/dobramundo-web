@@ -4,6 +4,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.2.1] - 2026-12-04
+
+Som no Safari antigo.
+
 - **Som também no Safari antigo.** Cada música e efeito ganhou uma cópia em M4A (AAC), baixada só pelos navegadores que não tocam OGG.
 
 ## [2.2.0] - 2026-12-04
