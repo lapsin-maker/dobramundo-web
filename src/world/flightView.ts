@@ -5,12 +5,13 @@
  */
 
 import { DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three";
+import type { ScreenPoint } from "../app/tutorialCue";
 import type { Biome } from "../content";
 import { FOG_END, FOG_START, PLAYER_Z } from "../rules/config";
 import type { FlightRun } from "../rules/run";
 import { contrastLook } from "./contrast";
 import type { ContrastLook } from "./contrast";
-import { applyCamera, cameraSetup, unprojectToPlane } from "./coords";
+import { applyCamera, cameraSetup, projectWorld, unprojectToPlane } from "./coords";
 import type { CameraSetup } from "./coords";
 import { CutoutLibrary } from "./cutoutLibrary";
 import { cutoutsForBiome } from "./cutouts";
@@ -231,6 +232,14 @@ export class FlightView {
     if (canvasX < 0 || canvasY < 0 || canvasX > this.setup.width || canvasY > this.setup.height) return null;
     const point = unprojectToPlane(this.setup, this.camX, canvasX, canvasY, PLAYER_Z, this.hit);
     return { x: point.x, y: point.y };
+  }
+
+  /** Ponto do mundo na tela (relativo ao canvas) e a escala da projeção; null se fora do quadro. */
+  worldToScreen(x: number, y: number, z: number): ScreenPoint | null {
+    if (z <= 0) return null;
+    const p = projectWorld(this.setup, this.camX, x, y, z, this.hit);
+    if (p.x < 0 || p.y < 0 || p.x > this.setup.width || p.y > this.setup.height) return null;
+    return { x: p.x, y: p.y, scale: this.setup.focalPx / z, ui: this.setup.scale };
   }
 
   /**

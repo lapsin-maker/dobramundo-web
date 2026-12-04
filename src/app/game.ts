@@ -9,6 +9,7 @@ import type { PresenceMode } from "../input/presence";
 import { SyntheticPoseSource } from "../input/syntheticPose";
 import type { CameraSource } from "../input/webcam";
 import type { FlightRun } from "../rules";
+import { PLAYER_Z } from "../rules/config";
 import { applyRun } from "../rules/settlement";
 import { CONTROL_SEGMENTS, record as recordOf } from "../save/profile";
 import type { Profile } from "../save/profile";
@@ -996,6 +997,18 @@ export class Game implements MenuHost {
     this.updateDwell(dt);
     this.syncMusic();
     view.render(this.session.run, this.state === "pausa" ? 0 : dt);
+    if (this.state === "treino") this.updateRehearsalCue(view);
+  }
+
+  /** Anel e setas do ensaio na posição projetada do avião e do alvo (vale a câmera deste quadro). */
+  private updateRehearsalCue(view: SceneView): void {
+    const rehearsal = this.rehearsal;
+    if (rehearsal === null) return;
+    const player = this.session.run.player;
+    const plane = view.worldToScreen(player.x, player.y, PLAYER_Z);
+    const trial = rehearsal.trial;
+    const target = trial === null ? null : view.worldToScreen(trial.x, trial.y, trial.z);
+    this.tutorialView.setCue(plane === null ? null : { kind: rehearsal.step.kind, plane, target });
   }
 
   /** Lê a câmera e reage: erro, calibração, pausa por ausência, retomada e miniatura. */
