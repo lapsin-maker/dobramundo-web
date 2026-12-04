@@ -4,6 +4,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Etapa 8 - Vida na paisagem e acabamento
+
+- **Ensaio com guia sobre o avião.** Um anel acompanha o avião e setas grandes mostram para onde ir em cada passo; o objeto do passo (papel ou obstáculo) fica marcado.
+- **Encontro das águas.** No meio da transformação de Manaus, o rio se divide nas águas escuras do Negro e barrentas do Solimões.
+- **Animais da região.** De vez em quando aparecem bichos à beira do caminho (o boto salta no rio), mais nos desafios com fauna.
+- **Barco no horizonte de Manaus**, como o bonde de Petrolina.
+- **Obstáculos da era final.** Lótus solar, compostor, passarela de fauna, arco de trepadeira, torres e viaduto do pomar aparecem desenhados.
+- **Horizonte por estágio.** Silhuetas regionais no horizonte trocam do industrial ao verde e ao solarpunk.
+- **Acessibilidade auditada.** Uma auditoria automática (WCAG 2.1 AA) percorre todas as telas, também no alto contraste; os cartões das obras e o botão Pausa agora são lidos como aparecem.
+- Verificação do GitHub mais rápida, com os testes no navegador divididos em quatro máquinas.
+
 ## [2.1.0] - 2026-12-04
 
 Tudo o que a versão Python tinha e a 2.0.0 ainda não trazia.
