@@ -37,7 +37,8 @@ import type { MenuScreen } from "./flow";
 import { bodySettingsFor, dwellFor, volumesFor } from "./optionsModel";
 import type { TestParams } from "./params";
 import { QualityGovernor } from "./quality";
-import { BIOME_KEY, FlightSession, biome } from "./session";
+import { sceneConfigFor } from "./sceneConfig";
+import { BIOME_KEY, FlightSession, biome, playableBiomeKey } from "./session";
 import { STEP_S } from "./stepper";
 import { ensureVillageRequests, nextBuildHint } from "./village";
 import type { SceneView, ViewFactory } from "./view";
@@ -70,6 +71,10 @@ export interface TestHook {
   readonly pausaMotivo: PauseReason | null;
   /** Estado do controle corporal, ou null com teclado e mouse. */
   readonly corpo: BodyState | null;
+  /** Bioma do voo escolhido no mapa (amazonia ou caatinga). */
+  readonly bioma: string;
+  /** Resolve quando os modelos 3D em uso terminaram de carregar. */
+  carregado(): Promise<void>;
   /** Avança o voo em passos fixos, sem esperar o relógio. Devolve o estado ao final. */
   acelerar(segundos: number): GameState;
   /** Com ?pose=sintetica: injeta os 33 pontos que a "câmera" vai ver (null = ninguém na imagem). */
@@ -149,6 +154,8 @@ export class Game implements MenuHost {
   private mouseMovedAt = Number.NEGATIVE_INFINITY;
   private dwellButtons: HTMLButtonElement[] = [];
   private dwellTarget: HTMLButtonElement | null = null;
+  /** Bioma do voo e da vitrine: o escolhido no mapa (começa na Amazônia). */
+  biomeKey: string = BIOME_KEY;
 
   constructor(
     private readonly el: GameElements,
@@ -340,7 +347,10 @@ export class Game implements MenuHost {
   }
 
   chooseBiome(key: string): void {
-    void key;
+    this.biomeKey = playableBiomeKey(key);
+    this.hud.setCity(biome(this.biomeKey).city);
+    this.session = this.makeSession();
+    this.syncScene();
     this.go("preparacao");
   }
 
@@ -376,7 +386,7 @@ export class Game implements MenuHost {
   /** Liga a cena, a entrada e o laço. */
   init(): void {
     try {
-      this.view = this.createView(this.el.canvas, biome());
+      this.view = this.createView(this.el.canvas, biome(this.biomeKey));
     } catch (error) {
       console.warn("Não foi possível iniciar a cena 3D", error);
       this.el.startError.hidden = false;
@@ -384,6 +394,8 @@ export class Game implements MenuHost {
       return;
     }
     this.resize();
+    this.syncScene();
+    if (this.params.qualidade !== null) this.view.setQuality(this.params.qualidade);
     window.addEventListener("resize", () => this.resize());
     window.addEventListener("keydown", (e) => this.onKeyDown(e));
     window.addEventListener("keyup", (e) => this.session.keys.up(e.code));
@@ -464,6 +476,12 @@ export class Game implements MenuHost {
     const root = document.documentElement;
     root.classList.toggle("alto-contraste", o.altoContraste);
     root.classList.toggle("reduzir-movimento", o.reduzirMovimento);
+    this.syncScene();
+  }
+
+  /** Passa à cena o bioma, o avião e o piloto do perfil e as opções de acessibilidade. */
+  private syncScene(): void {
+    this.view?.configure(sceneConfigFor(this.current?.profile ?? null, biome(this.biomeKey)));
   }
 
   private onFullscreenChange(): void {
@@ -492,7 +510,7 @@ export class Game implements MenuHost {
   private syncMusic(): void {
     if (!this.unlocked) return;
     const flying = this.state === "voo" || this.state === "pausa";
-    const wanted = flying ? musicFor(BIOME_KEY, this.session.run.stage) : MUSIC_VILA;
+    const wanted = flying ? musicFor(this.biomeKey, this.session.run.stage) : MUSIC_VILA;
     if (wanted === this.music) return;
     this.music = wanted;
     this.services.audio.playMusic(wanted);
@@ -500,6 +518,7 @@ export class Game implements MenuHost {
 
   private exposeTestHook(): void {
     const hook = {
+      carregado: () => this.view?.whenReady() ?? Promise.resolve(),
       acelerar: (segundos: number) => this.accelerate(segundos),
       pose: (landmarks: readonly Landmark[] | null) => this.injectPose(landmarks),
       salvar: () => this.save(),
@@ -507,6 +526,7 @@ export class Game implements MenuHost {
     } as TestHook;
     Object.defineProperties(hook, {
       run: { get: () => this.session.run, enumerable: true },
+      bioma: { get: () => this.biomeKey, enumerable: true },
       estado: { get: () => this.state, enumerable: true },
       tela: { get: () => this.screen, enumerable: true },
       perfil: { get: () => this.current?.profile ?? null, enumerable: true },
@@ -538,9 +558,12 @@ export class Game implements MenuHost {
   /** Voo novo (ou a vitrine dos menus). O mouse consulta a cena que existir no momento. */
   private makeSession(withProfile = false): FlightSession {
     const screen = { screenToPlayerPlane: (x: number, y: number) => this.view?.screenToPlayerPlane(x, y) ?? null };
-    if (!withProfile || this.current === null) return new FlightSession(screen, this.params.semente, this.hub);
-    const setup = flightSetup(this.profile, BIOME_KEY, this.params.semente);
+    if (!withProfile || this.current === null) {
+      return new FlightSession(screen, this.params.semente, this.hub, { biomeKey: this.biomeKey });
+    }
+    const setup = flightSetup(this.profile, this.biomeKey, this.params.semente);
     return new FlightSession(screen, this.params.semente, this.hub, {
+      biomeKey: this.biomeKey,
       mode: setup.mode,
       run: setup.options,
       onEvent: (name, data) => {
@@ -643,6 +666,7 @@ export class Game implements MenuHost {
 
   startFlight(): void {
     if (this.view === null) return;
+    this.syncScene();
     this.session = this.makeSession(true);
     this.hud.reset();
     this.hideAll();
@@ -754,7 +778,7 @@ export class Game implements MenuHost {
     this.updateBody(dt);
     if (this.state === "voo") {
       this.session.frame(dt);
-      const quality = this.governor.sample(dt);
+      const quality = this.params.qualidade === null ? this.governor.sample(dt) : null;
       if (quality !== null) view.setQuality(quality);
       this.afterStep(dt);
     } else if (this.state === "pausa") {
@@ -913,11 +937,15 @@ export class Game implements MenuHost {
   /** Atualiza o HUD e reage a batida e a fim de voo. */
   private afterStep(dt: number): void {
     const session = this.session;
-    const strong = this.current === null || this.profile.opcoes.efeitosFortes;
+    const options = this.current === null ? null : this.profile.opcoes;
+    const strong = options === null || options.efeitosFortes;
+    const calm = options !== null && options.reduzirMovimento;
     if (session.takeHits() > 0 && strong) {
-      this.hud.hitFlash();
-      this.tremor = 0.28;
-      this.el.canvas.classList.add("tremor");
+      this.hud.hitFlash(); // clarão: só com efeitos fortes
+      if (!calm) {
+        this.tremor = 0.28; // tremor da tela: só com efeitos fortes e sem "reduzir movimento"
+        this.el.canvas.classList.add("tremor");
+      }
     }
     if (this.tremor > 0) {
       this.tremor -= dt;

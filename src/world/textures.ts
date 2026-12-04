@@ -71,6 +71,34 @@ export interface WatercolorOptions extends BlobOptions {
   contrast: number;
   /** Linhas pontilhadas de faixa (pista): posições em fração da largura. */
   laneLines?: readonly number[];
+  /** Rachaduras do leito seco: quantidade de fissuras (0 ou ausente = nenhuma). */
+  cracks?: number;
+  /** Marcas de roda de terra: posições em fração da largura. */
+  ruts?: readonly number[];
+  /** Pedrinhas espalhadas. */
+  pebbles?: number;
+}
+
+/** Fissuras em passeio aleatório, repetidas nas vizinhanças para a textura fechar sem emenda. */
+export function crackPaths(count: number, seed: number): [number, number][][] {
+  const rng = createRng(seed);
+  const paths: [number, number][][] = [];
+  for (let i = 0; i < count; i++) {
+    let x = rng.random();
+    let y = rng.random();
+    let angle = rng.uniform(0, Math.PI * 2);
+    const path: [number, number][] = [[x, y]];
+    const steps = rng.randint(4, 8);
+    for (let k = 0; k < steps; k++) {
+      angle += rng.uniform(-0.9, 0.9);
+      const length = rng.uniform(0.02, 0.06);
+      x += Math.cos(angle) * length;
+      y += Math.sin(angle) * length;
+      path.push([x, y]);
+    }
+    paths.push(path);
+  }
+  return paths;
 }
 
 function makeCanvas(size: number): HTMLCanvasElement {
@@ -111,7 +139,46 @@ export function drawWatercolor(opts: WatercolorOptions): HTMLCanvasElement {
       for (let k = 0; k < 4; k++) g.fillRect(lx * size - 3, (k / 4) * size + size * 0.03, 6, size * 0.12);
     }
   }
+  drawDryBed(g, opts);
   return canvas;
+}
+
+/** Rachaduras, marcas de roda e pedrinhas (só desenha o que as opções pedem). */
+function drawDryBed(g: CanvasRenderingContext2D, opts: WatercolorOptions): void {
+  const { size } = opts;
+  if (opts.ruts) {
+    g.fillStyle = "rgba(60,48,36,0.22)";
+    for (const rx of opts.ruts) g.fillRect(rx * size - size * 0.012, 0, size * 0.024, size);
+  }
+  if (opts.cracks) {
+    g.strokeStyle = "rgba(40,28,20,0.55)";
+    g.lineWidth = Math.max(1, size / 400);
+    g.lineCap = "round";
+    for (const path of crackPaths(opts.cracks, opts.seed + 101)) {
+      for (const dx of [-1, 0, 1]) {
+        for (const dy of [-1, 0, 1]) {
+          g.beginPath();
+          path.forEach(([px, py], i) => {
+            const x = (px + dx) * size;
+            const y = (py + dy) * size;
+            if (i === 0) g.moveTo(x, y);
+            else g.lineTo(x, y);
+          });
+          g.stroke();
+        }
+      }
+    }
+  }
+  if (opts.pebbles) {
+    const rng = createRng(opts.seed + 202);
+    for (let i = 0; i < opts.pebbles; i++) {
+      const v = Math.round(opts.base + rng.uniform(-1, 1) * opts.contrast);
+      g.fillStyle = `rgba(${v},${v},${v},0.7)`;
+      g.beginPath();
+      g.ellipse(rng.random() * size, rng.random() * size, rng.uniform(1, 3), rng.uniform(1, 2), 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
 }
 
 export function toRepeatTexture(canvas: HTMLCanvasElement, anisotropy: number): CanvasTexture {

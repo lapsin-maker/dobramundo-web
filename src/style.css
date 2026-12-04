@@ -102,7 +102,7 @@ body {
   padding: 0.5rem 1rem;
   border-radius: 16px;
   background: var(--cartao);
-  font-size: clamp(0.95rem, 1.6vw, 1.1rem);
+  font-size: clamp(1.125rem, 1.6vw, 1.25rem);
 }
 
 .capa__teclas li {
@@ -135,7 +135,7 @@ kbd {
 .controle__titulo {
   margin: 0;
   font-family: "Fredoka", system-ui, sans-serif;
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   color: var(--azul-escuro);
 }
 
@@ -148,7 +148,7 @@ kbd {
 
 .botao--opcao {
   padding: 0.25rem 1rem;
-  font-size: 1rem;
+  font-size: 1.375rem;
 }
 
 .botao--escolhido,
@@ -169,7 +169,7 @@ kbd {
   background: var(--azul);
   color: #fff;
   font-family: "Fredoka", system-ui, sans-serif;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -563,7 +563,7 @@ kbd {
 }
 
 .resultado__detalhes {
-  font-size: 0.95rem;
+  font-size: 1.125rem;
 }
 
 @keyframes entrar {
@@ -637,7 +637,7 @@ kbd {
 .calibracao__controle {
   margin: 0;
   font-family: "Fredoka", system-ui, sans-serif;
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   color: var(--azul-escuro);
 }
 
@@ -793,11 +793,11 @@ kbd {
   margin: 0;
   max-width: 44rem;
   text-align: center;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
 }
 
 .menu__dica {
-  font-size: 0.95rem;
+  font-size: 1.125rem;
   opacity: 0.85;
 }
 
@@ -852,7 +852,8 @@ kbd {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 22rem));
+  justify-content: center;
   gap: 0.6rem;
   width: 100%;
 }
@@ -884,11 +885,11 @@ kbd {
 }
 
 .piloto-card__sub {
-  font-size: 0.9rem;
+  font-size: 1.125rem;
 }
 
 .piloto-card__atual {
-  font-size: 0.85rem;
+  font-size: 1.125rem;
   font-weight: 800;
   color: var(--azul-escuro);
 }
@@ -904,7 +905,7 @@ kbd {
 .piloto-card .botao {
   min-height: 48px;
   padding: 0.25rem 1rem;
-  font-size: 1rem;
+  font-size: 1.375rem;
 }
 
 .piloto-svg,
@@ -952,7 +953,7 @@ kbd {
   background: var(--cartao);
   color: var(--tinta);
   font-family: "Fredoka", system-ui, sans-serif;
-  font-size: 1.05rem;
+  font-size: 1.375rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -991,7 +992,7 @@ kbd {
   background: var(--cartao);
   color: var(--tinta);
   font-family: "Fredoka", system-ui, sans-serif;
-  font-size: 0.95rem;
+  font-size: 1.125rem;
   cursor: pointer;
 }
 
@@ -1028,7 +1029,7 @@ kbd {
   padding: 0 0.5rem;
   border-radius: 999px;
   background: var(--ouro);
-  font-size: 0.85rem;
+  font-size: 1.125rem;
   font-weight: 800;
 }
 
@@ -1061,7 +1062,7 @@ kbd {
 }
 
 .hangar__nota {
-  font-size: 0.85rem;
+  font-size: 1.125rem;
 }
 
 .hangar__carteira {
@@ -1093,7 +1094,7 @@ kbd {
 .peca__texto {
   display: grid;
   gap: 0.1rem;
-  font-size: 0.9rem;
+  font-size: 1.125rem;
 }
 
 .peca__max {
@@ -1104,7 +1105,7 @@ kbd {
 .peca .botao {
   min-height: 48px;
   padding: 0.25rem 1rem;
-  font-size: 1rem;
+  font-size: 1.375rem;
 }
 
 /* ---------------------------------------------------------------- fichas */
@@ -1126,7 +1127,7 @@ kbd {
   border: 2px solid var(--tinta);
   border-radius: 999px;
   background: #fff;
-  font-size: 0.9rem;
+  font-size: 1.125rem;
 }
 
 .ficha--falta {
@@ -1183,7 +1184,7 @@ kbd {
   display: grid;
   gap: 0.2rem;
   justify-items: center;
-  font-size: 0.9rem;
+  font-size: 1.125rem;
 }
 
 .vila {
@@ -1252,12 +1253,12 @@ kbd {
 }
 
 .obra-card__nome {
-  font-size: 1rem;
+  font-size: 1.125rem;
 }
 
 .obra-card__estado,
 .obra-card__pedido {
-  font-size: 0.8rem;
+  font-size: 1.125rem;
   font-family: "Nunito", system-ui, sans-serif;
 }
 
@@ -1273,7 +1274,7 @@ kbd {
 .obra-detalhe__texto,
 .obra-detalhe__pedido {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.125rem;
 }
 
 .menu__acoes--nav {
@@ -1338,7 +1339,7 @@ kbd {
 
 .bioma__cidade,
 .bioma__dica {
-  font-size: 0.9rem;
+  font-size: 1.125rem;
 }
 
 .biomas__pecas {
@@ -1355,7 +1356,7 @@ kbd {
   border: 2px solid #a3281d;
   border-radius: 999px;
   background: #fff;
-  font-size: 0.8rem;
+  font-size: 1.125rem;
 }
 
 .peca-req--ok {
@@ -1395,7 +1396,7 @@ kbd {
 }
 
 .abertura__passo {
-  font-size: 0.9rem;
+  font-size: 1.125rem;
 }
 
 /* ---------------------------------------------------------------- opções */
@@ -1425,12 +1426,12 @@ kbd {
   flex: 1 1 12rem;
   display: grid;
   font-family: "Fredoka", system-ui, sans-serif;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
 }
 
 .linha__rotulo small {
   font-family: "Nunito", system-ui, sans-serif;
-  font-size: 0.8rem;
+  font-size: 1.125rem;
   opacity: 0.8;
 }
 
@@ -1449,7 +1450,7 @@ kbd {
 .historico {
   margin: 0;
   padding-left: 1.5rem;
-  font-size: 0.9rem;
+  font-size: 1.125rem;
 }
 
 /* --------------------------------------------------------- resultado e aviso */
@@ -1473,7 +1474,7 @@ kbd {
   border-radius: 999px;
   background: var(--menta);
   font-family: "Fredoka", system-ui, sans-serif;
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   text-align: center;
 }
 
@@ -1544,7 +1545,7 @@ kbd {
   gap: 0.5rem;
   min-height: 48px;
   padding: 0.25rem 0.75rem;
-  font-size: 1rem;
+  font-size: 1.375rem;
 }
 
 .botao--opcao .amostra {
@@ -1643,4 +1644,392 @@ kbd {
 
 .aviao {
   filter: drop-shadow(0 0 1.5px var(--tinta));
+}
+
+/* ========================================== acabamento em aquarela (etapa 5) */
+:root {
+  --textura-papel: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27180%27%20height%3D%27180%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.75%27%20numOctaves%3D%272%27%20seed%3D%274%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200.32%20%200%200%200%200%200.25%20%200%200%200%200%200.15%20%200%200%200%200.11%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E");
+  --veu: rgb(243 234 216 / 0.86);
+  --sombra-papel: 3px 4px 0 rgb(34 50 58 / 0.28);
+  --recorte: polygon(
+    0.5% 2%,
+    8% 0.6%,
+    21% 1.6%,
+    37% 0.4%,
+    52% 1.4%,
+    68% 0.3%,
+    83% 1.5%,
+    96% 0.5%,
+    99.4% 3%,
+    98.6% 22%,
+    99.6% 41%,
+    98.8% 63%,
+    99.5% 84%,
+    98.7% 97%,
+    90% 99.4%,
+    74% 98.5%,
+    58% 99.6%,
+    41% 98.6%,
+    25% 99.5%,
+    9% 98.4%,
+    0.6% 97%,
+    1.4% 76%,
+    0.4% 55%,
+    1.3% 33%,
+    0.3% 14%
+  );
+}
+
+/* texto corrido a partir de 18 px nas telas fora do voo */
+.menu,
+.painel {
+  font-size: 1.125rem;
+}
+
+/* fundo das telas: papel com grão, véu e, em algumas, uma aquarela de fundo (só baixada quando a tela abre) */
+.menu {
+  background-color: var(--papel);
+  background-image: var(--textura-papel), linear-gradient(var(--veu), var(--veu)), var(--fundo, none);
+  background-size:
+    180px 180px,
+    auto,
+    cover;
+  background-position:
+    0 0,
+    0 0,
+    center;
+}
+
+.menu[data-tela="perfis"],
+.menu[data-tela="aviso"] {
+  --fundo: url("/art/fundo_amazonia.webp");
+  --veu: rgb(243 234 216 / 0.78);
+}
+
+.menu[data-tela="hangar"] {
+  --fundo: url("/art/fundo_caatinga.webp");
+  --veu: rgb(243 234 216 / 0.78);
+}
+
+/* texto corrido sempre sobre papel opaco */
+.menu__sub,
+.menu__dica,
+.menu__aviso,
+.menu__ok {
+  padding: 0.3rem 1rem;
+  border-radius: 14px 20px 12px 18px / 18px 12px 20px 14px;
+  background: var(--cartao);
+  font-size: 1.125rem;
+}
+
+.menu__aviso:empty {
+  padding: 0;
+  background: none;
+}
+
+.menu__dica {
+  opacity: 1;
+}
+
+/* recortes de papel: bordas levemente irregulares e sombra deslocada */
+.bioma,
+.obra-card,
+.obra-detalhe,
+.vila__topo,
+.piloto-card,
+.peca,
+.mapa__figura,
+.linha {
+  border-radius: 14px 22px 12px 20px / 20px 12px 22px 14px;
+  box-shadow: var(--sombra-papel);
+}
+
+.obra-card--proxima {
+  box-shadow:
+    0 0 0 3px var(--ouro),
+    var(--sombra-papel);
+}
+
+.painel {
+  background-color: var(--papel);
+  background-image: var(--textura-papel);
+  border-radius: 20px 28px 18px 26px / 26px 18px 28px 20px;
+  box-shadow: 5px 6px 0 rgb(0 0 0 / 0.3);
+}
+
+.recorte {
+  clip-path: var(--recorte);
+}
+
+.vila__topo {
+  padding: 0.4rem 0.75rem;
+  background: var(--cartao);
+}
+
+/* vila pintada: início, meio e final se misturam com o progresso */
+.vila__cena {
+  position: relative;
+  width: 100%;
+  max-height: none;
+  height: clamp(12rem, 38vh, 22rem);
+  border: 0;
+  border-radius: 0;
+}
+
+.vila-pintura {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.vila-pintura__camada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  transition: opacity 0.9s ease;
+}
+
+.vila__cena .vila-svg {
+  max-height: none;
+  height: 100%;
+}
+
+/* mapa */
+.mapa-svg__pigmento {
+  opacity: 0.95;
+}
+
+.mapa-svg__cidade {
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  fill: #12284f;
+  stroke: #fff;
+  stroke-width: 5px;
+  paint-order: stroke;
+}
+
+.bioma:has(.bioma__viagem) {
+  grid-template-columns: 9.5rem 1fr;
+  column-gap: 0.75rem;
+  align-items: start;
+}
+
+.bioma:has(.bioma__viagem) > :not(.bioma__viagem) {
+  grid-column: 2;
+}
+
+.bioma__viagem {
+  grid-column: 1;
+  grid-row: 1 / span 6;
+  width: 100%;
+  aspect-ratio: 480 / 284;
+  object-fit: cover;
+  border-radius: 8px 14px 6px 12px / 12px 6px 14px 8px;
+  box-shadow: 2px 3px 0 rgb(34 50 58 / 0.3);
+}
+
+.bioma--breve .bioma__viagem {
+  filter: grayscale(0.6);
+}
+
+/* abertura: a página pintada ocupa o quadro */
+.abertura__quadro {
+  width: min(100%, 50rem);
+  aspect-ratio: 1100 / 650;
+  background: #e8dfc9;
+  overflow: hidden;
+}
+
+.abertura__quadro svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.abertura__pintura {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.abertura__legenda {
+  font-size: 1.5rem;
+  max-width: 50rem;
+}
+
+.abertura__pagina {
+  margin: 0;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--cartao);
+  font-size: 1.125rem;
+}
+
+/* ------------------------------------------------ alto contraste: fundos atenuados, texto AAA */
+.alto-contraste .menu {
+  --veu: rgb(255 255 255 / 0.95);
+  --textura-papel: none;
+  --sombra-papel: none;
+}
+
+.alto-contraste .menu[data-tela="perfis"],
+.alto-contraste .menu[data-tela="aviso"],
+.alto-contraste .menu[data-tela="hangar"] {
+  --veu: rgb(255 255 255 / 0.95);
+}
+
+.alto-contraste .painel {
+  background-image: none;
+  box-shadow: none;
+  border-width: 4px;
+}
+
+.alto-contraste .recorte {
+  clip-path: none;
+  border: 4px solid #000;
+}
+
+.alto-contraste .vila-pintura__camada,
+.alto-contraste .abertura__pintura,
+.alto-contraste .bioma__viagem,
+.alto-contraste .mapa-svg__pigmento {
+  filter: grayscale(0.55) brightness(1.2) contrast(0.75);
+}
+
+.alto-contraste .menu__titulo,
+.alto-contraste .menu__sub,
+.alto-contraste .menu__dica,
+.alto-contraste .menu__aviso,
+.alto-contraste .menu__ok,
+.alto-contraste .abertura__legenda,
+.alto-contraste .abertura__pagina {
+  background: #fff;
+  color: #000;
+  border: 3px solid #000;
+}
+
+.alto-contraste .menu__aviso:empty {
+  border: 0;
+}
+
+.alto-contraste .menu__titulo {
+  color: #00205a;
+  border-width: 4px;
+}
+
+.alto-contraste .menu__aviso {
+  color: #6e0000;
+}
+
+.alto-contraste .menu__ok {
+  color: #003d14;
+}
+
+.alto-contraste .botao {
+  background: #00205a;
+  color: #fff;
+  border: 4px solid #000;
+}
+
+.alto-contraste .botao:hover {
+  background: #000;
+}
+
+.alto-contraste .botao--sec {
+  background: #fff;
+  color: #000;
+}
+
+.alto-contraste .botao--sec:hover {
+  background: #e6e6e6;
+}
+
+.alto-contraste .botao--perigo {
+  background: #6e0000;
+  color: #fff;
+}
+
+.alto-contraste .botao--escolhido,
+.alto-contraste .botao--escolhido:hover {
+  background: #00205a;
+  color: #fff;
+  box-shadow:
+    0 0 0 4px #fff,
+    0 0 0 8px #000;
+}
+
+.alto-contraste .botao:disabled,
+.alto-contraste .obra-card:disabled {
+  opacity: 1;
+  border-style: dashed;
+}
+
+.alto-contraste .botao:disabled {
+  background: #e6e6e6;
+  color: #1a1a1a;
+}
+
+.alto-contraste .bioma,
+.alto-contraste .obra-card,
+.alto-contraste .obra-detalhe,
+.alto-contraste .vila__topo,
+.alto-contraste .piloto-card,
+.alto-contraste .peca,
+.alto-contraste .mapa__figura,
+.alto-contraste .linha {
+  background: #fff;
+  color: #000;
+  border: 4px solid #000;
+}
+
+.alto-contraste .bioma--breve {
+  opacity: 1;
+}
+
+.alto-contraste .peca-req {
+  border-width: 3px;
+  border-color: #000;
+  color: #000;
+}
+
+.alto-contraste :focus-visible {
+  outline: 6px solid #000;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+/* ---------------------------------------------------- reduzir movimento: sem animações decorativas */
+.reduzir-movimento .vila-pintura__camada {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .bioma:has(.bioma__viagem) {
+    grid-template-columns: 1fr;
+  }
+
+  .bioma:has(.bioma__viagem) > :not(.bioma__viagem) {
+    grid-column: 1;
+  }
+
+  .bioma__viagem {
+    grid-row: auto;
+    max-width: 14rem;
+  }
 }

@@ -1,0 +1,126 @@
+{
+  "qualidade": 80,
+  "total_bytes": 1621850,
+  "imagens": [
+    {
+      "nome": "vila_inicio",
+      "arquivo": "vila_inicio.webp",
+      "origem": "assets/watercolor_prepared/village_industrial_v3.png",
+      "largura": 1100,
+      "altura": 650,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 182504
+    },
+    {
+      "nome": "vila_meio",
+      "arquivo": "vila_meio.webp",
+      "origem": "assets/watercolor_prepared/village_transition_v3.png",
+      "largura": 1100,
+      "altura": 650,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 190720
+    },
+    {
+      "nome": "vila_final",
+      "arquivo": "vila_final.webp",
+      "origem": "assets/watercolor_prepared/village_final.png",
+      "largura": 1100,
+      "altura": 650,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 197638
+    },
+    {
+      "nome": "mapa_pigmento",
+      "arquivo": "mapa_pigmento.webp",
+      "origem": "assets/watercolor_prepared/map_pigment_v17.png",
+      "largura": 768,
+      "altura": 768,
+      "largura_origem": 768,
+      "altura_origem": 768,
+      "bytes": 99554
+    },
+    {
+      "nome": "viagem_amazonia",
+      "arquivo": "viagem_amazonia.webp",
+      "origem": "assets/watercolor_prepared/travel_amazonia.png",
+      "largura": 480,
+      "altura": 284,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 39748
+    },
+    {
+      "nome": "viagem_caatinga",
+      "arquivo": "viagem_caatinga.webp",
+      "origem": "assets/watercolor_prepared/travel_caatinga.png",
+      "largura": 480,
+      "altura": 284,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 49326
+    },
+    {
+      "nome": "historia_cidade",
+      "arquivo": "historia_cidade.webp",
+      "origem": "assets/watercolor_prepared/story_city.png",
+      "largura": 1100,
+      "altura": 650,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 199614
+    },
+    {
+      "nome": "historia_jornal",
+      "arquivo": "historia_jornal.webp",
+      "origem": "assets/watercolor_prepared/story_newspaper.png",
+      "largura": 1100,
+      "altura": 650,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 194996
+    },
+    {
+      "nome": "historia_dobra",
+      "arquivo": "historia_dobra.webp",
+      "origem": "assets/watercolor_prepared/story_fold.png",
+      "largura": 1100,
+      "altura": 650,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 115146
+    },
+    {
+      "nome": "historia_lancamento",
+      "arquivo": "historia_lancamento.webp",
+      "origem": "assets/watercolor_prepared/story_launch.png",
+      "largura": 1100,
+      "altura": 650,
+      "largura_origem": 1100,
+      "altura_origem": 650,
+      "bytes": 159738
+    },
+    {
+      "nome": "fundo_amazonia",
+      "arquivo": "fundo_amazonia.webp",
+      "origem": "assets/watercolor_prepared/amazonia_0.png",
+      "largura": 1132,
+      "altura": 650,
+      "largura_origem": 1132,
+      "altura_origem": 650,
+      "bytes": 97558
+    },
+    {
+      "nome": "fundo_caatinga",
+      "arquivo": "fundo_caatinga.webp",
+      "origem": "assets/watercolor_prepared/caatinga_0.png",
+      "largura": 1132,
+      "altura": 650,
+      "largura_origem": 1132,
+      "altura_origem": 650,
+      "bytes": 95308
+    }
+  ]
+}

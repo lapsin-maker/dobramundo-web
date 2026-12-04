@@ -1,22 +1,34 @@
 /**
  * Desenho 3D do voo: recebe o estado de um FlightRun e o pinta (câmera equivalente à do Python,
- * céu, pista, margens, objetos e avião). Não decide nada do jogo e não guarda regras.
+ * céu, pista, margens, objetos e avião). Não decide nada do jogo e não guarda regras. A cena se
+ * reconfigura (bioma, avião, piloto, acessibilidade) por `configure`, sem recriar o renderizador.
  */
 
 import { DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import type { Biome } from "../content";
 import { FOG_END, FOG_START, PLAYER_Z } from "../rules/config";
 import type { FlightRun } from "../rules/run";
+import { contrastLook } from "./contrast";
+import type { ContrastLook } from "./contrast";
 import { applyCamera, cameraSetup, unprojectToPlane } from "./coords";
 import type { CameraSetup } from "./coords";
 import { EntityLayer } from "./entityLayer";
-import { computePalette, createPalette } from "./palette";
+import { ModelLibrary } from "./modelLibrary";
+import { computePalette, createPalette, farThemeFor } from "./palette";
+import { PencilPost } from "./pencilPost";
 import { PlaneActor } from "./planeActor";
+import { pilotModels } from "./pilotLook";
+import { DEFAULT_ACCESSIBILITY } from "./sceneConfig";
+import type { AccessibilityLook, SceneConfig, SceneQuality } from "./sceneConfig";
+import { modelsForBiome } from "./sceneryPlan";
 import { toonGradient } from "./shapes";
 import { SkyBackdrop } from "./sky";
 import { Track } from "./track";
 
-export type Quality = "alta" | "baixa";
+export type Quality = SceneQuality;
+
+/** Com post-processamento o pixel ratio fica em 1,5 (o passe lê a tela inteira). */
+const POST_MAX_PIXEL_RATIO = 1.5;
 
 export class FlightView {
   private readonly renderer: WebGLRenderer;
@@ -27,17 +39,23 @@ export class FlightView {
   private readonly hemi = new HemisphereLight(0xffffff, 0x888888, 1.5);
   private readonly sun = new DirectionalLight(0xffffff, 1.9);
   private readonly sky: SkyBackdrop;
-  private readonly track: Track;
+  private track: Track;
   private readonly entities: EntityLayer;
   private readonly plane: PlaneActor;
   private readonly gradient = toonGradient();
+  private readonly library = new ModelLibrary();
+  private readonly post: PencilPost | null;
+  private readonly anisotropy: number;
   private setup: CameraSetup;
   private pixelRatio = 1;
   private quality: Quality = "alta";
+  private access: AccessibilityLook = DEFAULT_ACCESSIBILITY;
+  private contrast: ContrastLook = contrastLook(false, 1);
   private time = 0;
   private camX = 0;
   private readonly hit = { x: 0, y: 0 };
-  private readonly biome: Biome;
+  private biome: Biome;
+  private loading: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -48,22 +66,88 @@ export class FlightView {
     this.renderer.setClearColor(0x000000, 1);
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.pixelRatio);
-    const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    this.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
     this.scene.fog = this.fog;
     this.sun.position.set(-400, 900, 500);
     this.scene.add(this.hemi, this.sun);
 
     this.sky = new SkyBackdrop();
-    this.track = new Track(biome, this.gradient, anisotropy);
-    this.entities = new EntityLayer(this.gradient);
-    this.plane = new PlaneActor(this.gradient);
+    this.track = new Track(biome, this.gradient, this.anisotropy, this.library);
+    this.entities = new EntityLayer(this.gradient, this.library);
+    this.plane = new PlaneActor(this.gradient, this.library);
     this.scene.add(this.sky.group, this.track.group, this.entities.group, this.plane.group, this.plane.shadow);
+
+    this.post = FlightView.makePost(this.renderer);
 
     const w = canvas.clientWidth || canvas.width || 1100;
     const h = canvas.clientHeight || canvas.height || 650;
     this.setup = cameraSetup(w, h);
     this.resize(w, h, window.devicePixelRatio || 1);
+    this.applyFlags();
+    this.requestModels();
+  }
+
+  /** O passe a lápis, ou null se o aparelho não o aceita (a cena segue em desenho direto). */
+  private static makePost(renderer: WebGLRenderer): PencilPost | null {
+    try {
+      return new PencilPost(renderer);
+    } catch (error) {
+      console.warn("Acabamento a lápis indisponível; sigo em desenho direto.", error);
+      return null;
+    }
+  }
+
+  /** Bioma, avião, piloto e acessibilidade do voo; só refaz o que mudou. */
+  configure(config: SceneConfig): void {
+    if (config.biome.key !== this.biome.key) {
+      this.scene.remove(this.track.group);
+      this.track.dispose();
+      this.biome = config.biome;
+      this.track = new Track(config.biome, this.gradient, this.anisotropy, this.library);
+      this.scene.add(this.track.group);
+    }
+    this.access = config.accessibility;
+    this.contrast = contrastLook(config.accessibility.altoContraste, config.accessibility.escalaContraste);
+    this.plane.setLook(config.plane, config.pilot);
+    this.requestModels(pilotModels(config.pilot));
+    this.applyFlags();
+  }
+
+  /** Resolve quando os modelos do bioma e do piloto em uso terminaram de carregar (ou falharam). */
+  whenReady(): Promise<void> {
+    return this.loading;
+  }
+
+  private requestModels(extra: readonly string[] = []): void {
+    this.loading = this.library.ensure([...modelsForBiome(this.biome), ...extra]);
+  }
+
+  /** Aplica o que depende da qualidade e das opções de acessibilidade. */
+  private applyFlags(): void {
+    const low = this.quality === "baixa";
+    const reduced = this.access.reduzirMovimento;
+    const postOn = this.postActive();
+    // com o passe a lápis ligado o contorno vem dele; sem ele, o casco invertido dos objetos pequenos
+    this.entities.setOutlinesVisible(!postOn && !low);
+    this.entities.setReducedMotion(reduced);
+    this.entities.setContrast(this.contrast);
+    this.sky.setCloudsVisible(!low);
+    this.sky.setReducedMotion(reduced);
+    this.track.setPropsVisible(!low);
+    this.track.setReducedMotion(reduced);
+    this.plane.setCalm(low || reduced);
+    this.plane.setStrongEffects(this.access.efeitosFortes);
+    this.plane.setContrast(this.contrast);
+    this.post?.setLook({
+      edgeStrength: this.contrast.edgeStrength,
+      edgeWidth: this.contrast.edgeWidth,
+      edgeColor: this.contrast.edgeColor,
+    });
+  }
+
+  private postActive(): boolean {
+    return this.post !== null && this.quality === "alta";
   }
 
   /** Desenha o estado atual; dtSeconds é o tempo real desde o último quadro (para animações visuais). */
@@ -71,7 +155,15 @@ export class FlightView {
     this.time += Math.min(Math.max(dtSeconds, 0), 0.25);
     const world = run.world;
     const [a, b, mix] = world.visualStagePair();
-    const p = computePalette(this.palette, a, b, mix, world.visual, this.biome.pollutedHaze);
+    const p = computePalette(
+      this.palette,
+      a,
+      b,
+      mix,
+      world.visual,
+      this.biome.pollutedHaze,
+      farThemeFor(this.biome.key),
+    );
 
     this.fog.color.copy(p.fog);
     this.hemi.color.copy(p.hemiSky);
@@ -85,14 +177,20 @@ export class FlightView {
     this.track.update(p, world, this.time);
     this.entities.update(run, this.time);
     this.plane.update(run, this.time);
-    this.renderer.render(this.scene, this.camera);
+    if (this.post !== null && this.postActive()) {
+      this.post.render(this.scene, this.camera);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   resize(width: number, height: number, pixelRatio: number): void {
     this.setup = cameraSetup(width, height);
-    this.pixelRatio = Math.min(Math.max(pixelRatio, 1), this.quality === "alta" ? 2 : 1);
+    const cap = this.quality === "alta" ? (this.postActive() ? POST_MAX_PIXEL_RATIO : 2) : 1;
+    this.pixelRatio = Math.min(Math.max(pixelRatio, 1), cap);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.setup.width, this.setup.height, false);
+    this.post?.sync();
     applyCamera(this.camera, this.setup, this.camX);
   }
 
@@ -103,14 +201,13 @@ export class FlightView {
     return { x: point.x, y: point.y };
   }
 
-  /** Desliga o que pesa: pixel ratio acima de 1, contornos, nuvens, margens e balanço. */
+  /**
+   * Alta: acabamento a lápis e papel (passe único). Média: sem o passe, só o desenho direto.
+   * Baixa: também sem pixel ratio acima de 1, nuvens, margens e balanço.
+   */
   setQuality(level: Quality): void {
     this.quality = level;
-    const low = level === "baixa";
-    this.entities.setOutlinesVisible(!low);
-    this.sky.setCloudsVisible(!low);
-    this.track.setPropsVisible(!low);
-    this.plane.setCalm(low);
+    this.applyFlags();
     this.resize(this.setup.width, this.setup.height, window.devicePixelRatio || 1);
   }
 
@@ -118,6 +215,9 @@ export class FlightView {
     this.sky.dispose();
     this.track.dispose();
     this.entities.dispose();
+    this.plane.dispose();
+    this.post?.dispose();
+    this.library.dispose();
     this.gradient.dispose();
     this.renderer.dispose();
   }

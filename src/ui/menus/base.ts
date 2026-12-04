@@ -4,6 +4,7 @@ import { WASTE_TYPES } from "../../content";
 import type { MenuScreen } from "../../app/flow";
 import type { Profile } from "../../save/profile";
 import type { ProfileRepository } from "../../save/store";
+import { preloadAfter } from "./aquarela";
 import { STAR_PATH, h, icon, setText } from "../dom";
 
 /** Tom do aviso curto (leitores de tela leem os dois). */
@@ -35,6 +36,8 @@ export interface MenuHost {
   finishIntro(): void;
   /** Escolheu o destino no mapa: vai à preparação. */
   chooseBiome(key: string): void;
+  /** Bioma escolhido para o próximo voo. */
+  readonly biomeKey: string;
   chooseMode(mode: string): void;
   selectControl(key: string): void;
   readonly controlKey: string;
@@ -113,6 +116,7 @@ export abstract class MenuView {
     if (visible && !was) {
       this.render();
       this.heading.focus({ preventScroll: true });
+      preloadAfter(this.name);
     }
   }
 

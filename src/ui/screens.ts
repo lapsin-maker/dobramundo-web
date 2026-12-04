@@ -18,6 +18,7 @@ export class HudView {
   private readonly combo: HTMLElement;
   private readonly mission: HTMLElement;
   private readonly stage: HTMLElement;
+  private readonly cityLabel: HTMLElement;
   private readonly banners: HTMLElement;
   private readonly focus: HTMLElement;
   private readonly focusText: HTMLElement;
@@ -30,6 +31,7 @@ export class HudView {
     this.fill = h("div", { class: "barra__cheio" });
     this.percent = h("span", { class: "hud__pct" }, "0%");
     this.stage = h("span", { class: "hud__estagio" });
+    this.cityLabel = h("span", { class: "hud__rotulo" }, cityName);
     this.bar = h("div", { class: "barra", role: "progressbar", "aria-label": "Transformação da cidade" }, this.fill);
     for (const at of [100 / 3, 200 / 3, 100]) {
       const mark = icon(STAR_PATH, "marca");
@@ -58,7 +60,7 @@ export class HudView {
     const city = h(
       "div",
       { class: "hud__cidade cartao" },
-      h("div", { class: "hud__linha" }, h("span", { class: "hud__rotulo" }, cityName), this.stage, this.percent),
+      h("div", { class: "hud__linha" }, this.cityLabel, this.stage, this.percent),
       this.bar,
     );
     const right = h(
@@ -81,6 +83,11 @@ export class HudView {
 
   show(visible: boolean): void {
     this.el.hidden = !visible;
+  }
+
+  /** Nome da cidade do voo (muda com o bioma escolhido no mapa). */
+  setCity(name: string): void {
+    setText(this.cityLabel, name);
   }
 
   update(model: HudModel): void {

@@ -1,17 +1,22 @@
 /**
- * Pista e margens. Na Amazônia a pista é o rio (Rio Negro) com margens dos lados; nos demais
- * biomas, uma faixa de estrada. O chão é malha real com textura de aquarela que rola com a
- * distância percorrida; as margens têm fileiras de instâncias (fábricas -> mata -> palafitas)
- * que seguem a transformação de cada trecho (World.segmentGreen / segmentSolar).
+ * Pista e margens. Na Amazônia a pista é o rio (Rio Negro); na Caatinga, uma estrada de terra
+ * sobre o leito seco; nos demais biomas, uma faixa de estrada. O chão é malha real com textura
+ * de aquarela que rola com a distância percorrida. As margens usam os modelos low-poly do
+ * bioma (GLB em instâncias), na ordem e com o crescimento de cada trecho (World.segmentGreen /
+ * segmentSolar): fábricas -> mata -> cidade solarpunk. Se nenhum GLB do bioma estiver
+ * disponível, as margens caem nas silhuetas procedurais.
  */
 
 import { Color, DoubleSide, Group, Material, Mesh, MeshBasicMaterial, MeshToonMaterial, PlaneGeometry } from "three";
 import type { DataTexture, Texture } from "three";
 import type { Biome } from "../content";
-import { LANE_WIDTH, ROAD_WIDTH } from "../rules/config";
+import { LANE_WIDTH, MARGIN_X, MID_ROW_X, ROAD_WIDTH } from "../rules/config";
 import { World } from "../rules/world";
 import { InstancePool } from "./instancePool";
+import type { ModelLibrary } from "./modelLibrary";
 import type { ScenePalette } from "./palette";
+import { modelsForBiome, segmentPlacements } from "./sceneryPlan";
+import type { Placement } from "./sceneryPlan";
 import { factoryGeometry, stiltHouseGeometry, treeGeometry } from "./shapes";
 import { drawWatercolor, toRepeatTexture } from "./textures";
 
@@ -20,6 +25,7 @@ const TRACK_FAR = 3300;
 const TRACK_LENGTH = TRACK_FAR - TRACK_NEAR;
 const RIVER_HALF = 640;
 const BANK_REACH = 9000;
+const MODEL_POOL = 64;
 
 /** Mistura determinística 0..1 a partir de um inteiro (para jitter estável por trecho). */
 export function hash01(n: number, salt: number): number {
@@ -28,6 +34,11 @@ export function hash01(n: number, salt: number): number {
   h = Math.imul(h, 0x85ebca6b);
   h ^= h >>> 13;
   return (h >>> 0) / 4294967296;
+}
+
+/** Distância lateral de cada fileira: a de fundo e a da borda, sempre fora da pista (ou do rio). */
+export function rowOffset(row: "mid" | "margin", half: number): number {
+  return row === "mid" ? Math.max(MID_ROW_X, half + 90) : Math.max(MARGIN_X, half + 30);
 }
 
 interface Slot {
@@ -51,6 +62,10 @@ export class Track {
   private readonly treePool: InstancePool;
   private readonly factoryPool: InstancePool;
   private readonly housePool: InstancePool;
+  private readonly modelPools = new Map<string, InstancePool>();
+  private readonly modelMaterial: MeshToonMaterial;
+  private readonly wanted: readonly string[];
+  private readonly placements: Placement[] = [];
   private readonly river: boolean;
   private readonly half: number;
   private readonly tile: number;
@@ -58,24 +73,34 @@ export class Track {
   private readonly tint = new Color();
   private readonly white = new Color(1, 1, 1);
   private propsVisible = true;
+  private reducedMotion = false;
 
-  constructor(biome: Biome, gradient: DataTexture, anisotropy: number) {
+  constructor(
+    private readonly biome: Biome,
+    gradient: DataTexture,
+    anisotropy: number,
+    private readonly library: ModelLibrary | null = null,
+  ) {
     this.river = biome.river;
     this.half = biome.river ? RIVER_HALF : ROAD_WIDTH / 2;
     this.tile = biome.river ? 640 : 800;
+    this.wanted = modelsForBiome(biome);
 
+    const dryland = biome.key === "caatinga";
+    const laneCenters = [-1, 0, 1].map((lane) => 0.5 + (lane * LANE_WIDTH) / (this.half * 2));
     const surfaceCanvas = drawWatercolor(
       biome.river
         ? { size: 1024, blobs: 190, radius: 0.09, stretch: 3.2, seed: 7, base: 165, contrast: 95 }
         : {
             size: 512,
-            blobs: 70,
+            blobs: dryland ? 90 : 70,
             radius: 0.1,
             stretch: 1.3,
             seed: 7,
-            base: 190,
-            contrast: 38,
+            base: dryland ? 186 : 190,
+            contrast: dryland ? 52 : 38,
             laneLines: [0.5 - LANE_WIDTH / 2 / (this.half * 2), 0.5 + LANE_WIDTH / 2 / (this.half * 2)],
+            ...(dryland ? { cracks: 26, ruts: laneCenters.flatMap((c) => [c - 0.03, c + 0.03]), pebbles: 160 } : {}),
           },
     );
     this.surfaceTexture = toRepeatTexture(surfaceCanvas, anisotropy);
@@ -97,6 +122,7 @@ export class Track {
       seed: 19,
       base: 176,
       contrast: 70,
+      ...(dryland ? { cracks: 44, pebbles: 220 } : {}),
     });
     this.bankTexture = toRepeatTexture(bankCanvas, anisotropy);
     this.bankTexture.repeat.set(BANK_REACH / this.bankTile, TRACK_LENGTH / this.bankTile);
@@ -110,7 +136,7 @@ export class Track {
       bank.frustumCulled = false;
       this.banks.push(bank);
       this.group.add(bank);
-      // faixa de margem mais escura, junto da água
+      // faixa de margem mais escura, junto da água (ou da estrada)
       const shore = new Mesh(
         new PlaneGeometry(46, TRACK_LENGTH).rotateX(-Math.PI / 2),
         new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide }),
@@ -126,10 +152,16 @@ export class Track {
     this.factoryPool = new InstancePool(factoryGeometry(), toon(), 64);
     this.housePool = new InstancePool(stiltHouseGeometry(), toon(), 64);
     this.group.add(this.treePool.mesh, this.factoryPool.mesh, this.housePool.mesh);
+    this.modelMaterial = new MeshToonMaterial({ vertexColors: true, gradientMap: gradient, side: DoubleSide });
   }
 
   setPropsVisible(visible: boolean): void {
     this.propsVisible = visible;
+  }
+
+  /** Movimento reduzido: a água não ondula para os lados. */
+  setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = reduced;
   }
 
   /** `distance`: avanço total do mundo (World.distance); rola a textura e mantém as margens no lugar. */
@@ -138,7 +170,7 @@ export class Track {
     const surf = this.surfaceTexture;
     surf.offset.y = ((dist + TRACK_NEAR) / this.tile) % 1;
     // a água respira de leve para os lados; a estrada não
-    surf.offset.x = this.river ? Math.sin(time * 0.35) * 0.012 : 0;
+    surf.offset.x = this.river && !this.reducedMotion ? Math.sin(time * 0.35) * 0.012 : 0;
     const surfaceMat = this.surface.material as MeshBasicMaterial;
     surfaceMat.color.copy(this.river ? p.water : p.road).multiplyScalar(this.river ? 1.9 : 1.35);
 
@@ -150,14 +182,64 @@ export class Track {
     this.placeProps(world);
   }
 
+  /** Pool do modelo (criado quando o GLB chega), ou undefined se ainda não há. */
+  private poolFor(name: string): InstancePool | undefined {
+    const existing = this.modelPools.get(name);
+    if (existing !== undefined) return existing;
+    const model = this.library?.get(name);
+    if (model === undefined) return undefined;
+    const pool = new InstancePool(model.merged, this.modelMaterial, MODEL_POOL);
+    this.modelPools.set(name, pool);
+    this.group.add(pool.mesh);
+    return pool;
+  }
+
   private placeProps(world: World): void {
+    for (const pool of this.modelPools.values()) pool.begin();
+    const library = this.library;
+    const useModels = this.propsVisible && library !== null && this.wanted.some((name) => library.has(name));
+    if (useModels) this.placeModels(world, library);
+    for (const pool of this.modelPools.values()) pool.end();
+    this.placeProceduralProps(world, this.propsVisible && !useModels);
+  }
+
+  private placeModels(world: World, library: ModelLibrary): void {
+    const list = this.placements;
+    const has = (name: string): boolean => library.has(name);
+    const segments = world.segments;
+    for (let i = 0; i < segments.length; i++) {
+      const z = segments[i] as number;
+      if (z < 30) continue;
+      const seg = world.segmentBase + i;
+      list.length = 0;
+      segmentPlacements(this.biome, seg, z, world.segmentGreen(seg), world.segmentSolar(seg), has, list);
+      for (let k = 0; k < list.length; k++) {
+        const item = list[k] as Placement;
+        const model = library.get(item.model);
+        const pool = this.poolFor(item.model);
+        if (model === undefined || pool === undefined) continue;
+        const key = seg * 8 + k * 2 + (item.side > 0 ? 1 : 0);
+        const x = item.side * (rowOffset(item.row, this.half) + (hash01(key, 1) - 0.5) * 70);
+        const zz = -(z + (item.row === "margin" ? 50 : 0) + hash01(key, 2) * 40);
+        const scale = (item.height * item.grow) / model.height;
+        // de frente para a câmera, um pouco virado para a pista
+        const yaw = -item.side * 0.4 + (hash01(key, 3) - 0.5) * 0.5;
+        const tone = 0.9 + hash01(key, 5) * 0.2;
+        this.tint.setRGB(tone, tone, tone);
+        pool.add(x, 0, zz, scale, scale, scale, this.tint, yaw);
+      }
+    }
+  }
+
+  /** Margens de reserva (silhuetas procedurais), quando não há GLB do bioma. */
+  private placeProceduralProps(world: World, active: boolean): void {
     const trees = this.treePool;
     const factories = this.factoryPool;
     const houses = this.housePool;
     trees.begin();
     factories.begin();
     houses.begin();
-    if (this.propsVisible) {
+    if (active) {
       const margin = this.half + 90;
       const segments = world.segments;
       for (let i = 0; i < segments.length; i++) {
@@ -188,7 +270,7 @@ export class Track {
             const houseF = s * solarPick;
             if (houseF > 0.04) houses.add(x, sunk(houseF), zz, houseF, houseF, houseF, this.white, 0);
           } else {
-            // fileira de fundo: a mata está sempre lá (Amazônia), mais alta e densa com o verde
+            // fileira de fundo: a mata está sempre lá, mais alta e densa com o verde
             const f = 0.55 + 0.45 * g;
             trees.add(x, 0, zz, sizeVar * f * 1.2, sizeVar * f * 1.35, sizeVar * f * 1.2, this.tint);
           }
@@ -208,6 +290,8 @@ export class Track {
       (pool.mesh.material as Material).dispose();
       pool.dispose();
     }
+    for (const pool of this.modelPools.values()) pool.dispose(); // as geometrias são da biblioteca
+    this.modelMaterial.dispose();
     for (const mesh of [this.surface, ...this.banks, ...this.shore]) {
       mesh.geometry.dispose();
       (mesh.material as Material).dispose();

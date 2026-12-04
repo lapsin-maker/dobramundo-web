@@ -76,6 +76,7 @@ export class InstancePool {
 
   end(): void {
     this.mesh.count = this.used;
+    this.mesh.visible = this.used > 0; // sem instância, nem chega a pedir o desenho
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
     if (this.outline !== null) {

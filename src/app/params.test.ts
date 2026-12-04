@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseParams } from "./params";
 
-const OFF = { teste: false, semente: null, poseSintetica: false, memoria: false, perfilPronto: false };
+const OFF = { teste: false, semente: null, poseSintetica: false, memoria: false, perfilPronto: false, qualidade: null };
 const ON = { ...OFF, teste: true };
 
 describe("parseParams", () => {
@@ -26,6 +26,12 @@ describe("parseParams", () => {
     expect(parseParams("?teste=1&memoria=1&perfil=pronto")).toEqual({ ...ON, memoria: true, perfilPronto: true });
     expect(parseParams("?memoria=1&perfil=pronto")).toEqual(OFF);
     expect(parseParams("?teste=1&perfil=outro").perfilPronto).toBe(false);
+  });
+
+  it("qualidade fixa a cena só com teste=1 e só com um nível conhecido", () => {
+    expect(parseParams("?teste=1&qualidade=media").qualidade).toBe("media");
+    expect(parseParams("?qualidade=baixa").qualidade).toBeNull();
+    expect(parseParams("?teste=1&qualidade=ultra").qualidade).toBeNull();
   });
 
   it("rejeita semente inválida", () => {

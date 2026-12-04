@@ -8,14 +8,14 @@ const expect = baseExpect.configure({ timeout: 30_000 });
 
 const estado = (page: Page) => page.evaluate(() => window.__dobramundo?.estado);
 
-async function abrirEVoar(page: Page): Promise<string[]> {
+async function abrirEVoar(page: Page, cidade = "Manaus", extra = ""): Promise<string[]> {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await page.goto(`/?teste=1&semente=7&${PILOTO_PRONTO}`);
-  await irParaVoo(page);
+  await page.goto(`/?teste=1&semente=7&${PILOTO_PRONTO}${extra}`);
+  await irParaVoo(page, cidade);
   return errors;
 }
 
@@ -88,6 +88,15 @@ test("o voo termina na tela de resultado, que deixa voar de novo ou voltar à vi
   await page.getByRole("button", { name: "Voltar à vila" }).click();
   await expect.poll(() => estado(page)).toBe("menu");
   await expect(page.getByRole("button", { name: "Hangar" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a Caatinga voa até o resultado, com a cena do bioma e sem erros no console", async ({ page }) => {
+  const errors = await abrirEVoar(page, "Petrolina");
+  expect(await page.evaluate(() => window.__dobramundo?.bioma)).toBe("caatinga");
+  await page.evaluate(() => window.__dobramundo?.carregado());
+  expect(await page.evaluate(() => window.__dobramundo?.acelerar(900))).toBe("resultado");
+  await expect(page.getByRole("dialog", { name: /floresceu|reparos|Bom voo|encerrado|Tempo combinado/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

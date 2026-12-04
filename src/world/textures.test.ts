@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blobLayout, wrapOffsets } from "./textures";
+import { blobLayout, crackPaths, wrapOffsets } from "./textures";
 
 describe("layout da aquarela", () => {
   const opts = { blobs: 40, radius: 0.12, stretch: 2, seed: 5 };
@@ -16,5 +16,15 @@ describe("layout da aquarela", () => {
     const offsets = wrapOffsets(edge);
     expect(offsets.some(([x]) => x < 0)).toBe(true);
     expect(wrapOffsets({ ...edge, x: 0.5 })).toHaveLength(1);
+  });
+});
+
+describe("crackPaths", () => {
+  it("é determinística e gera o número pedido de fissuras", () => {
+    const a = crackPaths(10, 3);
+    expect(a).toHaveLength(10);
+    expect(a).toEqual(crackPaths(10, 3));
+    expect(a).not.toEqual(crackPaths(10, 4));
+    expect(a.every((p) => p.length >= 5)).toBe(true);
   });
 });

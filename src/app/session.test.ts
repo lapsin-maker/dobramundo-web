@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { StubView } from "./viewStub";
-import { FlightSession } from "./session";
+import { BIOME_KEY, FlightSession, PLAYABLE_BIOMES, newRun, playableBiomeKey } from "./session";
 
 function session(seed = 7): { s: FlightSession; view: StubView } {
   const view = new StubView();
@@ -89,5 +89,19 @@ describe("FlightSession", () => {
     expect(s.run.finished).toBe(true);
     const summary = s.run.summary();
     expect(summary["estrelas"]).toBe(s.run.stars);
+  });
+});
+
+describe("biomas jogáveis", () => {
+  it("Amazônia e Caatinga são jogáveis; o resto cai na Amazônia", () => {
+    expect(PLAYABLE_BIOMES).toContain("caatinga");
+    expect(playableBiomeKey("caatinga")).toBe("caatinga");
+    expect(playableBiomeKey("cerrado")).toBe(BIOME_KEY);
+    expect(playableBiomeKey(undefined)).toBe(BIOME_KEY);
+  });
+
+  it("newRun voa no bioma escolhido", () => {
+    expect(newRun(7, { biomeKey: "caatinga" }).biome.key).toBe("caatinga");
+    expect(newRun(7).biome.key).toBe(BIOME_KEY);
   });
 });
