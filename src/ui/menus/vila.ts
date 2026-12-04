@@ -126,7 +126,7 @@ export class VillageView extends MenuView {
           disabled: owned,
           "data-obra": upgrade.key,
           "data-foco": `obra-${upgrade.key}`,
-          "aria-label": owned ? `${upgrade.name}, pronta` : `${upgrade.name}. ${request}`,
+          // sem aria-label: o nome lido é o texto do cartão (obra, pedido e custo ou "Pronta"), como se vê (WCAG 2.5.3)
         },
         upgradeBadge(upgrade.key, owned),
         h("strong", { class: "obra-card__nome" }, upgrade.name),

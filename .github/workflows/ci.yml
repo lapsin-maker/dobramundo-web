@@ -16,8 +16,8 @@ jobs:
   verificar:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -30,7 +30,39 @@ jobs:
         run: npm run build
       - name: Orçamento de peso
         run: node tools/orcamento.mjs
-      - name: Navegadores para os testes de ponta a ponta
-        run: npx playwright install --with-deps chromium firefox webkit
-      - name: Testes no navegador (Chromium completo; Firefox e WebKit só a fumaça)
-        run: npm run test:e2e
+
+  # Os testes no navegador rodam um por vez em cada máquina (a cena 3D é por software e disputa a CPU).
+  # Para não esperar a suíte inteira em fila, o Chromium se divide em três máquinas e a fumaça do
+  # Firefox e do WebKit roda numa quarta, todas ao mesmo tempo.
+  navegador:
+    name: navegador (${{ matrix.nome }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: chromium 1/3
+            navegadores: chromium
+            args: --project=chromium --shard=1/3
+          - nome: chromium 2/3
+            navegadores: chromium
+            args: --project=chromium --shard=2/3
+          - nome: chromium 3/3
+            navegadores: chromium
+            args: --project=chromium --shard=3/3
+          - nome: firefox e webkit
+            navegadores: firefox webkit
+            args: --project=firefox --project=webkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Navegadores
+        run: npx playwright install --with-deps ${{ matrix.navegadores }}
+      - name: Testes no navegador
+        run: npx playwright test ${{ matrix.args }}
