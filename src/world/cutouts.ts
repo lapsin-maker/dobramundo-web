@@ -78,9 +78,24 @@ export function skyCutouts(biome: Biome): string[] {
   return sorted([biome.horizonVehicle[0], ...biome.skyDecor.map((d) => d.sprite)].filter(isCutout));
 }
 
+/** Desenhos que viram obstáculo (estágio solarpunk): a placa em pé é o próprio obstáculo. Vale também na qualidade baixa. */
+export function obstacleCutouts(biome: Biome): string[] {
+  const names: string[] = [];
+  for (const table of [biome.industrialObstacles, biome.solarObstacles]) {
+    for (const specs of Object.values(table)) for (const spec of specs) names.push(spec.sprite);
+  }
+  return sorted(names.filter(isCutout));
+}
+
+/** Desenhos das silhuetas do horizonte (as três listas de silhuetas do bioma). */
+export function skylineCutouts(biome: Biome): string[] {
+  const lists = [biome.industrialSkyline, biome.greenSkyline, biome.solarSkyline];
+  return sorted(lists.flatMap((layout) => layout.map(([name]) => name)).filter(isCutout));
+}
+
 /** Tudo o que o voo do bioma precisa carregar como desenho. */
 export function cutoutsForBiome(biome: Biome): string[] {
-  return sorted([...sceneryCutouts(biome), ...skyCutouts(biome)]);
+  return sorted([...sceneryCutouts(biome), ...skyCutouts(biome), ...obstacleCutouts(biome), ...skylineCutouts(biome)]);
 }
 
 /** Todo nome de recorte que aparece em algum trecho de `biomeSpriteNames` (conferência dos testes). */

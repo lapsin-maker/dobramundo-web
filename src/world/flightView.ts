@@ -14,7 +14,7 @@ import type { ContrastLook } from "./contrast";
 import { applyCamera, cameraSetup, projectWorld, unprojectToPlane } from "./coords";
 import type { CameraSetup } from "./coords";
 import { CutoutLibrary } from "./cutoutLibrary";
-import { cutoutsForBiome, isCutout } from "./cutouts";
+import { cutoutsForBiome, isCutout, obstacleCutouts } from "./cutouts";
 import { EntityLayer } from "./entityLayer";
 import { FaunaLayer } from "./faunaLayer";
 import { ModelLibrary } from "./modelLibrary";
@@ -29,6 +29,7 @@ import { modelsForBiome } from "./sceneryPlan";
 import { toonGradient } from "./shapes";
 import { SkyBackdrop } from "./sky";
 import { SkyCutoutLayer } from "./skyCutoutLayer";
+import { SkylineLayer } from "./skylineLayer";
 import { Track } from "./track";
 
 export type Quality = SceneQuality;
@@ -54,6 +55,7 @@ export class FlightView {
   private readonly skyCutouts: SkyCutoutLayer;
   private readonly faunaDrawings: CutoutLibrary;
   private readonly fauna: FaunaLayer;
+  private readonly skyline: SkylineLayer;
   private extraModels: readonly string[] = [];
   private readonly post: PencilPost | null;
   private readonly anisotropy: number;
@@ -88,11 +90,13 @@ export class FlightView {
     this.faunaDrawings = new CutoutLibrary(this.anisotropy, `${import.meta.env.BASE_URL}art/fauna/`);
     this.fauna = new FaunaLayer(this.faunaDrawings);
     this.skyCutouts = new SkyCutoutLayer(this.cutouts, biome, this.library);
+    this.skyline = new SkylineLayer(this.cutouts, this.library, biome);
     this.track = new Track(biome, this.gradient, this.anisotropy, this.library, this.cutouts);
-    this.entities = new EntityLayer(this.gradient, this.library);
+    this.entities = new EntityLayer(this.gradient, this.library, this.cutouts);
     this.plane = new PlaneActor(this.gradient, this.library);
     this.scene.add(
       this.sky.group,
+      this.skyline.group,
       this.skyCutouts.group,
       this.fauna.group,
       this.track.group,
@@ -129,6 +133,7 @@ export class FlightView {
       this.biome = config.biome;
       this.track = new Track(config.biome, this.gradient, this.anisotropy, this.library, this.cutouts);
       this.skyCutouts.setBiome(config.biome);
+      this.skyline.setBiome(config.biome);
       this.scene.add(this.track.group);
     }
     this.access = config.accessibility;
@@ -146,7 +151,8 @@ export class FlightView {
   /** Modelos do bioma e do piloto; os desenhos da era final só vêm fora da qualidade baixa (que não mostra margens). */
   private requestModels(extra: readonly string[] = this.extraModels): void {
     this.extraModels = extra;
-    const drawings = this.quality === "baixa" ? [] : cutoutsForBiome(this.biome);
+    // na qualidade baixa só os obstáculos da era final (são o que o jogo pede para desviar)
+    const drawings = this.quality === "baixa" ? obstacleCutouts(this.biome) : cutoutsForBiome(this.biome);
     // o veículo do horizonte é modelo 3D (barco) ou desenho (bonde, já pedido com os desenhos)
     const vehicle = this.biome.horizonVehicle[0];
     const vehicleModel = isCutout(vehicle) ? [] : [vehicle];
@@ -177,6 +183,8 @@ export class FlightView {
     this.fauna.setVisible(!low);
     this.fauna.setReducedMotion(reduced);
     this.fauna.setOutline(this.contrast.enabled, this.contrast.edgeColor);
+    this.skyline.setVisible(!low);
+    this.entities.setCutoutOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
     this.plane.setCalm(low || reduced);
     this.plane.setStrongEffects(this.access.efeitosFortes);
     this.plane.setContrast(this.contrast);
@@ -216,6 +224,7 @@ export class FlightView {
 
     this.sky.update(p, this.camX, this.time, world.greenShare(), world.solarShare());
     this.track.update(p, world, this.time);
+    this.skyline.update(p, this.camX, world.distance, world.greenShare(), world.solarShare());
     this.skyCutouts.update(
       p,
       this.camX,
@@ -272,6 +281,7 @@ export class FlightView {
   dispose(): void {
     this.sky.dispose();
     this.track.dispose();
+    this.skyline.dispose();
     this.skyCutouts.dispose();
     this.fauna.dispose();
     this.faunaDrawings.dispose();
