@@ -33,6 +33,17 @@ export function icon(path: string, className: string): SVGSVGElement {
 export const STAR_PATH = "M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z";
 export const HEART_PATH = "M12 21s-8-5.3-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.7-8 11-8 11z";
 
+/** Elemento SVG qualquer (formas, grupos, gradientes), com atributos e filhos. */
+export function s(tag: string, attrs: Attrs = {}, ...children: (Node | string)[]): SVGElement {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) {
+    if (value === undefined || value === false) continue;
+    el.setAttribute(name, value === true ? "" : String(value));
+  }
+  for (const child of children) el.append(child);
+  return el;
+}
+
 /** Escreve só se mudou (o HUD roda 60 vezes por segundo). */
 export function setText(el: Element, value: string): void {
   if (el.textContent !== value) el.textContent = value;

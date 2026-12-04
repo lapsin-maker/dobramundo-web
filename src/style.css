@@ -743,3 +743,904 @@ kbd {
     width: min(260px, 50vw);
   }
 }
+
+/* ================================================================= menus (etapa 4) */
+.menu {
+  position: fixed;
+  pointer-events: auto;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.5rem;
+  align-content: start;
+  justify-items: center;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  background: radial-gradient(ellipse at center, rgb(243 234 216 / 0.93) 40%, rgb(243 234 216 / 0.7) 100%);
+}
+
+.menu__titulo {
+  margin: 0;
+  padding: 0.15rem 1.25rem;
+  border-radius: 999px;
+  background: var(--cartao);
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  color: var(--azul-escuro);
+  text-align: center;
+}
+
+.menu__titulo:focus-visible {
+  outline: 4px solid var(--ouro);
+  outline-offset: 2px;
+}
+
+.menu__conteudo {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  justify-items: center;
+  width: min(100%, 44rem);
+}
+
+.menu--largo .menu__conteudo {
+  width: min(100%, 72rem);
+}
+
+.menu__sub,
+.menu__dica,
+.menu__aviso {
+  margin: 0;
+  max-width: 44rem;
+  text-align: center;
+  font-size: 1.05rem;
+}
+
+.menu__dica {
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.menu__aviso {
+  font-weight: 700;
+  color: #8a1c14;
+  min-height: 1.2em;
+}
+
+.menu__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.menu__lista {
+  margin: 0;
+  padding-left: 1.2rem;
+  text-align: left;
+  max-width: 40rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.botao--perigo {
+  background: #a3281d;
+}
+
+.botao--perigo:hover {
+  background: #7e1f16;
+}
+
+.botao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.botao--passo {
+  min-width: 52px;
+  padding: 0.25rem 0.75rem;
+  font-size: 1.5rem;
+}
+
+.botao--chave {
+  min-width: 8.5rem;
+}
+
+/* ------------------------------------------------------------- pilotos */
+.pilotos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.pilotos__vazio {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.piloto-card {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border: 3px solid var(--tinta);
+  border-radius: 16px;
+  background: var(--cartao);
+}
+
+.piloto-card__info {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.piloto-card__nome {
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.15rem;
+}
+
+.piloto-card__sub {
+  font-size: 0.9rem;
+}
+
+.piloto-card__atual {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--azul-escuro);
+}
+
+.piloto-card__acoes,
+.piloto-card__confirma {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.piloto-card .botao {
+  min-height: 48px;
+  padding: 0.25rem 1rem;
+  font-size: 1rem;
+}
+
+.piloto-svg,
+.piloto-previa svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.piloto-previa {
+  width: 11rem;
+  padding: 0.5rem;
+  border-radius: 16px;
+  background: var(--cartao);
+  border: 3px solid var(--tinta);
+}
+
+/* ------------------------------------------------------------ editores */
+.editor {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  width: 100%;
+}
+
+.editor__escolhas {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.aba {
+  min-height: 48px;
+  padding: 0.25rem 1rem;
+  border: 3px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--cartao);
+  color: var(--tinta);
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aba--ativa {
+  background: var(--azul);
+  color: #fff;
+  border-color: var(--ouro);
+  box-shadow: 0 0 0 3px var(--tinta);
+}
+
+.aba:focus-visible,
+.cartao-opcao:focus-visible {
+  outline: 4px solid var(--ouro);
+  outline-offset: 2px;
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.cartoes--cores {
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+}
+
+.cartao-opcao {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  min-height: 48px;
+  padding: 0.4rem 0.5rem;
+  border: 3px solid var(--tinta);
+  border-radius: 14px;
+  background: var(--cartao);
+  color: var(--tinta);
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.cartao-opcao:hover {
+  background: #fff;
+}
+
+.cartao-opcao--escolhido {
+  background: var(--menta);
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px var(--ouro);
+}
+
+.amostra {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+}
+
+.amostra--grande {
+  width: 3rem;
+  height: 3rem;
+}
+
+.amostra--padrao {
+  width: 4rem;
+  height: 2.5rem;
+  border-radius: 8px;
+}
+
+.etiqueta-preco {
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--ouro);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------- hangar */
+.hangar__previa {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  padding: 0.6rem;
+  border: 3px solid var(--tinta);
+  border-radius: 16px;
+  background: var(--cartao);
+  text-align: center;
+}
+
+.aviao {
+  width: 100%;
+  max-width: 11rem;
+  height: auto;
+  display: block;
+}
+
+.aviao--mini {
+  max-width: 5.5rem;
+}
+
+.hangar__nome {
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.15rem;
+}
+
+.hangar__nota {
+  font-size: 0.85rem;
+}
+
+.hangar__carteira {
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--ouro);
+  font-weight: 800;
+}
+
+.pecas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.peca {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  border: 3px solid var(--tinta);
+  border-radius: 14px;
+  background: var(--cartao);
+}
+
+.peca__texto {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.9rem;
+}
+
+.peca__max {
+  font-weight: 800;
+  color: #1c6b3b;
+}
+
+.peca .botao {
+  min-height: 48px;
+  padding: 0.25rem 1rem;
+  font-size: 1rem;
+}
+
+/* ---------------------------------------------------------------- fichas */
+.fichas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+}
+
+.ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.6rem 0.1rem 0.35rem;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.9rem;
+}
+
+.ficha--falta {
+  border-color: #a3281d;
+  color: #8a1c14;
+}
+
+.ficha__cor {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+}
+
+.estrelas {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.estrelas--pequenas .estrela {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.barra--menu {
+  width: 100%;
+  max-width: 14rem;
+}
+
+/* ------------------------------------------------------------------ vila */
+.vila__topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.vila__resumo {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+}
+
+.vila__pontos {
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--ouro);
+  font-weight: 800;
+}
+
+.vila__progresso {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  font-size: 0.9rem;
+}
+
+.vila {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1.1fr) 1fr;
+  gap: 0.75rem;
+  width: 100%;
+  align-items: start;
+}
+
+.vila__cena {
+  border: 3px solid var(--tinta);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--cartao);
+}
+
+.vila-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.obras-secao {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.obras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.4rem;
+}
+
+.obra-card {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.4rem 0.6rem;
+  border: 3px solid var(--tinta);
+  border-radius: 14px;
+  background: var(--cartao);
+  color: var(--tinta);
+  font-family: "Fredoka", system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.obra-card:hover {
+  background: #fff;
+}
+
+.obra-card:focus-visible {
+  outline: 4px solid var(--ouro);
+  outline-offset: 2px;
+}
+
+.obra-card--proxima {
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px var(--ouro);
+}
+
+.obra-card__nome {
+  font-size: 1rem;
+}
+
+.obra-card__estado,
+.obra-card__pedido {
+  font-size: 0.8rem;
+  font-family: "Nunito", system-ui, sans-serif;
+}
+
+.obra-detalhe {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border: 3px solid var(--azul);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.obra-detalhe__texto,
+.obra-detalhe__pedido {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.menu__acoes--nav {
+  margin-top: 0.25rem;
+}
+
+/* ------------------------------------------------------------------ mapa */
+.mapa {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(18rem, 1.2fr);
+  gap: 0.75rem;
+  width: 100%;
+  align-items: start;
+}
+
+.mapa__figura {
+  border: 3px solid var(--tinta);
+  border-radius: 16px;
+  background: var(--cartao);
+  padding: 0.4rem;
+}
+
+.mapa-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 60vh;
+}
+
+.mapa__lado {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.biomas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bioma {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+  padding: 0.6rem 0.75rem;
+  border: 3px solid var(--tinta);
+  border-radius: 14px;
+  background: var(--cartao);
+}
+
+.bioma--breve {
+  opacity: 0.75;
+}
+
+.bioma h3 {
+  margin: 0;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.15rem;
+}
+
+.bioma__cidade,
+.bioma__dica {
+  font-size: 0.9rem;
+}
+
+.biomas__pecas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.peca-req {
+  padding: 0 0.6rem;
+  border: 2px solid #a3281d;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.8rem;
+}
+
+.peca-req--ok {
+  border-color: #1c6b3b;
+}
+
+/* --------------------------------------------------------------- abertura */
+.abertura {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  width: 100%;
+}
+
+.abertura__cena {
+  width: min(100%, 36rem);
+  border: 3px solid var(--tinta);
+  border-radius: 16px;
+  background: var(--cartao);
+  overflow: hidden;
+}
+
+.abertura__cena svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.abertura__legenda {
+  margin: 0;
+  max-width: 36rem;
+  padding: 0.5rem 1rem;
+  border-radius: 16px;
+  background: var(--cartao);
+  text-align: center;
+  font-size: 1.25rem;
+}
+
+.abertura__passo {
+  font-size: 0.9rem;
+}
+
+/* ---------------------------------------------------------------- opções */
+.opcoes {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.opcoes-grade {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 3px solid var(--tinta);
+  border-radius: 14px;
+  background: var(--cartao);
+}
+
+.linha__rotulo {
+  flex: 1 1 12rem;
+  display: grid;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.05rem;
+}
+
+.linha__rotulo small {
+  font-family: "Nunito", system-ui, sans-serif;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.linha__valor {
+  min-width: 6.5rem;
+  text-align: center;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.15rem;
+}
+
+.historico-secao h3 {
+  margin: 0.25rem 0;
+  font-family: "Fredoka", system-ui, sans-serif;
+}
+
+.historico {
+  margin: 0;
+  padding-left: 1.5rem;
+  font-size: 0.9rem;
+}
+
+/* --------------------------------------------------------- resultado e aviso */
+.resultado__proxima,
+.resultado__novidades {
+  margin: 0.25rem 0;
+  text-align: center;
+  font-weight: 800;
+  color: var(--azul-escuro);
+}
+
+.aviso-global {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: min(36rem, 90vw);
+  padding: 0.6rem 1.25rem;
+  border: 3px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--menta);
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.aviso-global--aviso {
+  background: #fff3cd;
+}
+
+/* ------------------------------------------------------------- acessibilidade */
+.alto-contraste {
+  --papel: #fff;
+  --tinta: #000;
+  --azul: #003a8c;
+  --azul-escuro: #00205a;
+  --cartao: #fff;
+  --menta: #e6ffe6;
+}
+
+.alto-contraste .botao,
+.alto-contraste .cartao-opcao,
+.alto-contraste .linha,
+.alto-contraste .aba {
+  border-width: 4px;
+}
+
+.reduzir-movimento *,
+.reduzir-movimento *::before,
+.reduzir-movimento *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (max-width: 760px) {
+  .editor,
+  .vila,
+  .mapa {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------------------------------------------------- ajustes de leiaute (etapa 4) */
+.aviao {
+  position: relative;
+  width: 100%;
+  max-width: 11rem;
+  aspect-ratio: 1 / 1;
+}
+
+.aviao--mini {
+  max-width: 5rem;
+}
+
+.aviao__corpo {
+  position: absolute;
+  inset: 0;
+}
+
+.opcoes-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.4rem;
+}
+
+.botao--opcao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.25rem 0.75rem;
+  font-size: 1rem;
+}
+
+.botao--opcao .amostra {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.piloto-previa {
+  width: 12rem;
+}
+
+.obras-secao {
+  width: 100%;
+}
+
+.vila__cena {
+  width: 100%;
+  max-height: 9rem;
+}
+
+.vila-svg {
+  max-height: 9rem;
+}
+
+.obras {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.obra-card {
+  grid-template-columns: 3.6rem 1fr;
+  column-gap: 0.6rem;
+  align-items: center;
+  padding: 0.3rem 0.6rem;
+}
+
+.obra-card > svg {
+  grid-row: 1 / span 4;
+  width: 3.6rem;
+  height: 3.6rem;
+}
+
+.obra-card > :not(svg) {
+  grid-column: 2;
+}
+
+.obra-card .fichas {
+  justify-content: flex-start;
+}
+
+.obra-card--pode {
+  border-color: #1c6b3b;
+}
+
+.obra-card:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.obra-detalhe {
+  grid-template-columns: 7rem 1fr;
+  align-items: start;
+  width: 100%;
+}
+
+.obra-detalhe > svg {
+  width: 7rem;
+  height: 7rem;
+}
+
+.obra-detalhe__texto {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+}
+
+.obra-detalhe__texto h3,
+.obra-detalhe__texto h4 {
+  margin: 0;
+  font-family: "Fredoka", system-ui, sans-serif;
+}
+
+.obra-detalhe .fichas {
+  justify-content: flex-start;
+}
+
+.menu__ok {
+  margin: 0;
+  font-weight: 800;
+  color: #1c6b3b;
+}
+
+.vila__topo .fichas {
+  flex: 1 1 14rem;
+}
+
+.aviao {
+  filter: drop-shadow(0 0 1.5px var(--tinta));
+}
