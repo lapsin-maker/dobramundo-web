@@ -4,6 +4,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Etapa 9 - Voo em aquarela
+
+- **Paisagem pintada no voo, como na versão original.** O fundo é a aquarela da cidade em cada estágio (industrial, despertar e solarpunk), e a pintura nova chega primeiro pelo horizonte.
+- **Rio e chão pintados.** Em Manaus, as águas escuras do Negro e barrentas do Solimões correm lado a lado numa emenda que ondula; na Caatinga, o chão é de terra pintada.
+- **Margens em aquarela.** Casas sobre palafitas, porto, açaizeiros, samaúma, Teatro Amazonas, mandacaru, umbuzeiro, mangueiras, cisternas e parreiras ladeiam o caminho e mudam com a cidade.
+- O acabamento de papel não desenha mais faixas retas no chão.
+
 ## [2.2.1] - 2026-12-04
 
 Som no Safari antigo.

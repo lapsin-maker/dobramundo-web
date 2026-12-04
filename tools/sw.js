@@ -8,11 +8,12 @@ const CACHE_FIXO = `dobramundo-fixo-${VERSAO}`;
 const CACHE_USO = `dobramundo-uso-${VERSAO}`;
 const RAIZ = new URL("./", self.location.href);
 
-// Só depois de usados: o resto dos modelos low-poly, tudo do MediaPipe (wasm e modelo de pose) e o som em
-// M4A (a cópia para navegadores sem Ogg Vorbis).
+// Só depois de usados: o resto dos modelos low-poly e das aquarelas do voo, tudo do MediaPipe (wasm e modelo
+// de pose) e o som em M4A (a cópia para navegadores sem Ogg Vorbis).
 const SOB_DEMANDA = [
   /\/audio\/[^/]+\.m4a$/,
   /\/models\/lowpoly\/[^/]+\.glb$/,
+  /\/art\/voo\/[^/]+\.webp$/,
   /\/mediapipe\//,
   /\/models\/pose_landmarker[^/]*\.task$/,
   /\/assets\/vision_bundle-[^/]+\.js$/,

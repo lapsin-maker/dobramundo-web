@@ -71,3 +71,15 @@ Porte de `scenes/tutorial.py` (`DwellPracticeScene` e `TutorialScene`). A lógic
 ## Aquarelas nas telas (etapa 5)
 
 `tools/converter_aquarelas.py` converte as aquarelas da versão Python para `public/art/*.webp` (com `manifesto.json`). `src/ui/menus/aquarela.ts` cuida dos endereços (`BASE_URL`), do `loading="lazy"` e do pré-carregamento da próxima tela, sem tocar na capa. Vila: início, meio e final se misturam com o progresso das obras (só as camadas visíveis são baixadas); mapa: pigmento dentro do Brasil e miniaturas de viagem; abertura: uma página pintada por quadro; perfis e hangar: fundo de papel sob véu. Se uma imagem falhar, a vila e a abertura voltam ao desenho em SVG. Alto contraste atenua os fundos, tira os recortes e usa contornos grossos; reduzir movimento (classe e `prefers-reduced-motion`) desliga as transições.
+
+## Paisagem pintada do voo (etapa 9)
+
+O voo usa as mesmas aquarelas da versão Python, em três camadas:
+
+- **Fundo** (`src/world/paintedBackdrop.ts`): a pintura do bioma no estágio atual (`fundo_<bioma>_<0..2>.webp`, 1132 x 650) cobre a tela, com o horizonte da pintura no horizonte da câmera e um leve deslize que segue o avião. Entre estágios, a pintura nova chega primeiro pelo alto e desce até o avião.
+- **Chão** (`src/world/paintedGround.ts` e `Track.setPaintedGround`): o rio com o Negro à esquerda e o Solimões à direita, numa emenda ondulada que corre com o voo, e margens de capim; na Caatinga, um só chão de solo. As células se repetem espelhadas (525 x 650 unidades do mundo cada).
+- **Margens** (`src/world/paintedBanks.ts`, posições em `src/world/paintedRoute.ts`, portado de `painted_route.py` com testes conferidos contra o Python): as 12 peças pintadas do bioma (casas, porto, árvores, marcos), que trocam no lugar de um estágio para o outro e somem devagar perto da câmera.
+
+Enquanto as pinturas não chegam, ou se falham, o voo usa o céu, o horizonte e as margens low-poly desenhados no código. Com as pinturas, esses ficam escondidos.
+
+`tools/converter_voo_aquarela.py` gera `public/art/voo/` a partir do repositório Python (`python -X utf8 tools/converter_voo_aquarela.py`). Nas peças das margens, o script guarda só a maior mancha de cada célula do atlas (a grade corta pedaços do vizinho), apaga a franja colorida e leva a cor da borda para a parte transparente, para não aparecer halo claro de longe. As pinturas da Amazônia e o chão vão para o pré-cache do app; as da Caatinga são guardadas quando usadas.
