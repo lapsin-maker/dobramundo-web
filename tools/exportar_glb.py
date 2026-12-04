@@ -24,7 +24,7 @@ Geometria
   primitiva por valor de brilho proprio (emit). Material unico por emit:
   baseColor branco (a cor vem do COLOR_0), doubleSided; se emit > 0,
   emissiveFactor = emit (extras.emit guarda o valor). Os nomes das partes
-  (skin, shirt, hair_*, chair...) permitem tingir no three.js.
+  (skin, shirt, hair_*, chair, walker...) permitem tingir no three.js.
 - Ancoras: o repositorio nao define ancoras 3D (anchors.py mede caixas de pixel
   em sprites). Para o piloto, HEAD e TORSO de pilot.py viram nos vazios
   "anchor_head" e "anchor_torso".
@@ -148,6 +148,31 @@ def mesh_to_glb(mesh, name: str, anchors=None) -> bytes:
     )
 
 
+def walker(kit):
+    """Andador de quatro apoios, de frente para -z como o piloto: armação azul-petróleo, empunhaduras
+    amarelas, rodinhas na frente e ponteiras atrás. A versão Python pinta o andador num atlas 2D; aqui ele é
+    uma peça low-poly do mesmo estilo da cadeira (parte "walker", sem tingimento)."""
+    m = kit.Mesh()
+    frame, grip, tyre = kit.hexcolor("528b9e"), kit.hexcolor("f6c76a"), kit.hexcolor("2a2a2a")
+    hub = kit.hexcolor("efb857")
+    top, low = 0.36, -0.45
+    front, rear, half = -0.64, -0.16, 0.47
+    for side in (-1, 1):
+        x = side * half
+        m.beam((x, low, front), (x, top, front), 0.06, frame, part="walker")  # perna da frente
+        m.beam((x, low, rear), (x, top, rear), 0.06, frame, part="walker")  # perna de trás
+        m.beam((x, top, rear), (x, top + 0.02, front), 0.06, frame, part="walker")  # corrimão
+        m.beam((x, top + 0.02, front + 0.04), (x, top + 0.02, front - 0.16), 0.09, grip, part="walker")  # empunhadura
+        m.beam((x, -0.1, rear), (x, -0.1, front), 0.04, frame, part="walker")  # travessa de baixo
+        wheel = kit.chain(kit.translate(x - side * 0.025, low - 0.09, front), kit.rotate_z(90))
+        m.cylinder(0.09, 0.05, tyre, 12, at=wheel, part="walker")
+        m.cylinder(0.04, 0.06, hub, 8, at=kit.chain(kit.translate(x - side * 0.03, low - 0.09, front), kit.rotate_z(90)), part="walker")
+        m.cylinder(0.035, 0.09, tyre, 8, at=kit.translate(x, low - 0.09, rear), part="walker")  # ponteira de borracha
+    m.beam((-half, top + 0.02, front), (half, top + 0.02, front), 0.06, frame, part="walker")  # barra da frente
+    m.beam((-half, -0.1, front), (half, -0.1, front), 0.05, frame, part="walker")
+    return m
+
+
 def main():
     if len(sys.argv) != 3:
         print(__doc__)
@@ -167,6 +192,10 @@ def main():
         jobs.append((f"PILOTO_corpo_{pose}", "piloto", (lambda p=pose: pilot.body(p)), pil_anchors))
     for opt in pilot.options():
         jobs.append((f"PILOTO_{opt}", "piloto", (lambda o=opt: pilot.options()[o]), pil_anchors))
+
+    from tools.lowpoly import mesh as kit  # noqa: E402
+
+    jobs.append(("PILOTO_walker", "piloto", (lambda: walker(kit)), pil_anchors))
 
     manifest, failed = [], []
     for name, biome, build, anchors in jobs:

@@ -10,9 +10,13 @@ import { BannerList, bannerFor, departureBanner } from "../ui/banners";
 import { FixedStepper } from "./stepper";
 import type { SceneView } from "./view";
 
-/** O corpo (webcam) como fonte de comando: alvo de posição (-1..1) ou null se não está controlando. */
+/**
+ * O corpo (webcam) como fonte de comando: alvo de posição (-1..1) ou null se não está controlando; no
+ * controle por velocidade, `velocity()` dá os eixos (-1..1), como em `InputHub.flight_command` do Python.
+ */
 export interface BodyTarget {
   target(): Command | null;
+  velocity?(): Command | null;
 }
 
 /** Bioma de abertura (a vitrine dos menus e o primeiro destino). */
@@ -38,6 +42,8 @@ export interface SessionSetup {
   mode?: string;
   run?: FlightRunOptions;
   onEvent?: (name: string, data: unknown) => void;
+  /** Chamado depois de cada passo fixo das regras (o ensaio confere o passo aqui). */
+  onStep?: () => void;
 }
 
 /** Cria o voo do bioma: sem opções, modo Normal com abertura didática, como no Python. */
@@ -69,7 +75,7 @@ export class FlightSession {
 
   /**
    * Comando do quadro, por prioridade: teclado (velocidade; o do supervisor sempre vence), corpo
-   * (posição, só com o segmento à vista e calibrado) e mouse (posição).
+   * (posição ou velocidade, só com o segmento à vista e calibrado) e mouse (posição).
    */
   command(): { ix: number; iy: number; target: [number, number] | null } {
     if (this.keys.held) {
@@ -79,6 +85,8 @@ export class FlightSession {
     }
     const bodyTarget = this.body?.target() ?? null;
     if (bodyTarget !== null) return { ix: 0, iy: 0, target: bodyTarget };
+    const bodyVelocity = this.body?.velocity?.() ?? null;
+    if (bodyVelocity !== null) return { ix: bodyVelocity[0], iy: bodyVelocity[1], target: null };
     const target = this.pointer.target((x, y) => this.view.screenToPlayerPlane(x, y));
     return { ix: 0, iy: 0, target };
   }
@@ -88,11 +96,14 @@ export class FlightSession {
     if (this.run.finished || this.paused) return;
     if (!this.started) {
       this.started = true;
-      this.banners.push(departureBanner(this.run.biome));
+      const theme = this.run.world.challengeTheme;
+      const challenge = theme === null ? null : { title: theme.title, seed: this.run.seed };
+      this.banners.push(departureBanner(this.run.biome, challenge));
     }
     const { ix, iy, target } = this.command();
     this.run.update(seconds, ix, iy, target);
     this.handleEvents();
+    this.setup.onStep?.();
   }
 
   /** Quadro de tela: converte o tempo real em passos fixos. */

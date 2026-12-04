@@ -38,7 +38,17 @@ function colorOf(options: readonly Option[], key: string, fallback: Color): Colo
   return findOption(options, key).color ?? fallback;
 }
 
-/** GLB do corpo, do cabelo, dos óculos, do acessório, do aparelho auditivo e da cadeira, nessa ordem. */
+export const CHAIR_MODEL = "PILOTO_chair";
+export const WALKER_MODEL = "PILOTO_walker";
+
+/** Apoio de mobilidade em uso. Como no Python, cadeira e andador não ficam juntos: a cadeira vence. */
+export function mobilityModel(look: PilotLookChoice): string | null {
+  if (value(look, "cadeira", "nao") === "sim") return CHAIR_MODEL;
+  if (value(look, "andador", "nao") === "sim") return WALKER_MODEL;
+  return null;
+}
+
+/** GLB do corpo, do cabelo, dos óculos, do acessório, do aparelho auditivo e da cadeira ou do andador, nessa ordem. */
 export function pilotModels(look: PilotLookChoice): string[] {
   const models = [FLIGHT_BODY_MODEL];
   const style = value(look, "cabelo", UNSELECTED);
@@ -49,7 +59,8 @@ export function pilotModels(look: PilotLookChoice): string[] {
   const accessory = value(look, "acessorio", "nenhum");
   if (ACCESSORIES.some((o) => o.key === accessory) && accessory !== "nenhum") models.push(`PILOTO_acc_${accessory}`);
   if (value(look, "aparelho", "nao") === "sim") models.push("PILOTO_hearing");
-  if (value(look, "cadeira", "nao") === "sim") models.push("PILOTO_chair");
+  const mobility = mobilityModel(look);
+  if (mobility !== null) models.push(mobility);
   return models;
 }
 

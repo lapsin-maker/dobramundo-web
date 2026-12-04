@@ -15,7 +15,7 @@ Nomes como no Python, de snake_case para camelCase (`segment_point` vira `segmen
 
 ## Comando de voo
 
-`FlightSession.command()` escolhe, nesta ordem: teclado (velocidade), corpo (alvo de posição, de -1 a 1 nos dois eixos, só com o segmento visível e calibrado) e mouse (alvo de posição). É o formato do Python: `ix`, `iy` e um alvo de posição opcional.
+`FlightSession.command()` escolhe, nesta ordem: teclado (velocidade), corpo (alvo de posição, de -1 a 1 nos dois eixos, só com o segmento visível e calibrado; no controle por velocidade, os mesmos eixos viram `ix` e `iy`) e mouse (alvo de posição). É o formato do Python: `ix`, `iy` e um alvo de posição opcional.
 
 ## Arquivos servidos pelo site
 
@@ -33,7 +33,7 @@ Estados do jogo (`estado`): `inicio`, `consentimento`, `calibracao`, `voo`, `pau
 
 ## Diferenças em relação ao Python
 
-- Só há controle por posição (o corpo indica onde o avião fica); o controle por velocidade, a projeção no chão (`FloorControl`) e o console T-TEA não foram portados.
+- Controle por posição (padrão: o corpo indica onde o avião fica) ou por velocidade (Opções › Controle, `controlePosicao`, como `controle_posicao` do Python). Por velocidade, o eixo volta ao centro quando o segmento some, em vez de segurar o rumo. A projeção no chão (`FloorControl`) e o console T-TEA não foram portados.
 - A recalibração automática depois de 3 s de ausência vale para todos os segmentos, inclusive os pés (no Python ela era opcional e excluía os pés, que usavam a calibração do chão).
 - A imagem é espelhada na leitura (`x` vira `1 - x`), no lugar de espelhar a imagem antes de detectar.
 - Depois de uma pausa por ausência, o voo retoma sozinho (quem joga com o corpo não tem botão para apertar); na pausa pedida por quem joga, a retomada é por `P`, `Esc` ou permanência.

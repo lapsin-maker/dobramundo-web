@@ -6,6 +6,8 @@ import {
   applyVisiblePreset,
   flightLimitLabel,
   nextFlightLimit,
+  nextChallengeSeed,
+  challengeLabel,
   percentText,
   steppedControl,
   toggleOption,
@@ -163,10 +165,26 @@ export class OptionsView extends MenuView {
         (v) => `${v.toFixed(1).replace(".", ",")}x`,
         "Alcance do movimento",
       ),
+      this.stepper(
+        "Controle do avião",
+        this.host.profile.opcoes.controlePosicao ? "Posição" : "Velocidade",
+        "posicao",
+        () => {
+          toggleOption(this.host.profile.opcoes, "controlePosicao");
+          this.changed();
+        },
+        "Posição: o corpo mostra onde o avião fica. Velocidade: para onde ele vai.",
+      ),
       this.toggle("Trocar cima e baixo", "inverterVertical"),
       this.toggle("Trocar esquerda e direita", "inverterHorizontal"),
       this.number("Permanência nos botões", "permanencia", seconds, "Tempo parado sobre o botão"),
       this.number("Permanência nos editores", "permanenciaEditor", seconds, "Piloto e hangar, mais devagar"),
+      h(
+        "div",
+        { class: "menu__acoes" },
+        menuButton("Rever voo", () => this.host.practiceFlight("opcoes"), { foco: "treino" }),
+        menuButton("Mirar", () => this.host.practiceAim("opcoes"), { foco: "dwell_treino" }),
+      ),
     );
   }
 
@@ -226,6 +244,16 @@ export class OptionsView extends MenuView {
           this.changed();
         },
         "Toque para mudar",
+      ),
+      this.stepper(
+        "Desafio",
+        challengeLabel(o.sementeDesafio),
+        "desafio",
+        () => {
+          o.sementeDesafio = nextChallengeSeed(o.sementeDesafio);
+          this.changed();
+        },
+        "Próximo desafio · a região vem do mapa",
       ),
       h(
         "div",

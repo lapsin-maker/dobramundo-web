@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { STAR_THRESHOLDS } from "../content";
-import { START_RESTORATION } from "../rules/config";
+import { STAR_THRESHOLDS, VILLAGE_UPGRADES } from "../content";
+import { COMMUNITY_CHALLENGE_SEEDS, START_RESTORATION } from "../rules/config";
 import { createProfile } from "../save/profile";
 import { BIOME_KEY } from "./session";
-import { cityRestoration, flightSetup, wantsAssistance, wantsIntro } from "./flightSetup";
+import { challengeWaste, cityRestoration, flightSetup, wantsAssistance, wantsIntro } from "./flightSetup";
 
 describe("abertura didática", () => {
   it("no Normal sempre; no Difícil só no primeiro voo da fase", () => {
@@ -70,5 +70,30 @@ describe("montagem do voo", () => {
     const profile = createProfile();
     profile.modo = "qualquer";
     expect(flightSetup(profile, BIOME_KEY).mode).toBe("normal");
+  });
+});
+
+describe("desafio comunitário", () => {
+  it("a semente do supervisor vira desafio, com o material que mais falta para a próxima obra", () => {
+    const profile = createProfile();
+    profile.opcoes.sementeDesafio = COMMUNITY_CHALLENGE_SEEDS[1];
+    profile.recursos["papel"] = 8; // a 1ª obra pede papel 8 e plástico 8: falta só plástico
+    const { options } = flightSetup(profile, BIOME_KEY);
+    expect(options.seed).toBe(COMMUNITY_CHALLENGE_SEEDS[1]);
+    expect(options.communityChallenge).toBe(true);
+    expect(options.missionPreferredWaste).toBe("plastico");
+  });
+
+  it("voo aleatório e semente de teste não são desafio", () => {
+    const profile = createProfile();
+    expect(flightSetup(profile, BIOME_KEY).options).toMatchObject({ seed: null, communityChallenge: false });
+    profile.opcoes.sementeDesafio = COMMUNITY_CHALLENGE_SEEDS[0];
+    expect(flightSetup(profile, BIOME_KEY, 5).options).toMatchObject({ seed: 5, communityChallenge: false });
+  });
+
+  it("vila completa: nenhum material preferido", () => {
+    const profile = createProfile();
+    profile.vila = VILLAGE_UPGRADES.map((u) => u.key);
+    expect(challengeWaste(profile)).toBeNull();
   });
 });

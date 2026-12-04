@@ -1,6 +1,6 @@
 /** Como o perfil e as opções viram um voo (lógica pura). Porte do início de FlightScene em scenes/flight.py. */
 
-import { MANEUVERS, STAR_THRESHOLDS } from "../content";
+import { MANEUVERS, STAR_THRESHOLDS, VILLAGE_UPGRADES } from "../content";
 import { START_RESTORATION } from "../rules/config";
 import type { FlightRunOptions } from "../rules";
 import type { Profile } from "../save/profile";
@@ -30,10 +30,32 @@ export function wantsAssistance(profile: Profile): boolean {
   return profile.opcoes.assistenciaPrevisivel || (!profile.apoioEscolhido && profile.voos < 3);
 }
 
+/**
+ * Material que o desafio comunitário pede mais nas metas: o que mais falta para a próxima obra da vila
+ * (null se nada falta). Mesma regra de `FlightScene` no Python.
+ */
+export function challengeWaste(profile: Profile): string | null {
+  const next = VILLAGE_UPGRADES.find((item) => !profile.vila.includes(item.key));
+  if (next === undefined) return null;
+  let best: string | null = null;
+  let bestShort = 0;
+  for (const [key, amount] of Object.entries(next.cost)) {
+    const short = amount - (profile.recursos[key] ?? 0);
+    if (short > bestShort) {
+      best = key;
+      bestShort = short;
+    }
+  }
+  return best;
+}
+
 /** Tudo o que o FlightRun precisa saber do piloto: modo, peças, opções do supervisor, cidade e estrelas. */
 export function flightSetup(profile: Profile, biomeKey: string, seed: number | null = null): FlightSetup {
   const mode = profile.modo === "dificil" ? "dificil" : "normal";
   const o = profile.opcoes;
+  // Semente: a pedida (testes); senão a do desafio escolhido pelo supervisor; senão sorteada pelo voo.
+  const community = seed === null && o.sementeDesafio > 0;
+  const flightSeed = seed ?? (community ? o.sementeDesafio : null);
   return {
     mode,
     options: {
@@ -41,7 +63,9 @@ export function flightSetup(profile: Profile, biomeKey: string, seed: number | n
       maneuvers: MANEUVERS,
       intro: wantsIntro(profile, biomeKey, mode),
       focus: o.momentoFoco,
-      seed,
+      seed: flightSeed,
+      communityChallenge: community,
+      missionPreferredWaste: community ? challengeWaste(profile) : null,
       sessionLimitS: o.limiteVooS,
       exploration: o.modoExploracao,
       predictableAssistance: wantsAssistance(profile),

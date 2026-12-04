@@ -1,6 +1,6 @@
 /** Opções do supervisor (lógica pura): passos, atalhos de preparação e o que cada opção liga no jogo. */
 
-import { SESSION_LIMITS_S } from "../rules/config";
+import { COMMUNITY_CHALLENGE_SEEDS, SESSION_LIMITS_S } from "../rules/config";
 import { CONTROL_SEGMENTS } from "../save/profile";
 import type { Options } from "../save/profile";
 import type { Volumes } from "../audio/audio";
@@ -26,7 +26,8 @@ export type BooleanOption =
   | "reduzirMovimento"
   | "modoExploracao"
   | "assistenciaPrevisivel"
-  | "aberturaAutomatica";
+  | "aberturaAutomatica"
+  | "controlePosicao";
 
 /** Limites e passo de cada número (os mesmos do Python). */
 export const NUMBER_RANGES: Readonly<Record<NumberOption, { low: number; high: number; step: number }>> = {
@@ -85,6 +86,20 @@ export function flightLimitLabel(seconds: number): string {
   return seconds === 0 ? "Sem limite" : `${Math.round(seconds / 60)} minutos`;
 }
 
+/** Desafio seguinte: voo aleatório (0) e os desafios comunitários; uma semente personalizada volta ao aleatório. */
+export function nextChallengeSeed(current: number): number {
+  const seeds = [0, ...COMMUNITY_CHALLENGE_SEEDS];
+  const index = seeds.indexOf(current);
+  return seeds[(index + 1) % seeds.length] ?? 0;
+}
+
+/** Rótulo do desafio, como na preparação do Python ("Desafio comunitário 2 · semente 41721"). */
+export function challengeLabel(seed: number): string {
+  if (seed === 0) return "Voo aleatório";
+  const index = (COMMUNITY_CHALLENGE_SEEDS as readonly number[]).indexOf(seed);
+  return index >= 0 ? `Desafio comunitário ${index + 1} · semente ${seed}` : `Semente personalizada · ${seed}`;
+}
+
 /** Volumes para o motor de som. */
 export function volumesFor(options: Options): Volumes {
   return {
@@ -102,6 +117,7 @@ export function bodySettingsFor(options: Options): BodySettings {
     deadScale: 1,
     invertY: options.inverterVertical,
     invertX: options.inverterHorizontal,
+    positionControl: options.controlePosicao,
   };
 }
 

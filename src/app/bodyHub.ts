@@ -13,6 +13,8 @@ export interface BodySettings {
   deadScale: number;
   invertY: boolean;
   invertX: boolean;
+  /** Controle por posição (padrão: o corpo indica onde o avião fica); falso: o corpo indica a velocidade. */
+  positionControl: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ export class BodyHub {
   body: BodyControl | null = null;
   source: CameraSource | null = null;
   controlKey: string = KEYBOARD_CONTROL;
-  settings: BodySettings = { sensitivity: 1, deadScale: 1, invertY: false, invertX: false };
+  settings: BodySettings = { sensitivity: 1, deadScale: 1, invertY: false, invertX: false, positionControl: true };
 
   constructor(
     private readonly createSource: () => CameraSource,
@@ -89,7 +91,8 @@ export class BodyHub {
     if (this.source === null || segment === undefined) throw new Error(`segmento ${key} sem fonte`);
     const { sensitivity, deadScale, invertY, invertX } = this.settings;
     const body = new BodyControl(this.source, segment, sensitivity, deadScale, invertY, invertX, this.now);
-    body.mapper.holdWhenLost = true; // controle por posição: sem o ponto, o avião mantém o rumo
+    // Controle por posição: sem o ponto, o avião mantém o rumo. Por velocidade, o eixo volta ao centro.
+    body.mapper.holdWhenLost = this.settings.positionControl;
     body.recenterAfter = RECENTER_S;
     return body;
   }
@@ -103,6 +106,7 @@ export class BodyHub {
     mapper.deadScale = this.settings.deadScale;
     mapper.invertY = this.settings.invertY;
     mapper.invertX = this.settings.invertX;
+    mapper.holdWhenLost = this.settings.positionControl;
   }
 
   /** Consome a leitura nova da câmera (chamado a cada quadro). */
@@ -122,6 +126,13 @@ export class BodyHub {
 
   /** Alvo de posição do avião (-1..1 nos dois eixos), ou null se o corpo não está controlando agora. */
   target(): [number, number] | null {
+    if (!this.settings.positionControl) return null;
+    return this.ready && this.body !== null ? this.body.axes() : null;
+  }
+
+  /** Controle por velocidade: eixos do corpo (-1..1) somados ao comando, ou null (por posição ou sem o corpo). */
+  velocity(): [number, number] | null {
+    if (this.settings.positionControl) return null;
     return this.ready && this.body !== null ? this.body.axes() : null;
   }
 

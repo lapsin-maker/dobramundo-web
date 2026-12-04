@@ -1,0 +1,78 @@
+{
+  "qualidade": 82,
+  "total_bytes": 758464,
+  "desenhos": [
+    {
+      "nome": "obra_ponto_troca",
+      "largura": 407,
+      "altura": 342,
+      "bytes": 77606
+    },
+    {
+      "nome": "obra_horta",
+      "largura": 412,
+      "altura": 330,
+      "bytes": 76106
+    },
+    {
+      "nome": "obra_paineis",
+      "largura": 425,
+      "altura": 341,
+      "bytes": 88836
+    },
+    {
+      "nome": "obra_compostor",
+      "largura": 422,
+      "altura": 364,
+      "bytes": 75520
+    },
+    {
+      "nome": "obra_cisterna",
+      "largura": 409,
+      "altura": 384,
+      "bytes": 56764
+    },
+    {
+      "nome": "obra_bicicletario",
+      "largura": 444,
+      "altura": 365,
+      "bytes": 98036
+    },
+    {
+      "nome": "obra_telhado_verde",
+      "largura": 443,
+      "altura": 373,
+      "bytes": 81502
+    },
+    {
+      "nome": "obra_turbina",
+      "largura": 400,
+      "altura": 408,
+      "bytes": 63512
+    },
+    {
+      "nome": "morador_0_pedido",
+      "largura": 181,
+      "altura": 360,
+      "bytes": 32000
+    },
+    {
+      "nome": "morador_0_feliz",
+      "largura": 207,
+      "altura": 360,
+      "bytes": 33538
+    },
+    {
+      "nome": "morador_1_pedido",
+      "largura": 227,
+      "altura": 360,
+      "bytes": 37282
+    },
+    {
+      "nome": "morador_1_feliz",
+      "largura": 235,
+      "altura": 360,
+      "bytes": 37762
+    }
+  ]
+}

@@ -27,7 +27,12 @@ function make(title: string, subtitle: string, tone: BannerTone, ttl: number, st
 }
 
 /** Banner da decolagem (primeiro quadro do voo). */
-export function departureBanner(biome: Pick<Biome, "city" | "name">): Banner {
+export function departureBanner(
+  biome: Pick<Biome, "city" | "name">,
+  challenge: { title: string; seed: number } | null = null,
+): Banner {
+  if (challenge !== null)
+    return make(challenge.title, `Desafio comunitário · semente ${challenge.seed}`, "neutro", 3.2);
   return make(`${biome.city} — ${biome.name}`, STAGE_MESSAGES[0], "neutro", 3.2);
 }
 

@@ -11,6 +11,8 @@ import {
   obstacleModels,
   pickPiece,
   segmentPlacements,
+  stageLists,
+  themeSpecs,
 } from "./sceneryPlan";
 import type { Placement } from "./sceneryPlan";
 
@@ -129,5 +131,52 @@ describe("segmentPlacements", () => {
 
   it("sem nenhum GLB carregado não há peças", () => {
     expect(segmentPlacements(caatinga, 0, 0, 0, 0, () => false)).toEqual([]);
+  });
+});
+
+describe("cenário pelo tema do desafio (TrackLayer.theme_specs)", () => {
+  const amazonia = biomeOf("amazonia");
+  const caatinga = biomeOf("caatinga");
+  const names = (specs: readonly (readonly [string, number])[]): string[] => specs.map((s) => s[0]);
+
+  it("sem tema, as listas ficam como estão", () => {
+    expect(themeSpecs(amazonia.greenMid, "green", [], amazonia)).toBe(amazonia.greenMid);
+    expect(stageLists(amazonia).greenMid).toBe(amazonia.greenMid);
+  });
+
+  it("barco: porto e balsa repetem no industrial; palafitas e flutuantes no verde", () => {
+    const industrial = themeSpecs(amazonia.industrialMid, "industrial", ["boat"], amazonia);
+    const extra = names(industrial.slice(amazonia.industrialMid.length));
+    expect(extra.length).toBeGreaterThan(0);
+    for (const name of extra) expect(name.toLowerCase()).toMatch(/porto|balsa|container/);
+    const green = themeSpecs(amazonia.greenMid, "green", ["boat"], amazonia);
+    for (const name of names(green.slice(amazonia.greenMid.length)))
+      expect(name.toLowerCase()).toMatch(/palafita|flutuante/);
+  });
+
+  it("pomares na Caatinga trazem as frutíferas da lista final, sem equipamento solar", () => {
+    const green = themeSpecs(caatinga.greenMid, "green", ["fruit_trees"], caatinga);
+    const extra = names(green.slice(caatinga.greenMid.length));
+    expect(extra.length).toBeGreaterThan(0);
+    for (const name of extra) expect(name.toLowerCase()).toMatch(/mangueira|videira|juazeiro/);
+  });
+
+  it("o estágio manda: o tema só repete peças do próprio estágio", () => {
+    for (const tags of [["boat"], ["trees"], ["solar", "wind"]]) {
+      const lists = stageLists(amazonia, tags);
+      for (const name of names(lists.industrialMid)) expect(names(amazonia.industrialMid)).toContain(name);
+    }
+  });
+
+  it("os trechos usam as listas inclinadas quando há tema", () => {
+    const known = (): boolean => true;
+    const plain: Placement[] = [];
+    const themed: Placement[] = [];
+    for (let seg = 0; seg < 120; seg++) {
+      segmentPlacements(amazonia, seg, seg * 160, 0, 0, known, plain);
+      segmentPlacements(amazonia, seg, seg * 160, 0, 0, known, themed, ["boat"]);
+    }
+    const port = (list: Placement[]): number => list.filter((p) => /porto|balsa|container/i.test(p.model)).length;
+    expect(port(themed)).toBeGreaterThan(port(plain));
   });
 });

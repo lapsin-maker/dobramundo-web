@@ -37,6 +37,9 @@ test("ciclo completo: criar piloto, voar, ver os recursos, melhorar a vila e con
   await page.getByRole("button", { name: "Voar em Manaus" }).click();
   await expect.poll(() => estado(page)).toBe("preparacao");
   await page.getByRole("button", { name: "Decolar" }).click();
+  // Piloto novo: o ensaio de voo vem antes da primeira decolagem (pulável).
+  await expect.poll(() => estado(page)).toBe("treino");
+  await page.getByRole("button", { name: "Pular treino" }).click();
   await expect.poll(() => estado(page)).toBe("voo");
   expect(await page.evaluate(() => window.__dobramundo?.acelerar(900))).toBe("resultado");
 

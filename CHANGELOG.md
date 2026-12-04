@@ -2,6 +2,18 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Etapa 7 - O que faltava da versão Python
+
+- **Ensaio de controles.** Antes da primeira decolagem, um voo de treino sem vidas ensina a mover, pegar o papel, passar por cima, por baixo e desviar para o lado. Dá para pular, seguir para o próximo passo e repetir em Opções ("Rever voo").
+- **Treino de mira.** O botão "Mirar" (na preparação e em Opções) ensina a apontar, esperar o anel e afastar o cursor.
+- **Desafios comunitários.** Em Opções › Supervisor, o desafio gira entre voo aleatório e os quatro desafios de cada região. O voo usa a semente do desafio, anuncia o tema na decolagem, prefere o material que mais falta para a próxima obra e mostra mais peças do tema na paisagem (porto e balsas, palafitas, pomares, árvores, usinas, bonde).
+- **Controle por velocidade.** Em Opções › Controle, o corpo pode indicar a velocidade do avião em vez da posição.
+- **Vila desenhada.** As obras prontas aparecem na pintura da vila, a próxima como silhueta com "?", e os moradores mostram seus pedidos em balões.
+- **Era final no voo.** Os desenhos da era final (prédios, postes, bonde, dirigível e balões) aparecem no cenário solarpunk como recortes de papel em pé, carregados só quando o bioma é usado.
+- **Andador.** O andador escolhido no editor do piloto agora aparece no voo (modelo low-poly, como a cadeira de rodas; os dois nunca ficam juntos).
+
 ## [2.0.0] - 2026-12-03
 
 Primeira versão completa do Dobramundo no navegador: dá para jogar por um link, com webcam, mouse ou teclado, e até sem internet depois da primeira visita.

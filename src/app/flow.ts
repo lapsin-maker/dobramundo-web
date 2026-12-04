@@ -4,7 +4,17 @@ import type { Profile } from "../save/profile";
 
 /** Telas de menu (fora do voo). "inicio" é a capa. */
 export type MenuScreen =
-  "inicio" | "perfis" | "aviso" | "piloto" | "abertura" | "vila" | "mapa" | "hangar" | "opcoes" | "preparacao";
+  | "inicio"
+  | "perfis"
+  | "aviso"
+  | "piloto"
+  | "abertura"
+  | "vila"
+  | "mapa"
+  | "hangar"
+  | "opcoes"
+  | "preparacao"
+  | "treino_mira";
 
 /**
  * Primeira tela depois de abrir um piloto: aviso ao supervisor (só na primeira vez), montar o piloto (idem),

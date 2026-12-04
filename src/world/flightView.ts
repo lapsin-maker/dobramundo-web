@@ -12,6 +12,8 @@ import { contrastLook } from "./contrast";
 import type { ContrastLook } from "./contrast";
 import { applyCamera, cameraSetup, unprojectToPlane } from "./coords";
 import type { CameraSetup } from "./coords";
+import { CutoutLibrary } from "./cutoutLibrary";
+import { cutoutsForBiome } from "./cutouts";
 import { EntityLayer } from "./entityLayer";
 import { ModelLibrary } from "./modelLibrary";
 import { computePalette, createPalette, farThemeFor } from "./palette";
@@ -23,6 +25,7 @@ import type { AccessibilityLook, SceneConfig, SceneQuality } from "./sceneConfig
 import { modelsForBiome } from "./sceneryPlan";
 import { toonGradient } from "./shapes";
 import { SkyBackdrop } from "./sky";
+import { SkyCutoutLayer } from "./skyCutoutLayer";
 import { Track } from "./track";
 
 export type Quality = SceneQuality;
@@ -44,6 +47,9 @@ export class FlightView {
   private readonly plane: PlaneActor;
   private readonly gradient = toonGradient();
   private readonly library = new ModelLibrary();
+  private readonly cutouts: CutoutLibrary;
+  private readonly skyCutouts: SkyCutoutLayer;
+  private extraModels: readonly string[] = [];
   private readonly post: PencilPost | null;
   private readonly anisotropy: number;
   private setup: CameraSetup;
@@ -72,11 +78,20 @@ export class FlightView {
     this.sun.position.set(-400, 900, 500);
     this.scene.add(this.hemi, this.sun);
 
+    this.cutouts = new CutoutLibrary(this.anisotropy);
     this.sky = new SkyBackdrop();
-    this.track = new Track(biome, this.gradient, this.anisotropy, this.library);
+    this.skyCutouts = new SkyCutoutLayer(this.cutouts, biome);
+    this.track = new Track(biome, this.gradient, this.anisotropy, this.library, this.cutouts);
     this.entities = new EntityLayer(this.gradient, this.library);
     this.plane = new PlaneActor(this.gradient, this.library);
-    this.scene.add(this.sky.group, this.track.group, this.entities.group, this.plane.group, this.plane.shadow);
+    this.scene.add(
+      this.sky.group,
+      this.skyCutouts.group,
+      this.track.group,
+      this.entities.group,
+      this.plane.group,
+      this.plane.shadow,
+    );
 
     this.post = FlightView.makePost(this.renderer);
 
@@ -104,7 +119,8 @@ export class FlightView {
       this.scene.remove(this.track.group);
       this.track.dispose();
       this.biome = config.biome;
-      this.track = new Track(config.biome, this.gradient, this.anisotropy, this.library);
+      this.track = new Track(config.biome, this.gradient, this.anisotropy, this.library, this.cutouts);
+      this.skyCutouts.setBiome(config.biome);
       this.scene.add(this.track.group);
     }
     this.access = config.accessibility;
@@ -119,8 +135,14 @@ export class FlightView {
     return this.loading;
   }
 
-  private requestModels(extra: readonly string[] = []): void {
-    this.loading = this.library.ensure([...modelsForBiome(this.biome), ...extra]);
+  /** Modelos do bioma e do piloto; os desenhos da era final só vêm fora da qualidade baixa (que não mostra margens). */
+  private requestModels(extra: readonly string[] = this.extraModels): void {
+    this.extraModels = extra;
+    const drawings = this.quality === "baixa" ? [] : cutoutsForBiome(this.biome);
+    this.loading = Promise.all([
+      this.library.ensure([...modelsForBiome(this.biome), ...extra]),
+      this.cutouts.ensure(drawings),
+    ]).then(() => undefined);
   }
 
   /** Aplica o que depende da qualidade e das opções de acessibilidade. */
@@ -136,6 +158,9 @@ export class FlightView {
     this.sky.setReducedMotion(reduced);
     this.track.setPropsVisible(!low);
     this.track.setReducedMotion(reduced);
+    // alto contraste sem o passe a lápis: contorno de placa escura nos recortes (com o passe, o contorno é dele)
+    this.track.setCutoutOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
+    this.skyCutouts.setVisible(!low);
     this.plane.setCalm(low || reduced);
     this.plane.setStrongEffects(this.access.efeitosFortes);
     this.plane.setContrast(this.contrast);
@@ -175,6 +200,13 @@ export class FlightView {
 
     this.sky.update(p, this.camX, this.time, world.greenShare(), world.solarShare());
     this.track.update(p, world, this.time);
+    this.skyCutouts.update(
+      p,
+      this.camX,
+      this.access.reduzirMovimento ? 0 : this.time,
+      world.solarShare(),
+      world.challengeTheme?.decorations,
+    );
     this.entities.update(run, this.time);
     this.plane.update(run, this.time);
     if (this.post !== null && this.postActive()) {
@@ -208,12 +240,15 @@ export class FlightView {
   setQuality(level: Quality): void {
     this.quality = level;
     this.applyFlags();
+    this.requestModels();
     this.resize(this.setup.width, this.setup.height, window.devicePixelRatio || 1);
   }
 
   dispose(): void {
     this.sky.dispose();
     this.track.dispose();
+    this.skyCutouts.dispose();
+    this.cutouts.dispose();
     this.entities.dispose();
     this.plane.dispose();
     this.post?.dispose();

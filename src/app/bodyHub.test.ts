@@ -185,6 +185,20 @@ describe("comando de voo (tests/test_foco_e_controle.py::TestFlightCommand)", ()
     expect(s.command().target).not.toBeNull();
   });
 
+  it("controle por velocidade: o corpo manda eixos, sem alvo, e não segura o rumo sem o ponto", async () => {
+    const { hub, source, s } = await bodySession();
+    hub.configure({ positionControl: false });
+    expect(hub.body?.mapper.holdWhenLost).toBe(false);
+    hold(hub, source, { 16: [0.6, 0.4] }, 40);
+    const command = s.command();
+    expect(command.target).toBeNull();
+    expect([command.ix, command.iy]).toEqual(hub.body?.axes());
+    expect(command.ix).not.toBe(0);
+    hub.configure({ positionControl: true });
+    expect(hub.body?.mapper.holdWhenLost).toBe(true);
+    expect(s.command().target).toEqual(hub.body?.axes());
+  });
+
   it("o corpo leva o avião para o lado", async () => {
     const { hub, source, s } = await bodySession();
     hold(hub, source, { 16: [0.7, 0.5] }, 40); // mão à direita: alvo à direita

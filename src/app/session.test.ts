@@ -20,6 +20,25 @@ describe("FlightSession", () => {
     expect(s.banners.items[0]?.title).toBe("Manaus — Amazônia");
   });
 
+  it("no desafio comunitário, a decolagem mostra o tema e a semente", () => {
+    const view = new StubView();
+    view.resize(1000, 600);
+    const s = new FlightSession(view, 20261025, null, { run: { intro: false, communityChallenge: true } });
+    frames(s, 2);
+    expect(s.banners.items[0]).toMatchObject({ title: "Encontro das águas" });
+    expect(s.banners.items[0]?.subtitle).toContain("semente 20261025");
+  });
+
+  it("controle por velocidade: o corpo empurra o avião em vez de marcar a posição", () => {
+    const view = new StubView();
+    view.resize(1000, 600);
+    const body = { target: () => null, velocity: (): [number, number] => [1, 0] };
+    const s = new FlightSession(view, 7, body);
+    frames(s, 90);
+    expect(s.command()).toMatchObject({ ix: 1, iy: 0, target: null });
+    expect(s.run.player.x).toBeGreaterThan(20);
+  });
+
   it("segurar a seta para a direita move o avião para a direita", () => {
     const { s } = session();
     frames(s, 5);

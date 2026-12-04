@@ -78,4 +78,5 @@ export const LOWPOLY_MODELS: readonly string[] = [
   "PILOTO_acc_coroa",
   "PILOTO_hearing",
   "PILOTO_chair",
+  "PILOTO_walker",
 ];
