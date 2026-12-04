@@ -5,6 +5,9 @@
  * bioma (GLB em instâncias), na ordem e com o crescimento de cada trecho (World.segmentGreen /
  * segmentSolar): fábricas -> mata -> cidade solarpunk. Se nenhum GLB do bioma estiver
  * disponível, as margens caem nas silhuetas procedurais.
+ *
+ * Com as aquarelas do voo (`setPaintedGround`), o chão passa a ser pintado como no Python: o rio
+ * com o Negro à esquerda e o Solimões à direita, o sertão em solo, as margens em capim ou solo.
  */
 
 import {
@@ -16,6 +19,7 @@ import {
   MeshBasicMaterial,
   MeshToonMaterial,
   PlaneGeometry,
+  ShaderMaterial,
   SRGBColorSpace,
 } from "three";
 import type { DataTexture, Texture } from "three";
@@ -34,6 +38,8 @@ import type { Placement } from "./sceneryPlan";
 import { factoryGeometry, stiltHouseGeometry, treeGeometry } from "./shapes";
 import { RIVER_ENCOUNTER, RIVER_NEGRO, riverMeeting } from "./riverMeeting";
 import { drawWatercolor, toRepeatTexture } from "./textures";
+import { groundCopy, groundOffset, paintedRiverMaterial, updatePaintedRiver } from "./paintedGround";
+import type { GroundSet } from "./paintedGround";
 
 const TRACK_NEAR = -120; // começa um pouco atrás da câmera
 const TRACK_FAR = 3300;
@@ -97,6 +103,8 @@ export class Track {
   private readonly target = new Color();
   private readonly white = new Color(1, 1, 1);
   private propsVisible = true;
+  /** Cópias das texturas pintadas (esquerda, direita do rio, margens), ou null no chão desenhado. */
+  private painted: { mesh: Mesh; texture: Texture | null; bankTexture: Texture | null } | null = null;
   private reducedMotion = false;
 
   constructor(
@@ -209,6 +217,74 @@ export class Track {
     this.propsVisible = visible;
   }
 
+  /** Meia largura da pista (ou do rio), em unidades do mundo. */
+  get halfWidth(): number {
+    return this.half;
+  }
+
+  /**
+   * Liga o chão pintado (texturas das aquarelas) ou volta ao desenhado no código (null). No rio, uma
+   * superfície única com a emenda ondulada entre o Negro e o Solimões e margens de capim; no sertão,
+   * um só chão de solo de ponta a ponta (sem a borda reta da estrada).
+   */
+  setPaintedGround(set: GroundSet | null): void {
+    this.releasePainted();
+    const normal = set === null;
+    this.surface.visible = normal;
+    if (this.surfaceRight !== null) this.surfaceRight.visible = normal;
+    for (const shore of this.shore) shore.visible = normal;
+    for (const bank of this.banks) bank.visible = normal || this.river;
+    if (set === null) return;
+    const center = -(TRACK_FAR + TRACK_NEAR) / 2;
+    let mesh: Mesh;
+    let texture: Texture | null = null;
+    let bankTexture: Texture | null = null;
+    if (this.river) {
+      const width = this.half * 2;
+      mesh = new Mesh(
+        new PlaneGeometry(width, TRACK_LENGTH).rotateX(-Math.PI / 2),
+        paintedRiverMaterial(set, width, TRACK_LENGTH),
+      );
+      bankTexture = groundCopy(set.verde, BANK_REACH, TRACK_LENGTH);
+      for (const bank of this.banks) {
+        const material = bank.material as MeshBasicMaterial;
+        material.map = bankTexture;
+        material.color.copy(this.white);
+        material.needsUpdate = true;
+      }
+    } else {
+      const width = (this.half + BANK_REACH) * 2;
+      texture = groundCopy(set.solo, width, TRACK_LENGTH);
+      mesh = new Mesh(
+        new PlaneGeometry(width, TRACK_LENGTH).rotateX(-Math.PI / 2),
+        new MeshBasicMaterial({ map: texture }),
+      );
+    }
+    mesh.position.set(0, 0, center);
+    mesh.renderOrder = -10;
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    this.painted = { mesh, texture, bankTexture };
+  }
+
+  private releasePainted(): void {
+    const painted = this.painted;
+    if (painted === null) return;
+    this.group.remove(painted.mesh);
+    painted.mesh.geometry.dispose();
+    (painted.mesh.material as Material).dispose();
+    painted.texture?.dispose();
+    if (painted.bankTexture !== null) {
+      painted.bankTexture.dispose();
+      for (const bank of this.banks) {
+        const material = bank.material as MeshBasicMaterial;
+        material.map = this.bankTexture;
+        material.needsUpdate = true;
+      }
+    }
+    this.painted = null;
+  }
+
   /** Movimento reduzido: a água não ondula para os lados. */
   setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
@@ -217,6 +293,11 @@ export class Track {
   /** `distance`: avanço total do mundo (World.distance); rola a textura e mantém as margens no lugar. */
   update(p: ScenePalette, world: World, time: number): void {
     const dist = world.distance;
+    if (this.painted !== null) {
+      this.updatePainted(dist, time);
+      this.placeProps(world);
+      return;
+    }
     const surf = this.surfaceTexture;
     surf.offset.y = ((dist + TRACK_NEAR) / this.tile) % 1;
     // a água respira de leve para os lados; a estrada não
@@ -232,6 +313,19 @@ export class Track {
     for (const shore of this.shore) (shore.material as MeshBasicMaterial).color.copy(p.bank).multiplyScalar(0.7);
 
     this.placeProps(world);
+  }
+
+  /** Chão pintado: rola com a distância; a cor é a da pintura (a neblina faz o resto). */
+  private updatePainted(dist: number, time: number): void {
+    const painted = this.painted;
+    if (painted === null) return;
+    const y = groundOffset(dist + TRACK_NEAR);
+    if (this.river) {
+      const sway = this.reducedMotion ? 0 : Math.sin(time * 0.35) * 0.012;
+      updatePaintedRiver(painted.mesh.material as ShaderMaterial, dist, y, sway);
+    }
+    painted.texture?.offset.set(0, y);
+    painted.bankTexture?.offset.set(0, y);
   }
 
   /** Encontro das águas: a metade direita vai para a cor do Solimões e a esquerda escurece como o Negro. */
@@ -362,6 +456,7 @@ export class Track {
   }
 
   dispose(): void {
+    this.releasePainted();
     this.surfaceTexture.dispose();
     this.bankTexture.dispose();
     for (const pool of [this.treePool, this.factoryPool, this.housePool]) {

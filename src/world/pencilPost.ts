@@ -84,8 +84,12 @@ void main() {
   vec3 col = texture2D(tColor, vUv).rgb;
   col = mix(col, col * 0.35 + edgeColor * 0.65, clamp(e, 0.0, 1.0));
 
-  // pigmento: manchas largas que mexem de leve na saturação e no brilho (ancoradas no papel)
-  float pn = vnoise(px * 0.0055) * 0.6 + vnoise(px * 0.019 + 5.0) * 0.4;
+  // pigmento: manchas largas que mexem de leve na saturação e no brilho (ancoradas no papel).
+  // Senos entortados, contínuos por construção: o ruído de valor em células largas deixava emendas retas no chão.
+  float pn = 0.5
+    + 0.18 * sin(px.x * 0.011 + 2.1 * sin(px.y * 0.0071))
+    + 0.16 * sin(px.y * 0.013 + 1.7 * sin(px.x * 0.0057 + 1.3))
+    + 0.12 * sin((px.x + px.y) * 0.029 + 1.9 * sin(px.x * 0.017 - px.y * 0.011));
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(col, vec3(lum), (pn - 0.5) * 0.3 * pigment);
   col *= 1.0 + (pn - 0.5) * 0.14 * pigment;

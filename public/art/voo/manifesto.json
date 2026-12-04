@@ -1,0 +1,112 @@
+{
+  "chao": [
+    "chao_negro",
+    "chao_solimoes",
+    "chao_solo",
+    "chao_verde"
+  ],
+  "fundos": [
+    "fundo_amazonia_0",
+    "fundo_amazonia_1",
+    "fundo_amazonia_2",
+    "fundo_caatinga_0",
+    "fundo_caatinga_1",
+    "fundo_caatinga_2"
+  ],
+  "margem_amazonia_00": {
+    "altura": 267,
+    "largura": 340
+  },
+  "margem_amazonia_01": {
+    "altura": 304,
+    "largura": 334
+  },
+  "margem_amazonia_02": {
+    "altura": 324,
+    "largura": 332
+  },
+  "margem_amazonia_03": {
+    "altura": 298,
+    "largura": 355
+  },
+  "margem_amazonia_04": {
+    "altura": 268,
+    "largura": 353
+  },
+  "margem_amazonia_05": {
+    "altura": 293,
+    "largura": 332
+  },
+  "margem_amazonia_06": {
+    "altura": 326,
+    "largura": 300
+  },
+  "margem_amazonia_07": {
+    "altura": 331,
+    "largura": 356
+  },
+  "margem_amazonia_08": {
+    "altura": 295,
+    "largura": 352
+  },
+  "margem_amazonia_09": {
+    "altura": 310,
+    "largura": 344
+  },
+  "margem_amazonia_10": {
+    "altura": 237,
+    "largura": 349
+  },
+  "margem_amazonia_11": {
+    "altura": 343,
+    "largura": 325
+  },
+  "margem_caatinga_00": {
+    "altura": 216,
+    "largura": 348
+  },
+  "margem_caatinga_01": {
+    "altura": 306,
+    "largura": 337
+  },
+  "margem_caatinga_02": {
+    "altura": 308,
+    "largura": 293
+  },
+  "margem_caatinga_03": {
+    "altura": 298,
+    "largura": 344
+  },
+  "margem_caatinga_04": {
+    "altura": 236,
+    "largura": 356
+  },
+  "margem_caatinga_05": {
+    "altura": 279,
+    "largura": 352
+  },
+  "margem_caatinga_06": {
+    "altura": 288,
+    "largura": 362
+  },
+  "margem_caatinga_07": {
+    "altura": 338,
+    "largura": 353
+  },
+  "margem_caatinga_08": {
+    "altura": 274,
+    "largura": 350
+  },
+  "margem_caatinga_09": {
+    "altura": 258,
+    "largura": 352
+  },
+  "margem_caatinga_10": {
+    "altura": 265,
+    "largura": 362
+  },
+  "margem_caatinga_11": {
+    "altura": 309,
+    "largura": 256
+  }
+}

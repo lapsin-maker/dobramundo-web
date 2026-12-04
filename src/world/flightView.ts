@@ -2,6 +2,10 @@
  * Desenho 3D do voo: recebe o estado de um FlightRun e o pinta (câmera equivalente à do Python,
  * céu, pista, margens, objetos e avião). Não decide nada do jogo e não guarda regras. A cena se
  * reconfigura (bioma, avião, piloto, acessibilidade) por `configure`, sem recriar o renderizador.
+ *
+ * Com as aquarelas do voo carregadas, a paisagem é pintada como na versão Python: a pintura do
+ * estágio no fundo, chão pintado e as peças em aquarela nas margens. Céu, horizonte e margens
+ * desenhados no código ficam só como reserva enquanto as pinturas não chegam (ou se falham).
  */
 
 import { DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three";
@@ -19,6 +23,9 @@ import { EntityLayer } from "./entityLayer";
 import { FaunaLayer } from "./faunaLayer";
 import { ModelLibrary } from "./modelLibrary";
 import { computePalette, createPalette, farThemeFor } from "./palette";
+import { PaintedBackdrop } from "./paintedBackdrop";
+import { PaintedBanks } from "./paintedBanks";
+import { PaintedGround } from "./paintedGround";
 import { PencilPost } from "./pencilPost";
 import { faunaFramesFor } from "./regionalLife";
 import { PlaneActor } from "./planeActor";
@@ -33,6 +40,10 @@ import { SkylineLayer } from "./skylineLayer";
 import { Track } from "./track";
 
 export type Quality = SceneQuality;
+
+/** Neblina das aquarelas (a do Python), na cor do papel ao longe. */
+const PAINTED_FOG: Readonly<Record<string, number>> = { amazonia: 0xe2dcbf, caatinga: 0xf0deb9 };
+const PAINTED_FOG_DEFAULT = 0xe8dcc0;
 
 /** Com post-processamento o pixel ratio fica em 1,5 (o passe lê a tela inteira). */
 const POST_MAX_PIXEL_RATIO = 1.5;
@@ -56,6 +67,11 @@ export class FlightView {
   private readonly faunaDrawings: CutoutLibrary;
   private readonly fauna: FaunaLayer;
   private readonly skyline: SkylineLayer;
+  private readonly backdrop = new PaintedBackdrop();
+  private readonly paintedBanks: PaintedBanks;
+  private readonly paintedGround: PaintedGround;
+  /** A paisagem pintada está em uso (todas as pinturas do bioma chegaram). */
+  private painted = false;
   private extraModels: readonly string[] = [];
   private readonly post: PencilPost | null;
   private readonly anisotropy: number;
@@ -92,9 +108,13 @@ export class FlightView {
     this.skyCutouts = new SkyCutoutLayer(this.cutouts, biome, this.library);
     this.skyline = new SkylineLayer(this.cutouts, this.library, biome);
     this.track = new Track(biome, this.gradient, this.anisotropy, this.library, this.cutouts);
+    this.paintedBanks = new PaintedBanks(this.anisotropy);
+    this.paintedGround = new PaintedGround(this.anisotropy);
     this.entities = new EntityLayer(this.gradient, this.library, this.cutouts);
     this.plane = new PlaneActor(this.gradient, this.library);
     this.scene.add(
+      this.backdrop.mesh,
+      this.paintedBanks.group,
       this.sky.group,
       this.skyline.group,
       this.skyCutouts.group,
@@ -135,6 +155,7 @@ export class FlightView {
       this.skyCutouts.setBiome(config.biome);
       this.skyline.setBiome(config.biome);
       this.scene.add(this.track.group);
+      this.painted = false; // a pista nova começa no chão desenhado; o próximo quadro reavalia
     }
     this.access = config.accessibility;
     this.contrast = contrastLook(config.accessibility.altoContraste, config.accessibility.escalaContraste);
@@ -158,6 +179,9 @@ export class FlightView {
     const vehicleModel = isCutout(vehicle) ? [] : [vehicle];
     const fauna = this.quality === "baixa" ? [] : faunaFramesFor(this.biome.river);
     this.loading = Promise.all([
+      this.backdrop.ensure(this.biome.key),
+      this.paintedBanks.ensure(this.biome.key),
+      this.paintedGround.ensure(),
       this.library.ensure([...modelsForBiome(this.biome), ...vehicleModel, ...extra]),
       this.cutouts.ensure(drawings),
       this.faunaDrawings.ensure(fauna),
@@ -173,17 +197,20 @@ export class FlightView {
     this.entities.setOutlinesVisible(!postOn && !low);
     this.entities.setReducedMotion(reduced);
     this.entities.setContrast(this.contrast);
+    const painted = this.painted;
+    this.sky.group.visible = !painted;
+    this.paintedBanks.setVisible(painted);
     this.sky.setCloudsVisible(!low);
     this.sky.setReducedMotion(reduced);
-    this.track.setPropsVisible(!low);
+    this.track.setPropsVisible(!low && !painted);
     this.track.setReducedMotion(reduced);
     // alto contraste sem o passe a lápis: contorno de placa escura nos recortes (com o passe, o contorno é dele)
     this.track.setCutoutOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
-    this.skyCutouts.setVisible(!low);
+    this.skyCutouts.setVisible(!low && !painted);
     this.fauna.setVisible(!low);
     this.fauna.setReducedMotion(reduced);
     this.fauna.setOutline(this.contrast.enabled, this.contrast.edgeColor);
-    this.skyline.setVisible(!low);
+    this.skyline.setVisible(!low && !painted);
     this.entities.setCutoutOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
     this.plane.setCalm(low || reduced);
     this.plane.setStrongEffects(this.access.efeitosFortes);
@@ -193,6 +220,18 @@ export class FlightView {
       edgeWidth: this.contrast.edgeWidth,
       edgeColor: this.contrast.edgeColor,
     });
+  }
+
+  /** Liga a paisagem pintada assim que as pinturas do bioma chegam (e o chão pintado na pista atual). */
+  private syncPainted(): void {
+    const key = this.biome.key;
+    const set = this.paintedGround.set();
+    const ready = set !== null && this.backdrop.ready(key) && this.paintedBanks.ready(key);
+    if (ready === this.painted) return;
+    this.painted = ready;
+    this.track.setPaintedGround(ready ? set : null);
+    if (!ready) this.backdrop.hide();
+    this.applyFlags();
   }
 
   private postActive(): boolean {
@@ -214,7 +253,9 @@ export class FlightView {
       farThemeFor(this.biome.key),
     );
 
-    this.fog.color.copy(p.fog);
+    this.syncPainted();
+    if (this.painted) this.fog.color.setHex(PAINTED_FOG[this.biome.key] ?? PAINTED_FOG_DEFAULT);
+    else this.fog.color.copy(p.fog);
     this.hemi.color.copy(p.hemiSky);
     this.hemi.groundColor.copy(p.hemiGround);
     this.sun.color.copy(p.light);
@@ -222,6 +263,17 @@ export class FlightView {
     this.camX = run.player.camX;
     applyCamera(this.camera, this.setup, this.camX);
 
+    if (this.painted) {
+      const reduced = this.access.reduzirMovimento;
+      this.backdrop.update(this.setup, this.biome.key, world.visual, this.camX, world.distance, reduced);
+      this.paintedBanks.update(
+        this.biome.key,
+        world.distance,
+        world.visual,
+        this.track.halfWidth,
+        this.quality === "baixa",
+      );
+    }
     this.sky.update(p, this.camX, this.time, world.greenShare(), world.solarShare());
     this.track.update(p, world, this.time);
     this.skyline.update(p, this.camX, world.distance, world.greenShare(), world.solarShare());
@@ -279,6 +331,9 @@ export class FlightView {
   }
 
   dispose(): void {
+    this.backdrop.dispose();
+    this.paintedBanks.dispose();
+    this.paintedGround.dispose();
     this.sky.dispose();
     this.track.dispose();
     this.skyline.dispose();
