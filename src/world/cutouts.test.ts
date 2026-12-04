@@ -11,7 +11,9 @@ import {
   cutoutNamesOf,
   cutoutsForBiome,
   isCutout,
+  obstacleCutouts,
   sceneryCutouts,
+  skylineCutouts,
   skyCenterPx,
   skyCutouts,
   skyDecorStart,
@@ -93,7 +95,13 @@ describe("quais nomes viram recorte", () => {
   it("cutoutsForBiome é a união ordenada, sem repetição", () => {
     for (const biome of [amazonia, caatinga]) {
       const all = cutoutsForBiome(biome);
-      expect(all).toEqual([...new Set([...sceneryCutouts(biome), ...skyCutouts(biome)])].sort());
+      const parts = [
+        ...sceneryCutouts(biome),
+        ...skyCutouts(biome),
+        ...obstacleCutouts(biome),
+        ...skylineCutouts(biome),
+      ];
+      expect(all).toEqual([...new Set(parts)].sort());
     }
   });
 });

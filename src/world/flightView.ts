@@ -13,7 +13,7 @@ import type { ContrastLook } from "./contrast";
 import { applyCamera, cameraSetup, unprojectToPlane } from "./coords";
 import type { CameraSetup } from "./coords";
 import { CutoutLibrary } from "./cutoutLibrary";
-import { cutoutsForBiome } from "./cutouts";
+import { cutoutsForBiome, obstacleCutouts } from "./cutouts";
 import { EntityLayer } from "./entityLayer";
 import { ModelLibrary } from "./modelLibrary";
 import { computePalette, createPalette, farThemeFor } from "./palette";
@@ -26,6 +26,7 @@ import { modelsForBiome } from "./sceneryPlan";
 import { toonGradient } from "./shapes";
 import { SkyBackdrop } from "./sky";
 import { SkyCutoutLayer } from "./skyCutoutLayer";
+import { SkylineLayer } from "./skylineLayer";
 import { Track } from "./track";
 
 export type Quality = SceneQuality;
@@ -49,6 +50,7 @@ export class FlightView {
   private readonly library = new ModelLibrary();
   private readonly cutouts: CutoutLibrary;
   private readonly skyCutouts: SkyCutoutLayer;
+  private readonly skyline: SkylineLayer;
   private extraModels: readonly string[] = [];
   private readonly post: PencilPost | null;
   private readonly anisotropy: number;
@@ -81,11 +83,13 @@ export class FlightView {
     this.cutouts = new CutoutLibrary(this.anisotropy);
     this.sky = new SkyBackdrop();
     this.skyCutouts = new SkyCutoutLayer(this.cutouts, biome);
+    this.skyline = new SkylineLayer(this.cutouts, this.library, biome);
     this.track = new Track(biome, this.gradient, this.anisotropy, this.library, this.cutouts);
-    this.entities = new EntityLayer(this.gradient, this.library);
+    this.entities = new EntityLayer(this.gradient, this.library, this.cutouts);
     this.plane = new PlaneActor(this.gradient, this.library);
     this.scene.add(
       this.sky.group,
+      this.skyline.group,
       this.skyCutouts.group,
       this.track.group,
       this.entities.group,
@@ -121,6 +125,7 @@ export class FlightView {
       this.biome = config.biome;
       this.track = new Track(config.biome, this.gradient, this.anisotropy, this.library, this.cutouts);
       this.skyCutouts.setBiome(config.biome);
+      this.skyline.setBiome(config.biome);
       this.scene.add(this.track.group);
     }
     this.access = config.accessibility;
@@ -138,7 +143,8 @@ export class FlightView {
   /** Modelos do bioma e do piloto; os desenhos da era final só vêm fora da qualidade baixa (que não mostra margens). */
   private requestModels(extra: readonly string[] = this.extraModels): void {
     this.extraModels = extra;
-    const drawings = this.quality === "baixa" ? [] : cutoutsForBiome(this.biome);
+    // na qualidade baixa só os obstáculos da era final (são o que o jogo pede para desviar)
+    const drawings = this.quality === "baixa" ? obstacleCutouts(this.biome) : cutoutsForBiome(this.biome);
     this.loading = Promise.all([
       this.library.ensure([...modelsForBiome(this.biome), ...extra]),
       this.cutouts.ensure(drawings),
@@ -161,6 +167,8 @@ export class FlightView {
     // alto contraste sem o passe a lápis: contorno de placa escura nos recortes (com o passe, o contorno é dele)
     this.track.setCutoutOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
     this.skyCutouts.setVisible(!low);
+    this.skyline.setVisible(!low);
+    this.entities.setCutoutOutline(this.contrast.enabled && !postOn, this.contrast.edgeColor);
     this.plane.setCalm(low || reduced);
     this.plane.setStrongEffects(this.access.efeitosFortes);
     this.plane.setContrast(this.contrast);
@@ -200,6 +208,7 @@ export class FlightView {
 
     this.sky.update(p, this.camX, this.time, world.greenShare(), world.solarShare());
     this.track.update(p, world, this.time);
+    this.skyline.update(p, this.camX, world.distance, world.greenShare(), world.solarShare());
     this.skyCutouts.update(
       p,
       this.camX,
@@ -247,6 +256,7 @@ export class FlightView {
   dispose(): void {
     this.sky.dispose();
     this.track.dispose();
+    this.skyline.dispose();
     this.skyCutouts.dispose();
     this.cutouts.dispose();
     this.entities.dispose();

@@ -45,6 +45,7 @@ export function modelsForBiome(biome: Biome): string[] {
   const names = new Set<string>();
   for (const name of biomeSpriteNames(biome)) if (KNOWN.has(name)) names.add(name);
   for (const [name] of [...SOLAR_EXTRA_MID, ...SOLAR_EXTRA_MARGIN]) names.add(name);
+  for (const [name] of biome.industrialSkyline) if (KNOWN.has(name)) names.add(name);
   for (const name of WASTE_MODELS) names.add(name);
   return [...names].sort();
 }
