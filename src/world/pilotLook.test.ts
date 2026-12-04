@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { FLIGHT_BODY_MODEL, pilotKey, pilotModels, pilotTints, tintForPart } from "./pilotLook";
+import {
+  CHAIR_MODEL,
+  FLIGHT_BODY_MODEL,
+  WALKER_MODEL,
+  mobilityModel,
+  pilotKey,
+  pilotModels,
+  pilotTints,
+  tintForPart,
+} from "./pilotLook";
 
 describe("pilotModels", () => {
   it("sempre tem o corpo sentado", () => {
@@ -24,6 +33,34 @@ describe("pilotModels", () => {
   });
 });
 
+describe("cadeira e andador", () => {
+  it("andador carrega só o andador", () => {
+    const models = pilotModels({ andador: "sim" });
+    expect(models).toContain(WALKER_MODEL);
+    expect(models).not.toContain(CHAIR_MODEL);
+  });
+
+  it("cadeira vence o andador quando os dois vêm marcados (perfil corrompido)", () => {
+    const models = pilotModels({ cadeira: "sim", andador: "sim" });
+    expect(models).toContain(CHAIR_MODEL);
+    expect(models).not.toContain(WALKER_MODEL);
+    expect(mobilityModel({ cadeira: "sim", andador: "sim" })).toBe(CHAIR_MODEL);
+  });
+
+  it("sem apoio não carrega nenhum dos dois", () => {
+    expect(mobilityModel({})).toBeNull();
+    expect(mobilityModel({ cadeira: "nao", andador: "nao" })).toBeNull();
+    const models = pilotModels({ andador: "nao", cadeira: "nao" });
+    expect(models).not.toContain(WALKER_MODEL);
+    expect(models).not.toContain(CHAIR_MODEL);
+  });
+
+  it("a chave do piloto muda ao trocar de cadeira para andador", () => {
+    expect(pilotKey({ andador: "sim" })).not.toBe(pilotKey({ cadeira: "sim" }));
+    expect(pilotKey({ andador: "sim" })).not.toBe(pilotKey({}));
+  });
+});
+
 describe("pilotTints e tintForPart", () => {
   it("sem escolha usa papel creme e cabelo castanho", () => {
     const t = pilotTints({});
@@ -45,6 +82,7 @@ describe("pilotTints e tintForPart", () => {
     expect(tintForPart("hair_cacheado", t)).toBe(t.hair);
     expect(tintForPart("hijab", t)).toBe(t.hair);
     expect(tintForPart("wheel", t)).toBeNull();
+    expect(tintForPart("walker", t)).toBeNull();
   });
 
   it("a chave muda com o visual", () => {
