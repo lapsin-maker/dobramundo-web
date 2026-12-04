@@ -562,7 +562,7 @@ export class Game implements MenuHost {
       return new FlightSession(screen, this.params.semente, this.hub, { biomeKey: this.biomeKey });
     }
     const setup = flightSetup(this.profile, this.biomeKey, this.params.semente);
-    return new FlightSession(screen, this.params.semente, this.hub, {
+    return new FlightSession(screen, setup.options.seed ?? null, this.hub, {
       biomeKey: this.biomeKey,
       mode: setup.mode,
       run: setup.options,

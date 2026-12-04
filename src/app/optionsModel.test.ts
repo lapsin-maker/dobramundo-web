@@ -9,6 +9,8 @@ import {
   dwellFor,
   flightLimitLabel,
   nextFlightLimit,
+  nextChallengeSeed,
+  challengeLabel,
   percentText,
   steppedControl,
   toggleOption,
@@ -76,7 +78,13 @@ describe("o que cada opção liga", () => {
     const o = createOptions();
     o.sensibilidade = 1.5;
     o.inverterVertical = true;
-    expect(bodySettingsFor(o)).toEqual({ sensitivity: 1.5, deadScale: 1, invertY: true, invertX: false });
+    expect(bodySettingsFor(o)).toEqual({
+      sensitivity: 1.5,
+      deadScale: 1,
+      invertY: true,
+      invertX: false,
+      positionControl: true,
+    });
   });
 
   it("os editores usam a permanência própria", () => {
@@ -104,5 +112,20 @@ describe("o que cada opção liga", () => {
     expect(seen.at(-1)).toBe("Sem limite");
     expect(seen).toContain("2 minutos");
     expect(percentText(0.8)).toBe("80%");
+  });
+});
+
+describe("desafio do supervisor", () => {
+  it("gira entre voo aleatório e os quatro desafios comunitários", () => {
+    const seen = [0];
+    for (let i = 0; i < 5; i++) seen.push(nextChallengeSeed(seen[seen.length - 1] ?? 0));
+    expect(seen).toEqual([0, 20261025, 41721, 90817, 203011, 0]);
+    expect(nextChallengeSeed(777)).toBe(0);
+  });
+
+  it("rótulos como na preparação do Python", () => {
+    expect(challengeLabel(0)).toBe("Voo aleatório");
+    expect(challengeLabel(41721)).toBe("Desafio comunitário 2 · semente 41721");
+    expect(challengeLabel(777)).toBe("Semente personalizada · 777");
   });
 });
