@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Etapa 7 - Voo
+
+- Os desenhos da era final (prédios, postes, bonde, dirigível e balões) aparecem no cenário solarpunk como recortes de papel em pé, carregados só quando o bioma é usado, com o mesmo crescimento do resto da paisagem, contorno a lápis e alto contraste.
+- O andador escolhido no editor do piloto agora aparece no voo (modelo low-poly, como a cadeira de rodas; os dois nunca ficam juntos).
+
 ## [2.0.0] - 2026-12-03
 
 Primeira versão completa do Dobramundo no navegador: dá para jogar por um link, com webcam, mouse ou teclado, e até sem internet depois da primeira visita.

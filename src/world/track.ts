@@ -10,8 +10,12 @@
 import { Color, DoubleSide, Group, Material, Mesh, MeshBasicMaterial, MeshToonMaterial, PlaneGeometry } from "three";
 import type { DataTexture, Texture } from "three";
 import type { Biome } from "../content";
+import type { Color as RgbColor } from "../rules/util";
 import { LANE_WIDTH, MARGIN_X, MID_ROW_X, ROAD_WIDTH } from "../rules/config";
 import { World } from "../rules/world";
+import { CutoutLayer } from "./cutoutLayer";
+import type { CutoutLibrary } from "./cutoutLibrary";
+import { isCutout } from "./cutouts";
 import { InstancePool } from "./instancePool";
 import type { ModelLibrary } from "./modelLibrary";
 import type { ScenePalette } from "./palette";
@@ -64,6 +68,7 @@ export class Track {
   private readonly housePool: InstancePool;
   private readonly modelPools = new Map<string, InstancePool>();
   private readonly modelMaterial: MeshToonMaterial;
+  private readonly cutoutLayer: CutoutLayer | null;
   private readonly wanted: readonly string[];
   private readonly placements: Placement[] = [];
   private readonly river: boolean;
@@ -80,6 +85,7 @@ export class Track {
     gradient: DataTexture,
     anisotropy: number,
     private readonly library: ModelLibrary | null = null,
+    cutouts: CutoutLibrary | null = null,
   ) {
     this.river = biome.river;
     this.half = biome.river ? RIVER_HALF : ROAD_WIDTH / 2;
@@ -153,6 +159,13 @@ export class Track {
     this.housePool = new InstancePool(stiltHouseGeometry(), toon(), 64);
     this.group.add(this.treePool.mesh, this.factoryPool.mesh, this.housePool.mesh);
     this.modelMaterial = new MeshToonMaterial({ vertexColors: true, gradientMap: gradient, side: DoubleSide });
+    this.cutoutLayer = cutouts === null ? null : new CutoutLayer(cutouts, gradient);
+    if (this.cutoutLayer !== null) this.group.add(this.cutoutLayer.group);
+  }
+
+  /** Contorno de placa dos recortes: alto contraste sem o passe a lápis (com o passe, o contorno vem dele). */
+  setCutoutOutline(visible: boolean, edge: RgbColor): void {
+    this.cutoutLayer?.setOutline(visible, edge);
   }
 
   setPropsVisible(visible: boolean): void {
@@ -196,16 +209,19 @@ export class Track {
 
   private placeProps(world: World): void {
     for (const pool of this.modelPools.values()) pool.begin();
+    this.cutoutLayer?.begin();
     const library = this.library;
     const useModels = this.propsVisible && library !== null && this.wanted.some((name) => library.has(name));
     if (useModels) this.placeModels(world, library);
     for (const pool of this.modelPools.values()) pool.end();
+    this.cutoutLayer?.end();
     this.placeProceduralProps(world, this.propsVisible && !useModels);
   }
 
   private placeModels(world: World, library: ModelLibrary): void {
     const list = this.placements;
-    const has = (name: string): boolean => library.has(name);
+    const cutouts = this.cutoutLayer;
+    const has = (name: string): boolean => library.has(name) || (cutouts !== null && cutouts.has(name));
     const segments = world.segments;
     for (let i = 0; i < segments.length; i++) {
       const z = segments[i] as number;
@@ -215,12 +231,19 @@ export class Track {
       segmentPlacements(this.biome, seg, z, world.segmentGreen(seg), world.segmentSolar(seg), has, list);
       for (let k = 0; k < list.length; k++) {
         const item = list[k] as Placement;
-        const model = library.get(item.model);
-        const pool = this.poolFor(item.model);
-        if (model === undefined || pool === undefined) continue;
         const key = seg * 8 + k * 2 + (item.side > 0 ? 1 : 0);
         const x = item.side * (rowOffset(item.row, this.half) + (hash01(key, 1) - 0.5) * 70);
         const zz = -(z + (item.row === "margin" ? 50 : 0) + hash01(key, 2) * 40);
+        if (isCutout(item.model)) {
+          // desenho da era final: placa de frente para a câmera; do lado direito, espelhada (como no Python)
+          const shade = 0.94 + hash01(key, 5) * 0.12;
+          this.tint.setRGB(shade, shade, shade);
+          cutouts?.add(item.model, x, zz, item.height * item.grow, this.tint, item.side > 0);
+          continue;
+        }
+        const model = library.get(item.model);
+        const pool = this.poolFor(item.model);
+        if (model === undefined || pool === undefined) continue;
         const scale = (item.height * item.grow) / model.height;
         // de frente para a câmera, um pouco virado para a pista
         const yaw = -item.side * 0.4 + (hash01(key, 3) - 0.5) * 0.5;
@@ -292,6 +315,7 @@ export class Track {
     }
     for (const pool of this.modelPools.values()) pool.dispose(); // as geometrias são da biblioteca
     this.modelMaterial.dispose();
+    this.cutoutLayer?.dispose();
     for (const mesh of [this.surface, ...this.banks, ...this.shore]) {
       mesh.geometry.dispose();
       (mesh.material as Material).dispose();
