@@ -1,0 +1,46 @@
+# Histórico de mudanças
+
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [2.0.0] - 2026-12-03
+
+Primeira versão completa do Dobramundo no navegador: dá para jogar por um link, com webcam, mouse ou teclado, e até sem internet depois da primeira visita.
+
+### Novidades da etapa 6 (esta versão)
+
+- **Funciona sem internet.** Depois da primeira visita o jogo abre e voa offline. O site pode ser instalado como aplicativo (tela cheia), com ícone próprio.
+- **Aviso de versão nova.** Quando há atualização, aparece "Nova versão disponível" com o botão "Recarregar". O jogo nunca recarrega sozinho no meio de um voo.
+- **Carrega mais rápido.** O download inicial é de cerca de 460 kB compactados. A câmera (cerca de 20 MB) só é baixada depois do consentimento, e os modelos de cada bioma só quando ele é usado.
+- A versão do jogo aparece discretamente na capa.
+- Medição de desempenho e orçamento de peso conferido a cada alteração (veja `docs/desempenho.md`).
+- Testes também no Firefox e no WebKit (Safari), além do Chromium.
+
+### Etapa 5 - Caatinga e acabamento
+
+- A Caatinga (Petrolina) passa a ser jogável, com cenário, obstáculos, música e aquarelas próprios.
+- Modelos 3D low-poly para cenário, resíduos, vila e peças do piloto.
+- Acabamento em aquarela e lápis sobre papel nas telas e no voo.
+- Opções de acessibilidade: alto contraste, redução de movimento, tempos de permanência e preset calmo.
+
+### Etapa 4 - Vila, mapa, hangar e som
+
+- Escolha, criação, exportação e importação de pilotos (até 8 por navegador), guardados no próprio navegador.
+- Vila com recursos e melhorias, mapa com estrelas, preparação do voo, hangar (aviões, cores, padrões e peças) e opções.
+- Música por bioma e efeitos sonoros.
+
+### Etapa 3 - Controle pelo corpo
+
+- Controle pela webcam com seis segmentos do corpo (pés, tronco em pé, tronco sentado, mão esquerda, mão direita e cabeça), calibração, pausa quando a pessoa sai da imagem e cursor de permanência nos menus.
+- O vídeo é processado só no computador de quem joga e nunca é enviado.
+
+### Etapa 2 - Voo em Manaus
+
+- Voo 3D jogável em Manaus, com teclado e mouse, HUD, pausa e tela de resultado.
+
+### Etapa 1 - Regras do jogo
+
+- Regras do Dobramundo reescritas em TypeScript, com os testes da versão em Python.
+
+### Etapa 0 - Estrutura
+
+- Projeto com Vite, TypeScript, testes, verificação automática (CI) e publicação no GitHub Pages.

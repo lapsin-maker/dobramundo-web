@@ -86,6 +86,12 @@ body {
   color: var(--azul-escuro);
 }
 
+.capa__versao {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
 .capa__erro {
   max-width: 36rem;
   margin: 0;
@@ -1328,7 +1334,7 @@ kbd {
 }
 
 .bioma--breve {
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .bioma h3 {
@@ -2032,4 +2038,40 @@ kbd {
     grid-row: auto;
     max-width: 14rem;
   }
+}
+
+/* ------------------------------------------------------------------ aviso de versão nova */
+.aviso-versao {
+  position: fixed;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: var(--cartao);
+  color: var(--tinta);
+  font-size: 0.9rem;
+  box-shadow: var(--sombra-papel);
+}
+
+.aviso-versao__botao {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--azul);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.aviso-versao__botao--discreto {
+  background: transparent;
+  color: var(--tinta);
+  text-decoration: underline;
 }

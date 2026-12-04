@@ -30,7 +30,10 @@ function pose(page: Page, points: Pose | null): Promise<void> {
   }, points);
 }
 
-async function open(page: Page, query = `teste=1&semente=7&pose=sintetica&${PILOTO_PRONTO}`): Promise<string[]> {
+async function open(
+  page: Page,
+  query = `teste=1&semente=7&qualidade=media&pose=sintetica&${PILOTO_PRONTO}`,
+): Promise<string[]> {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -216,7 +219,7 @@ test("o cursor do corpo aciona um botão da pausa por permanência, com o anel d
 });
 
 test("sem câmera ou sem permissão, a preparação explica e o jogo segue com teclado e mouse", async ({ page }) => {
-  await open(page, `teste=1&semente=7&${PILOTO_PRONTO}`); // fonte real: o Chromium de teste não tem câmera
+  await open(page, `teste=1&semente=7&qualidade=media&${PILOTO_PRONTO}`); // fonte real: o Chromium de teste não tem câmera
   await irParaPreparacao(page);
   await page.getByRole("button", { name: "Cabeça" }).click();
   await page.getByRole("button", { name: "Decolar" }).click();

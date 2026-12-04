@@ -8,6 +8,7 @@ import { FlightView } from "./world/flightView";
 import type { ViewFactory } from "./app/view";
 import { SyntheticPoseSource } from "./input/syntheticPose";
 import { WebcamPoseSource } from "./input/webcam";
+import { registerServiceWorker } from "./pwa";
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -43,3 +44,6 @@ new Game(
   () => synthetic ?? new WebcamPoseSource(),
   { repo, audio },
 ).init();
+
+element("versao").textContent = `Versão ${__APP_VERSION__}`;
+registerServiceWorker();
