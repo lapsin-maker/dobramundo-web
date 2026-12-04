@@ -14,13 +14,16 @@ async function abrirEVoar(page: Page, cidade = "Manaus", extra = ""): Promise<st
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await page.goto(`/?teste=1&semente=7&${PILOTO_PRONTO}${extra}`);
+  // Qualidade média (sem o pós-processamento, lento por software); o primeiro teste pede a alta.
+  await page.goto(
+    `/?teste=1&semente=7&${extra.includes("qualidade=") ? "" : "qualidade=media&"}${PILOTO_PRONTO}${extra}`,
+  );
   await irParaVoo(page, cidade);
   return errors;
 }
 
-test("segurar a seta move o avião e o HUD acompanha", async ({ page }) => {
-  const errors = await abrirEVoar(page);
+test("segurar a seta move o avião e o HUD acompanha (qualidade alta, com o acabamento a lápis)", async ({ page }) => {
+  const errors = await abrirEVoar(page, "Manaus", "&qualidade=alta");
   await expect(page.getByRole("progressbar", { name: "Transformação da cidade" })).toBeVisible();
   await expect(page.getByRole("img", { name: /Vidas: \d de \d/ })).toBeVisible();
   const antes = await page.evaluate(() => ({

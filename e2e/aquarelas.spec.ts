@@ -19,7 +19,7 @@ async function abrir(page: Page): Promise<{ errors: string[]; artes: Map<string,
       artes.set(url.pathname.split("/").pop() ?? "", response.status());
     }
   });
-  await page.goto(`/?teste=1&semente=7&${PILOTO_PRONTO}`);
+  await page.goto(`/?teste=1&semente=7&qualidade=media&${PILOTO_PRONTO}`);
   return { errors, artes };
 }
 

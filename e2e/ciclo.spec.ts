@@ -15,7 +15,7 @@ test("ciclo completo: criar piloto, voar, ver os recursos, melhorar a vila e con
   });
 
   // Capa -> escolha do piloto -> criar piloto novo.
-  await page.goto("/?teste=1&semente=7");
+  await page.goto("/?teste=1&semente=7&qualidade=media");
   await page.getByRole("button", { name: "Jogar", exact: true }).click();
   await expect.poll(() => tela(page)).toBe("perfis");
   await page.getByRole("button", { name: "Novo piloto" }).click();

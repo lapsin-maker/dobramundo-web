@@ -28,7 +28,9 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Navegador para os testes de ponta a ponta
-        run: npx playwright install --with-deps chromium
-      - name: Testes no navegador
+      - name: Orçamento de peso
+        run: node tools/orcamento.mjs
+      - name: Navegadores para os testes de ponta a ponta
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Testes no navegador (Chromium completo; Firefox e WebKit só a fumaça)
         run: npm run test:e2e
