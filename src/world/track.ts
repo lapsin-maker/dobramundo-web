@@ -42,6 +42,10 @@ const RIVER_HALF = 640;
 const BANK_REACH = 9000;
 const MODEL_POOL = 64;
 const NO_TAGS: readonly string[] = [];
+// A cor do material multiplica a textura da água: misturar até o fim apagaria a água (o Negro ficaria
+// preto). No 3D o encontro vai até a metade do caminho; a linha entre as duas águas continua nítida.
+const MEETING_RIGHT = 0.5;
+const MEETING_LEFT = 0.4;
 
 /** Mistura determinística 0..1 a partir de um inteiro (para jitter estável por trecho). */
 export function hash01(n: number, salt: number): number {
@@ -238,11 +242,11 @@ export class Track {
     rightMat.color.copy(base);
     if (meeting.right > 0) {
       this.target.setRGB(RIVER_ENCOUNTER[0] / 255, RIVER_ENCOUNTER[1] / 255, RIVER_ENCOUNTER[2] / 255, SRGBColorSpace);
-      rightMat.color.lerp(this.target.multiplyScalar(gain), meeting.right);
+      rightMat.color.lerp(this.target.multiplyScalar(gain), meeting.right * MEETING_RIGHT);
     }
     if (meeting.left > 0) {
       this.target.setRGB(RIVER_NEGRO[0] / 255, RIVER_NEGRO[1] / 255, RIVER_NEGRO[2] / 255, SRGBColorSpace);
-      leftMat.color.lerp(this.target.multiplyScalar(gain), meeting.left);
+      leftMat.color.lerp(this.target.multiplyScalar(gain), meeting.left * MEETING_LEFT);
     }
   }
 
