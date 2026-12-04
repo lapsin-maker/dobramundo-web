@@ -4,9 +4,15 @@ import { MANEUVERS } from "../content";
 import { FlightRun } from "../rules";
 import { KeyboardControl } from "../input/keys";
 import { PointerControl } from "../input/pointer";
+import type { Command } from "../input/pointer";
 import { BannerList, bannerFor, departureBanner } from "../ui/banners";
 import { FixedStepper } from "./stepper";
 import type { SceneView } from "./view";
+
+/** O corpo (webcam) como fonte de comando: alvo de posição (-1..1) ou null se não está controlando. */
+export interface BodyTarget {
+  target(): Command | null;
+}
 
 export const BIOME_KEY = "amazonia";
 
@@ -36,17 +42,23 @@ export class FlightSession {
   constructor(
     private readonly view: Pick<SceneView, "screenToPlayerPlane">,
     seed: number | null = null,
+    private readonly body: BodyTarget | null = null,
   ) {
     this.run = newRun(seed);
   }
 
-  /** Comando do quadro: teclado (velocidade) tem prioridade; senão o mouse (posição). */
+  /**
+   * Comando do quadro, por prioridade: teclado (velocidade; o do supervisor sempre vence), corpo
+   * (posição, só com o segmento à vista e calibrado) e mouse (posição).
+   */
   command(): { ix: number; iy: number; target: [number, number] | null } {
     if (this.keys.held) {
       this.pointer.yieldToKeyboard();
       const [ix, iy] = this.keys.axes();
       return { ix, iy, target: null };
     }
+    const bodyTarget = this.body?.target() ?? null;
+    if (bodyTarget !== null) return { ix: 0, iy: 0, target: bodyTarget };
     const target = this.pointer.target((x, y) => this.view.screenToPlayerPlane(x, y));
     return { ix: 0, iy: 0, target };
   }

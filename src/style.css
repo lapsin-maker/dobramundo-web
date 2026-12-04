@@ -53,6 +53,7 @@ body {
 .capa {
   position: fixed;
   inset: 0;
+  overflow: auto;
   background: radial-gradient(ellipse at center, rgb(243 234 216 / 0.88) 35%, rgb(243 234 216 / 0.55) 100%);
   display: grid;
   place-content: center;
@@ -118,6 +119,44 @@ kbd {
   font-family: "Fredoka", system-ui, sans-serif;
   font-size: 0.9em;
   line-height: 1.4;
+}
+
+/* ------------------------------------------------- escolha de controle */
+.controle {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: center;
+  max-width: 44rem;
+  padding: 0.5rem 1rem 0.75rem;
+  border-radius: 16px;
+  background: var(--cartao);
+}
+
+.controle__titulo {
+  margin: 0;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.1rem;
+  color: var(--azul-escuro);
+}
+
+.controle__opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.botao--opcao {
+  padding: 0.25rem 1rem;
+  font-size: 1rem;
+}
+
+.botao--escolhido,
+.botao--escolhido:hover {
+  background: var(--azul);
+  color: #fff;
+  border-color: var(--ouro);
+  box-shadow: 0 0 0 3px var(--tinta);
 }
 
 /* ---------------------------------------------------------------- botões */
@@ -584,5 +623,123 @@ kbd {
 
   .banners {
     top: 6.5rem;
+  }
+}
+
+/* ------------------------------------------- câmera, calibração e cursor */
+.painel__lista {
+  margin: 0;
+  padding-left: 1.25rem;
+  text-align: left;
+  font-weight: 700;
+}
+
+.calibracao__controle {
+  margin: 0;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.1rem;
+  color: var(--azul-escuro);
+}
+
+.calibracao__imagem {
+  width: min(320px, 100%);
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border: 3px solid var(--tinta);
+  border-radius: 16px;
+  background: var(--tinta);
+}
+
+.calibracao__barra {
+  width: min(320px, 100%);
+}
+
+.calibracao__estado {
+  margin: 0;
+  min-height: 1.5em;
+  font-weight: 800;
+}
+
+.tela[data-fase="calibrando"][data-visivel="false"] .calibracao__estado {
+  color: #8a1c14;
+}
+
+.tela[data-aviso="true"] .painel__dica {
+  padding: 0.35rem 0.9rem;
+  border-radius: 12px;
+  background: var(--ouro);
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-size: 1.25rem;
+}
+
+.camera-mini {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  gap: 0.3rem;
+  justify-items: end;
+  pointer-events: none;
+}
+
+.camera-mini__imagem {
+  width: 160px;
+  height: 120px;
+  border: 3px solid var(--tinta);
+  border-radius: 12px;
+  background: var(--tinta);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.camera-mini__botao {
+  pointer-events: auto;
+}
+
+.presenca {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--cartao);
+  font-size: 0.9rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.presenca__ponto {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+  background: #2e9e44;
+}
+
+.presenca[data-estado="ausente"] .presenca__ponto {
+  background: #d32f2f;
+}
+
+.presenca[data-estado="calibrando"] .presenca__ponto {
+  background: var(--ouro);
+}
+
+.cursor-corpo {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  width: 60px;
+  height: 60px;
+  pointer-events: none;
+}
+
+.botao--alvo {
+  outline: 4px solid var(--ouro);
+  outline-offset: 3px;
+}
+
+@media (max-height: 640px) {
+  .capa__logo {
+    width: min(260px, 50vw);
   }
 }

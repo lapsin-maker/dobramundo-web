@@ -10,7 +10,7 @@
 
 - [three.js](https://threejs.org/) para o mundo 3D, em estilo papel e aquarela
 - TypeScript e [Vite](https://vite.dev/)
-- MediaPipe Pose para web (a partir da etapa 3): o vídeo da webcam é processado no próprio navegador e não sai do computador
+- [MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) (PoseLandmarker): o vídeo da webcam é processado no próprio navegador e não sai do computador
 - Vitest para as regras do jogo e Playwright para os testes no navegador
 
 ## Rodar localmente
@@ -22,6 +22,8 @@ npm install
 npm run dev
 ```
 
+`npm install` copia os arquivos wasm do MediaPipe para `public/mediapipe/` (`tools/copiar_mediapipe.mjs`, também chamado antes de `dev` e `build`); essa pasta não vai para o Git.
+
 | Comando            | O que faz                                       |
 | ------------------ | ----------------------------------------------- |
 | `npm run dev`      | Servidor de desenvolvimento                     |
@@ -29,6 +31,38 @@ npm run dev
 | `npm run lint`     | ESLint e Prettier                               |
 | `npm run build`    | Site final em `dist/`                           |
 | `npm run test:e2e` | Testes no navegador (Playwright), sobre o build |
+
+## Controles
+
+Na capa, "Como você vai jogar?" escolhe o controle: **Teclado e mouse** ou um de seis segmentos do corpo (pés, tronco em pé, tronco sentado, mão esquerda, mão direita, cabeça).
+
+| Controle                 | Como funciona                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Setas ou WASD (e Espaço) | Movem o avião. O teclado sempre vence os outros controles, para o supervisor assumir quando precisar   |
+| Mouse ou toque           | Aponte sobre a tela: o avião vai até o ponto                                                           |
+| Corpo (webcam)           | Depois de calibrar a postura de repouso (cerca de 2 s parado), o deslocamento do segmento leva o avião |
+| `P` ou `Esc`             | Pausam e retomam                                                                                       |
+
+Prioridade no voo: teclado, depois corpo, depois mouse.
+
+Com o corpo:
+
+- **Consentimento.** Antes de pedir a câmera, o jogo explica o que acontece com a imagem e deixa jogar sem câmera.
+- **Calibração.** Uma prévia espelhada mostra o esqueleto, a instrução do segmento e a contagem dos 2 s de repouso, com aviso se o segmento não está visível.
+- **Presença.** Se o segmento fica fora da câmera por 1,0 s, o voo pausa ("Volte para a frente da câmera"); depois de 1,2 s de volta, ele retoma sozinho. Uma ausência de 3,0 s apaga o repouso e o jogo calibra de novo quando a pessoa volta e fica parada. No voo há uma miniatura opcional da câmera e um indicador de presença.
+- **Menus.** Na capa, na pausa e no resultado, o segmento move um cursor e o botão é escolhido ficando parado sobre ele por 2 s (um anel mostra o progresso). Mouse e teclado continuam funcionando sempre.
+- **Sem câmera, sem permissão ou sem suporte.** A capa mostra uma mensagem clara e o jogo segue com teclado e mouse.
+
+## Privacidade
+
+- O vídeo da webcam é processado **só neste computador**, no navegador. Ele nunca é gravado nem enviado a nenhum servidor.
+- A câmera só é pedida depois do consentimento na tela do jogo e é desligada ao escolher "Teclado e mouse".
+- O detector de pose (MediaPipe) e seus arquivos wasm são servidos pelo próprio site (`public/models/` e `public/mediapipe/`): não há CDN nem chamada a terceiros.
+- O navegador só libera a câmera em conexão segura (HTTPS ou `localhost`).
+
+## Testes sem câmera
+
+Com `?teste=1&pose=sintetica`, uma fonte sintética no lugar da webcam recebe poses por `window.__dobramundo.pose(landmarks | null)`, com os 33 pontos no formato do MediaPipe (`x`, `y`, `z`, `visibility`; `null` = ninguém na imagem). Os testes de ponta a ponta (`e2e/webcam.spec.ts`) usam isso. Detalhes em [docs/controle-corpo.md](docs/controle-corpo.md).
 
 ## Etapas
 
@@ -46,6 +80,7 @@ npm run dev
 
 - [GDD v10](docs/GDD_Dobramundo_v10.pdf)
 - [Regras do jogo em TypeScript](docs/regras.md): módulos, paridade com o Python e a diferença no sorteio
+- [Controle pelo corpo](docs/controle-corpo.md): porte do controle do Python, webcam, presença e permanência
 - [Guia do jogo e arquitetura da versão Python](docs/referencia-python/), referência para o porte
 - [Créditos das aquarelas](docs/creditos-aquarela.txt)
 
