@@ -17,6 +17,7 @@ import {
   skyDecorStart,
   skyWorldPoint,
   horizonVehicleAmount,
+  horizonModelExtent,
 } from "./cutouts";
 import { isKnownModel, segmentPlacements } from "./sceneryPlan";
 import type { Placement } from "./sceneryPlan";
@@ -170,5 +171,22 @@ describe("veículo do horizonte no desafio", () => {
     expect(horizonVehicleAmount("AM_BarcoRegional", 0.95, ["boat"])).toBe(1);
     expect(horizonVehicleAmount("EF_BondeVLT", 0.5, ["boat"])).toBe(0.5);
     expect(horizonVehicleAmount("EF_BondeVLT", 0.5, [])).toBe(0.5);
+  });
+});
+
+describe("barco do horizonte (modelo 3D)", () => {
+  it("a placa do barco tem a proporção do casco (6,01 m por 2,4 m) na altura de referência", () => {
+    const extent = horizonModelExtent(6.01 / 2.4, 22);
+    expect(extent.height).toBe(22);
+    expect(extent.width).toBeCloseTo(55.09, 2);
+  });
+
+  it("o barco não é um recorte e anda para a esquerda com a mesma conta do bonde", () => {
+    expect(isCutout("AM_BarcoRegional")).toBe(false);
+    expect(amazonia.horizonVehicle[0]).toBe("AM_BarcoRegional");
+    const width = horizonModelExtent(6.01 / 2.4, amazonia.horizonVehicle[1]).width;
+    const a = skyCenterPx(500, -amazonia.horizonVehicle[2], 0, 0, amazonia.horizonVehicle[3], width);
+    const b = skyCenterPx(500, -amazonia.horizonVehicle[2], 0.1, 0, amazonia.horizonVehicle[3], width);
+    expect(b).toBeLessThan(a);
   });
 });

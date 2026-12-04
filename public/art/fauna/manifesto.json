@@ -1,0 +1,42 @@
+{
+  "qualidade": 80,
+  "total_bytes": 127220,
+  "desenhos": [
+    {
+      "nome": "fauna_0",
+      "largura": 252,
+      "altura": 256,
+      "bytes": 20538
+    },
+    {
+      "nome": "fauna_1",
+      "largura": 279,
+      "altura": 256,
+      "bytes": 24080
+    },
+    {
+      "nome": "fauna_2",
+      "largura": 366,
+      "altura": 256,
+      "bytes": 22630
+    },
+    {
+      "nome": "fauna_3",
+      "largura": 269,
+      "altura": 256,
+      "bytes": 18090
+    },
+    {
+      "nome": "fauna_4",
+      "largura": 232,
+      "altura": 256,
+      "bytes": 23030
+    },
+    {
+      "nome": "fauna_5",
+      "largura": 273,
+      "altura": 256,
+      "bytes": 18852
+    }
+  ]
+}
