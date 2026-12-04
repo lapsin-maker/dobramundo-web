@@ -15,27 +15,35 @@ export interface BodyTarget {
   target(): Command | null;
 }
 
+/** Bioma de abertura (a vitrine dos menus e o primeiro destino). */
 export const BIOME_KEY = "amazonia";
-/** Biomas jogáveis nesta etapa (a Caatinga entra na etapa 5 e aparece no mapa como "em breve"). */
-export const PLAYABLE_BIOMES: readonly string[] = [BIOME_KEY];
+/** Biomas jogáveis: Amazônia (Manaus) e Caatinga (Petrolina). */
+export const PLAYABLE_BIOMES: readonly string[] = [BIOME_KEY, "caatinga"];
 
-export function biome(): Biome {
-  const found = BIOMES[BIOME_KEY];
-  if (found === undefined) throw new Error(`bioma ${BIOME_KEY} não encontrado`);
+export function biome(key: string = BIOME_KEY): Biome {
+  const found = BIOMES[key];
+  if (found === undefined) throw new Error(`bioma ${key} não encontrado`);
   return found;
+}
+
+/** Bioma pedido, se for jogável; senão o de abertura. */
+export function playableBiomeKey(key: string | undefined): string {
+  return key !== undefined && PLAYABLE_BIOMES.includes(key) ? key : BIOME_KEY;
 }
 
 /** O que muda o voo: modo e opções do FlightRun (vêm do perfil) e o aviso de cada acontecimento. */
 export interface SessionSetup {
+  /** Bioma do voo (padrão: Amazônia). */
+  biomeKey?: string;
   mode?: string;
   run?: FlightRunOptions;
   onEvent?: (name: string, data: unknown) => void;
 }
 
-/** Cria o voo de Manaus: sem opções, modo Normal com abertura didática, como no Python. */
+/** Cria o voo do bioma: sem opções, modo Normal com abertura didática, como no Python. */
 export function newRun(seed: number | null, setup: SessionSetup = {}): FlightRun {
   const options: FlightRunOptions = setup.run ?? { intro: true, maneuvers: MANEUVERS };
-  return new FlightRun(biome(), setup.mode ?? "normal", { ...options, seed });
+  return new FlightRun(biome(playableBiomeKey(setup.biomeKey)), setup.mode ?? "normal", { ...options, seed });
 }
 
 /** Um voo em andamento: junta as regras, a entrada, o passo fixo e os banners (sem DOM). */

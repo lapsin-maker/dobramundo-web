@@ -18,7 +18,7 @@ export interface BiomeCard {
   stars: number;
   /** Transformação da cidade já conseguida (0 a 100). */
   percent: number;
-  /** Só a Amazônia nesta etapa; a Caatinga mostra "Em breve". */
+  /** Amazônia e Caatinga voam; os demais biomas mostram "Em breve". */
   playable: boolean;
   requiredParts: PartRequirement[];
 }

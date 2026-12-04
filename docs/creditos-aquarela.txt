@@ -27,3 +27,18 @@ como textura abstrata de pigmento e papel. O mapa usa silhueta, regiões e
 destinos definidos pelo código; a imagem não é uma fonte geográfica.
 Prompt completo e registro: generation_v17_map.json. A variante de runtime é
 preparada em tools/prepare_assets.py; a fonte original permanece neste diretório.
+
+Versão web (etapa 5): as telas fora do voo usam cópias em WebP (qualidade 80, até
+1920 px) das mesmas aquarelas preparadas para a versão Python, geradas por
+tools/converter_aquarelas.py e listadas em public/art/manifesto.json:
+- vila_inicio, vila_meio, vila_final: vila industrial, de transição e solarpunk
+  (village_industrial_v3, village_transition_v3, village_final);
+- mapa_pigmento: textura abstrata de pigmento e papel dentro da silhueta do mapa
+  (map_pigment_v17); o contorno e os destinos vêm do código, não da imagem;
+- viagem_amazonia, viagem_caatinga: miniaturas das paisagens de viagem (travel_*);
+- historia_cidade, historia_jornal, historia_dobra, historia_lancamento: as quatro
+  páginas da abertura (story_*);
+- fundo_amazonia, fundo_caatinga: fundos de papel de perfis e hangar (amazonia_0,
+  caatinga_0), sob um véu de papel.
+Mesma origem, mesma licença (CC BY 4.0) e mesmo crédito do restante deste arquivo.
+A textura de papel e as bordas de recorte são feitas só com CSS.

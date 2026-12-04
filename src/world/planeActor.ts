@@ -13,7 +13,7 @@ import {
   MeshToonMaterial,
   SphereGeometry,
 } from "three";
-import type { DataTexture } from "three";
+import type { DataTexture, Texture } from "three";
 import { MANEUVER_STYLES } from "../content";
 import {
   HIT_FLASH_S,
@@ -25,10 +25,22 @@ import {
 } from "../rules/config";
 import type { FlightRun } from "../rules/run";
 import { clamp } from "../rules/util";
-import { paperPlaneGeometry } from "./paperPlane";
+import { PENCIL_COLOR } from "./contrast";
+import type { ContrastLook } from "./contrast";
+import type { ModelLibrary } from "./modelLibrary";
+import { paperPlaneModelGeometry } from "./paperPlane";
+import { FLIGHT_BODY_MODEL, pilotKey, pilotModels, pilotTints, tintForPart } from "./pilotLook";
+import { paperCss, planeTexture } from "./planeTexture";
+import { DEFAULT_PLANE_LOOK } from "./sceneConfig";
+import type { PlaneLook } from "./sceneConfig";
 import { groundDisc } from "./shapes";
 
 const DEG = Math.PI / 180;
+/** Metros do GLB do piloto para o mundo: uns 40 de altura sentado. */
+const PILOT_SCALE = 21;
+const PLANE_SPAN = PLANE_WIDTH * 0.78;
+const PLANE_LENGTH = 100;
+const KEEL_DEPTH = 0.18;
 
 export interface PlanePose {
   /** Posição no mundo (x lateral, y altura, profundidade z). */
@@ -85,26 +97,45 @@ export class PlaneActor {
   readonly shadow: Mesh;
   private readonly body = new Group();
   private readonly paper: MeshToonMaterial;
+  private readonly wings: Mesh;
+  private readonly edges: LineSegments;
+  private readonly edgeMaterial = new LineBasicMaterial({ color: 0x27345c });
+  private readonly pilot = new Group();
+  private readonly fallbackPilot = new Group();
   private readonly bubble: Mesh;
   private readonly pose: PlanePose = { x: 0, y: 0, z: PLAYER_Z, roll: 0, pitch: 0, depthScale: 1 };
   private readonly flash = new Color();
+  private readonly gradient: DataTexture;
+  private pilotMaterials: MeshToonMaterial[] = [];
+  private texture: Texture | null = null;
+  private planeKey = "";
+  private pilotWanted = "";
+  private pilotBuilt = "";
+  private pilotChoice: Readonly<Record<string, string>> = {};
+  private seenVersion = -1;
   private calm = false;
+  private strong = true;
 
-  constructor(gradient: DataTexture) {
-    const geometry = paperPlaneGeometry(PLANE_WIDTH * 0.78, 100, 18);
+  constructor(
+    gradient: DataTexture,
+    private readonly library: ModelLibrary | null = null,
+  ) {
+    this.gradient = gradient;
     this.paper = new MeshToonMaterial({ color: 0xf7f1e3, gradientMap: gradient, side: DoubleSide });
-    const wings = new Mesh(geometry, this.paper);
-    const edges = new LineSegments(new EdgesGeometry(geometry, 20), new LineBasicMaterial({ color: 0x27345c }));
-    this.body.add(wings, edges);
+    const geometry = paperPlaneModelGeometry("dart", PLANE_SPAN, PLANE_LENGTH, KEEL_DEPTH);
+    this.wings = new Mesh(geometry, this.paper);
+    this.edges = new LineSegments(new EdgesGeometry(geometry, 20), this.edgeMaterial);
+    this.body.add(this.wings, this.edges);
 
-    // piloto: cabeça e mochila laranja, só para dar escala
+    // piloto de reserva (enquanto os GLB não chegam): cabeça e mochila laranja, só para dar escala
     const skin = new MeshToonMaterial({ color: 0x6b4328, gradientMap: gradient });
     const bag = new MeshToonMaterial({ color: 0xff8a3d, gradientMap: gradient });
     const head = new Mesh(new SphereGeometry(9, 10, 8), skin);
     head.position.set(0, 20, 8);
     const torso = new Mesh(new BoxGeometry(17, 13, 14), bag);
     torso.position.set(0, 9, 14);
-    this.body.add(head, torso);
+    this.fallbackPilot.add(head, torso);
+    this.body.add(this.fallbackPilot, this.pilot);
     this.group.add(this.body);
 
     this.bubble = new Mesh(
@@ -120,6 +151,7 @@ export class PlaneActor {
       new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }),
     );
     this.shadow.renderOrder = -4;
+    this.setLook(DEFAULT_PLANE_LOOK, {});
   }
 
   /** Modo calmo (movimento reduzido ou qualidade baixa): sem balanço nem piscar. */
@@ -127,20 +159,97 @@ export class PlaneActor {
     this.calm = calm;
   }
 
+  /** Efeitos fortes desligados: sem piscar depois da batida e clarão bem mais fraco. */
+  setStrongEffects(strong: boolean): void {
+    this.strong = strong;
+  }
+
+  /** Contorno do avião: mais escuro no alto contraste. */
+  setContrast(look: ContrastLook): void {
+    const c = look.enabled ? look.edgeColor : PENCIL_COLOR;
+    this.edgeMaterial.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, "srgb");
+  }
+
+  /** Dobradura, cor e padrão do hangar e escolhas do piloto; só refaz o que mudou. */
+  setLook(plane: PlaneLook, pilot: Readonly<Record<string, string>>): void {
+    const key = `${plane.model}|${plane.color}|${plane.pattern}`;
+    if (key !== this.planeKey) {
+      this.planeKey = key;
+      const geometry = paperPlaneModelGeometry(plane.model, PLANE_SPAN, PLANE_LENGTH, KEEL_DEPTH);
+      this.wings.geometry.dispose();
+      this.edges.geometry.dispose();
+      this.wings.geometry = geometry;
+      this.edges.geometry = new EdgesGeometry(geometry, 20);
+      this.texture?.dispose();
+      this.texture = planeTexture(plane.pattern, plane.color);
+      this.paper.map = this.texture;
+      if (this.texture === null) this.paper.color.set(paperCss(plane.color));
+      else this.paper.color.set(0xffffff);
+      this.paper.needsUpdate = true;
+    }
+    const wanted = pilotKey(pilot);
+    if (wanted !== this.pilotWanted) {
+      this.pilotWanted = wanted;
+      this.pilotChoice = pilot;
+      this.pilotBuilt = ""; // refaz o piloto no próximo quadro
+    }
+  }
+
+  /** Monta o piloto com os GLB que já chegaram; refaz quando chega modelo novo ou o visual muda. */
+  private syncPilot(): void {
+    const library = this.library;
+    if (library === null) return;
+    const names = pilotModels(this.pilotChoice).filter((name) => library.has(name));
+    const built = `${this.pilotWanted}#${names.join(",")}`;
+    if (built === this.pilotBuilt) return;
+    this.pilotBuilt = built;
+    this.clearPilot();
+    if (!names.includes(FLIGHT_BODY_MODEL)) return; // sem corpo, fica o piloto de reserva
+    const tints = pilotTints(this.pilotChoice);
+    let minY = Infinity;
+    for (const name of names) {
+      const model = library.get(name);
+      if (model === undefined) continue;
+      minY = Math.min(minY, model.box.min.y);
+      for (const part of model.parts) {
+        const tint = tintForPart(part.name, tints);
+        const material = new MeshToonMaterial({ vertexColors: true, gradientMap: this.gradient, side: DoubleSide });
+        if (tint !== null) material.color.setRGB(tint[0] / 255, tint[1] / 255, tint[2] / 255, "srgb");
+        this.pilotMaterials.push(material);
+        this.pilot.add(new Mesh(part.geometry, material));
+      }
+    }
+    this.pilot.scale.setScalar(PILOT_SCALE);
+    this.pilot.position.set(0, -minY * PILOT_SCALE + 2, 12);
+    this.fallbackPilot.visible = false;
+  }
+
+  private clearPilot(): void {
+    this.pilot.clear(); // as geometrias são da biblioteca
+    for (const material of this.pilotMaterials) material.dispose();
+    this.pilotMaterials = [];
+    this.fallbackPilot.visible = true;
+  }
+
   update(run: FlightRun, time: number): void {
+    const library = this.library;
+    if (library !== null && (library.version !== this.seenVersion || this.pilotBuilt === "")) {
+      this.seenVersion = library.version;
+      this.syncPilot();
+    }
     const p = planePose(run.player, time, this.calm, this.pose);
     this.group.position.set(p.x, p.y, -p.z);
     this.body.rotation.set(p.pitch, 0, p.roll);
 
-    // pisca depois da colisão (como o Python); em modo calmo, só o clarão avermelhado
-    const blink = !this.calm && run.invulnerableTimer > 0 && Math.floor(time * 14) % 2 === 1;
+    // pisca depois da colisão (como o Python); em modo calmo ou sem efeitos fortes, só o clarão avermelhado
+    const blink = !this.calm && this.strong && run.invulnerableTimer > 0 && Math.floor(time * 14) % 2 === 1;
     this.group.visible = !blink;
-    const hit = clamp(run.hitFlashTimer / HIT_FLASH_S, 0, 1);
+    const hit = clamp(run.hitFlashTimer / HIT_FLASH_S, 0, 1) * (this.strong ? 1 : 0.3);
     this.flash.setRGB(0.9 * hit, 0.1 * hit, 0.05 * hit);
     this.paper.emissive.copy(this.flash);
 
     const shield = run.shieldTimer > 0;
-    this.bubble.visible = shield && (run.shieldTimer > 1.2 || Math.floor(time * 8) % 2 === 0);
+    this.bubble.visible = shield && (run.shieldTimer > 1.2 || this.calm || Math.floor(time * 8) % 2 === 0);
 
     // sombra no chão: menor e mais fraca com a altura
     const width = PLANE_WIDTH * (1.1 - run.player.y / 800) * 0.5;
@@ -148,5 +257,14 @@ export class PlaneActor {
     this.shadow.scale.set(width, 1, width * 0.62);
     (this.shadow.material as MeshBasicMaterial).opacity = (clamp(150 - run.player.y * 0.5, 40, 150) / 255) * 0.7;
     this.shadow.visible = this.group.visible || this.calm;
+  }
+
+  dispose(): void {
+    this.clearPilot();
+    this.texture?.dispose();
+    this.wings.geometry.dispose();
+    this.edges.geometry.dispose();
+    this.paper.dispose();
+    this.edgeMaterial.dispose();
   }
 }

@@ -33,7 +33,7 @@ test("ciclo completo: criar piloto, voar, ver os recursos, melhorar a vila e con
   // Voar: vila -> mapa -> preparação -> voo (teclado e mouse).
   await page.getByRole("button", { name: "Voar", exact: true }).click();
   await expect.poll(() => tela(page)).toBe("mapa");
-  await expect(page.getByText("Em breve", { exact: true })).toBeVisible(); // a Caatinga ainda não voa
+  await expect(page.getByRole("button", { name: "Voar em Petrolina" })).toBeVisible(); // a Caatinga também voa
   await page.getByRole("button", { name: "Voar em Manaus" }).click();
   await expect.poll(() => estado(page)).toBe("preparacao");
   await page.getByRole("button", { name: "Decolar" }).click();

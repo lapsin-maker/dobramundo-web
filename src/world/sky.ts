@@ -122,6 +122,7 @@ export class SkyBackdrop {
   private readonly tmpA = new Color();
   private readonly tmpB = new Color();
   private cloudsVisible = true;
+  private reducedMotion = false;
 
   constructor() {
     const geometry = skyGeometry();
@@ -176,6 +177,11 @@ export class SkyBackdrop {
     this.cloudsVisible = visible;
   }
 
+  /** Movimento reduzido: as nuvens ficam paradas. */
+  setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = reduced;
+  }
+
   update(p: ScenePalette, camX: number, time: number, green: number, solar: number): void {
     // gradiente: cada linha mistura horizonte e topo
     SKY_STOPS.forEach(([, k], r) => {
@@ -203,7 +209,7 @@ export class SkyBackdrop {
       const i = cloud.userData["seed"] as number;
       const cz = 3050 - (i % 3) * 120;
       const span = cz * 3.2;
-      const drift = (time * (SKY_DRIFT_PX * 3000 + i * 4) + i * 1130) % span;
+      const drift = ((this.reducedMotion ? 0 : time) * (SKY_DRIFT_PX * 3000 + i * 4) + i * 1130) % span;
       cloud.position.set(camX * 0.95 - span / 2 + drift, CAMERA_HEIGHT + 500 + ((i * 337) % 900), -cz);
       cloud.scale.set(1300 + (i % 4) * 300, 280 + (i % 3) * 90, 1);
       const material = cloud.material as MeshBasicMaterial;

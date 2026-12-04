@@ -60,6 +60,48 @@ export function createPalette(): ScenePalette {
 
 const scratch = new Color();
 
+/** Tons das silhuetas distantes: [ar poluído, ar limpo] para floresta/mata, cidade e torres solarpunk. */
+export interface FarTheme {
+  forest: readonly [Rgb, Rgb];
+  city: readonly [Rgb, Rgb];
+  solar: readonly [Rgb, Rgb];
+}
+
+export const DEFAULT_FAR_THEME: FarTheme = {
+  forest: [
+    [44, 74, 58],
+    [38, 112, 72],
+  ],
+  city: [
+    [58, 58, 62],
+    [96, 112, 120],
+  ],
+  solar: [
+    [90, 150, 130],
+    [120, 196, 170],
+  ],
+};
+
+/** Horizonte da Caatinga: arbustos secos de oliva e terra, cidade de barro, torres claras de areia. */
+const CAATINGA_FAR_THEME: FarTheme = {
+  forest: [
+    [96, 84, 52],
+    [122, 130, 68],
+  ],
+  city: [
+    [78, 64, 50],
+    [124, 104, 84],
+  ],
+  solar: [
+    [160, 150, 100],
+    [196, 206, 130],
+  ],
+};
+
+export function farThemeFor(biomeKey: string): FarTheme {
+  return biomeKey === "caatinga" ? CAATINGA_FAR_THEME : DEFAULT_FAR_THEME;
+}
+
 /** Mistura em sRGB (como o Python) e grava na cor de trabalho do three.js. */
 export function mixInto(out: Color, a: Rgb, b: Rgb, t: number): Color {
   const u = clamp(t, 0, 1);
@@ -87,6 +129,7 @@ export function computePalette(
   mix: number,
   visual: number,
   haze: Rgb,
+  far: FarTheme = DEFAULT_FAR_THEME,
 ): ScenePalette {
   const m = smoothstep(mix);
   const clarity = smoothstep((visual - POLLUTION_CLEAR_START) / (POLLUTION_CLEAR_END - POLLUTION_CLEAR_START));
@@ -117,9 +160,9 @@ export function computePalette(
   out.hemiGround.lerp(out.bank, 0.4);
 
   // silhuetas: floresta verde-azulada, cidade cinza, torres solarpunk claras
-  mixInto(out.forestFar, [44, 74, 58], [38, 112, 72], clarity);
-  mixInto(out.cityFar, [58, 58, 62], [96, 112, 120], clarity);
-  mixInto(out.solarFar, [90, 150, 130], [120, 196, 170], clarity);
+  mixInto(out.forestFar, far.forest[0], far.forest[1], clarity);
+  mixInto(out.cityFar, far.city[0], far.city[1], clarity);
+  mixInto(out.solarFar, far.solar[0], far.solar[1], clarity);
   return out;
 }
 

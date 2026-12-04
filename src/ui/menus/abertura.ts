@@ -2,6 +2,7 @@
 
 import { PAGE_DURATIONS } from "../../content";
 import { h, s, setText } from "../dom";
+import { STORY_ART, artImage, preload } from "./aquarela";
 import { FOLD_STEPS, INTRO_CAPTIONS } from "../texts";
 import { MenuView, menuButton } from "./base";
 import type { MenuHost } from "./base";
@@ -97,7 +98,7 @@ export class IntroView extends MenuView {
     this.caption = h("p", { class: "abertura__legenda", role: "status", "aria-live": "polite" }, this.captionText());
     this.fold = h("p", { class: "abertura__passo", hidden: this.page !== 2 }, this.foldText());
     this.content.replaceChildren(
-      h("div", { class: "abertura" }, illustration(this.page), this.caption, this.fold),
+      h("div", { class: "abertura" }, this.picture(), this.caption, this.fold),
       h("p", { class: "abertura__pagina", "aria-hidden": "true" }, `${this.page + 1} / ${PAGE_DURATIONS.length}`),
       h(
         "div",
@@ -110,6 +111,26 @@ export class IntroView extends MenuView {
         menuButton("Pular", () => this.host.finishIntro(), { foco: "pular" }),
       ),
     );
+  }
+
+  /** Página pintada; se a imagem não chegar, o desenho simples de reserva ocupa o lugar. */
+  private picture(): HTMLElement {
+    const name = STORY_ART[this.page];
+    const frame = h("div", {
+      class: "abertura__quadro recorte",
+      "data-pagina": String(this.page),
+      "aria-hidden": "true",
+    });
+    if (name === undefined) {
+      frame.append(illustration(this.page));
+      return frame;
+    }
+    const img = artImage(name, "abertura__pintura");
+    img.addEventListener("error", () => frame.replaceChildren(illustration(this.page)), { once: true });
+    frame.append(img);
+    const next = STORY_ART[this.page + 1];
+    if (next !== undefined) preload([next]);
+    return frame;
   }
 
   private go(step: number): void {

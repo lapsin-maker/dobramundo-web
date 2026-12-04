@@ -15,6 +15,7 @@ import {
 import type { Color, Option } from "../../content";
 import { VILLAGE_SLOTS } from "../../app/village";
 import { h, s } from "../dom";
+import { artUrl } from "./aquarela";
 
 const css = (c: Color | null, fallback = "#f5e9d2"): string => (c === null ? fallback : `rgb(${c.join(",")})`);
 const colorOf = (options: readonly Option[], key: string): string => css(findOption(options, key).color);
@@ -595,16 +596,32 @@ export function brazilMap(focus: string | null, stars: Readonly<Record<string, n
     role: "img",
     "aria-label": "Mapa do Brasil",
   }) as SVGSVGElement;
+  // pigmento de aquarela dentro da silhueta; as regiões entram como lavagens translúcidas por cima
   svg.append(
-    s("polygon", {
-      points: points(BRAZIL),
-      fill: css(BIOME_MAP_COLORS["cerrado"] ?? null),
-      stroke: "#12284f",
-      "stroke-width": 3,
+    s("defs", {}, s("clipPath", { id: "mapa-brasil" }, s("polygon", { points: points(BRAZIL) }))),
+    s("polygon", { points: points(BRAZIL), fill: "#f3ead8" }),
+    s("image", {
+      href: artUrl("mapa_pigmento"),
+      x: 0,
+      y: 0,
+      width: MAP_W,
+      height: MAP_H,
+      preserveAspectRatio: "xMidYMid slice",
+      "clip-path": "url(#mapa-brasil)",
+      class: "mapa-svg__pigmento",
+      "data-arte": "mapa_pigmento",
     }),
   );
   for (const [key, region] of Object.entries(REGIONS)) {
-    svg.append(s("polygon", { points: points(region), fill: css(BIOME_MAP_COLORS[key] ?? null), opacity: 0.92 }));
+    svg.append(
+      s("polygon", {
+        points: points(region),
+        fill: css(BIOME_MAP_COLORS[key] ?? null),
+        opacity: 0.55,
+        "clip-path": "url(#mapa-brasil)",
+        class: "mapa-svg__regiao",
+      }),
+    );
   }
   svg.append(s("polygon", { points: points(BRAZIL), fill: "none", stroke: "#12284f", "stroke-width": 3 }));
   for (const key of BIOME_ORDER) {
@@ -615,7 +632,16 @@ export function brazilMap(focus: string | null, stars: Readonly<Record<string, n
     svg.append(
       s("circle", { cx: x, cy: y, r: active ? 17 : 13, fill: "#fff" }),
       s("circle", { cx: x, cy: y, r: active ? 13 : 9, fill: active ? "#f28c28" : "#174a6e" }),
-      s("text", { x: x + 20, y: y - 10, class: "mapa-svg__cidade" }, `${biome.city} · ${stars[key] ?? 0}/3`),
+      s(
+        "text",
+        {
+          x: x > MAP_W * 0.6 ? x - 20 : x + 20,
+          y: y - 10,
+          class: "mapa-svg__cidade",
+          "text-anchor": x > MAP_W * 0.6 ? "end" : "start",
+        },
+        `${biome.city} · ${stars[key] ?? 0}/3`,
+      ),
     );
   }
   return svg;

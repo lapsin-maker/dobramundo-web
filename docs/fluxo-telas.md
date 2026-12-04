@@ -53,3 +53,7 @@ Depois de cada voo (recursos, pontos, estrelas, recorde, histórico), compra, me
 - Só a Amazônia é jogável. A Caatinga entra na etapa 5.
 - O tutorial do Python não foi portado.
 - Importar um piloto pelo cursor do corpo depende do navegador aceitar a escolha de arquivo sem clique real.
+
+## Aquarelas nas telas (etapa 5)
+
+`tools/converter_aquarelas.py` converte as aquarelas da versão Python para `public/art/*.webp` (com `manifesto.json`). `src/ui/menus/aquarela.ts` cuida dos endereços (`BASE_URL`), do `loading="lazy"` e do pré-carregamento da próxima tela, sem tocar na capa. Vila: início, meio e final se misturam com o progresso das obras (só as camadas visíveis são baixadas); mapa: pigmento dentro do Brasil e miniaturas de viagem; abertura: uma página pintada por quadro; perfis e hangar: fundo de papel sob véu. Se uma imagem falhar, a vila e a abertura voltam ao desenho em SVG. Alto contraste atenua os fundos, tira os recortes e usa contornos grossos; reduzir movimento (classe e `prefers-reduced-motion`) desliga as transições.

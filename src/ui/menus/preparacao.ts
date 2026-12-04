@@ -1,6 +1,5 @@
 /** Preparação do voo: ritmo (Normal ou Difícil), controle e decolagem. */
 
-import { BIOME_KEY } from "../../app/session";
 import { BIOMES } from "../../content";
 import { MODE_LABELS } from "../../save/profile";
 import { ControlPicker } from "../controle";
@@ -31,7 +30,7 @@ export class PreparationView extends MenuView {
 
   protected render(): void {
     const profile = this.host.profile;
-    const biome = BIOMES[BIOME_KEY];
+    const biome = BIOMES[this.host.biomeKey];
     this.picker.select(this.host.controlKey);
     const modes = h("div", { class: "controle__opcoes", role: "group", "aria-label": "Ritmo do voo" });
     for (const mode of ["normal", "dificil"]) {

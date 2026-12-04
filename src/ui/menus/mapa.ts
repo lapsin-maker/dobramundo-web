@@ -1,11 +1,19 @@
-/** Mapa dos biomas: destino, estrelas e transformação da cidade. A Caatinga aparece como "em breve". */
+/** Mapa dos biomas: destino, estrelas e transformação da cidade. Amazônia e Caatinga voam; os demais aparecem "em breve". */
 
 import { biomeCards } from "../../app/mapModel";
 import { LOCKED_BIOMES } from "../../content";
 import { h } from "../dom";
+import { artImage } from "./aquarela";
+import type { ArtName } from "./aquarela";
 import { brazilMap } from "./art";
 import { MenuView, menuButton, progressBar, starsRow } from "./base";
 import type { MenuHost } from "./base";
+
+/** Miniatura pintada da viagem de cada bioma (só Amazônia e Caatinga têm aquarela). */
+function travelArt(key: string): Node | "" {
+  const name: ArtName | null = key === "amazonia" ? "viagem_amazonia" : key === "caatinga" ? "viagem_caatinga" : null;
+  return name === null ? "" : artImage(name, "bioma__viagem");
+}
 
 export class MapView extends MenuView {
   constructor(host: MenuHost) {
@@ -38,6 +46,7 @@ export class MapView extends MenuView {
         h(
           "li",
           { class: card.playable ? "bioma" : "bioma bioma--breve", "data-bioma": card.key },
+          travelArt(card.key),
           h("h3", {}, `${card.city} · ${card.name}`),
           starsRow(card.stars),
           h("span", { class: "bioma__cidade" }, `Cidade transformada ${card.percent}%`),

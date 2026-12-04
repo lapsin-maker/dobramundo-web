@@ -9,6 +9,7 @@ import { totalStars } from "../../save/profile";
 import { h } from "../dom";
 import { TIPS } from "../texts";
 import { upgradeBadge, villageScene } from "./art";
+import { paintedVillage } from "./aquarela";
 import { MenuView, WASTE_NAMES, menuButton, progressBar, resourceChips, starsRow } from "./base";
 import type { MenuHost } from "./base";
 
@@ -74,7 +75,13 @@ export class VillageView extends MenuView {
     const tip = TIPS[profile.voos % TIPS.length] ?? "";
     this.content.replaceChildren(
       header,
-      h("div", { class: "vila__cena" }, villageScene(profile.vila, progress)),
+      h(
+        "div",
+        { class: "vila__cena recorte" },
+        paintedVillage(progress, `Desenho da vila, ${percent}% sustentável`, () =>
+          villageScene(profile.vila, progress),
+        ),
+      ),
       body,
       nav,
       h("p", { class: "menu__dica" }, tip),
