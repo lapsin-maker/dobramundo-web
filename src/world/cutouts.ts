@@ -125,3 +125,12 @@ export function skyWorldPoint(camX: number, px: number, py: number, z: number): 
 export function skyDecorStart(i: number, count: number): number {
   return (i * DECOR_CYCLE) / Math.max(1, count) + 120 * i;
 }
+
+/**
+ * Opacidade do veículo do horizonte: num desafio com barco (Manaus) ou bonde (Petrolina), ele aparece
+ * um pouco mais (×1,15), como `draw_horizon_vehicle` no Python.
+ */
+export function horizonVehicleAmount(name: string, amount: number, tags: readonly string[]): number {
+  const themed = (name.startsWith("AM_") && tags.includes("boat")) || (name === "EF_BondeVLT" && tags.includes("tram"));
+  return themed ? Math.min(1, amount * 1.15) : amount;
+}

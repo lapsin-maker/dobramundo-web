@@ -30,6 +30,7 @@ const TRACK_LENGTH = TRACK_FAR - TRACK_NEAR;
 const RIVER_HALF = 640;
 const BANK_REACH = 9000;
 const MODEL_POOL = 64;
+const NO_TAGS: readonly string[] = [];
 
 /** Mistura determinística 0..1 a partir de um inteiro (para jitter estável por trecho). */
 export function hash01(n: number, salt: number): number {
@@ -223,12 +224,13 @@ export class Track {
     const cutouts = this.cutoutLayer;
     const has = (name: string): boolean => library.has(name) || (cutouts !== null && cutouts.has(name));
     const segments = world.segments;
+    const tags = world.challengeTheme?.decorations ?? NO_TAGS;
     for (let i = 0; i < segments.length; i++) {
       const z = segments[i] as number;
       if (z < 30) continue;
       const seg = world.segmentBase + i;
       list.length = 0;
-      segmentPlacements(this.biome, seg, z, world.segmentGreen(seg), world.segmentSolar(seg), has, list);
+      segmentPlacements(this.biome, seg, z, world.segmentGreen(seg), world.segmentSolar(seg), has, list, tags);
       for (let k = 0; k < list.length; k++) {
         const item = list[k] as Placement;
         const key = seg * 8 + k * 2 + (item.side > 0 ? 1 : 0);

@@ -8,7 +8,15 @@
 import { Color, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import type { Biome } from "../content";
 import type { CutoutLibrary } from "./cutoutLibrary";
-import { SKY_CUTOUT_Z, cutoutExtent, isCutout, skyCenterPx, skyDecorStart, skyWorldPoint } from "./cutouts";
+import {
+  SKY_CUTOUT_Z,
+  cutoutExtent,
+  horizonVehicleAmount,
+  isCutout,
+  skyCenterPx,
+  skyDecorStart,
+  skyWorldPoint,
+} from "./cutouts";
 import type { ScenePalette } from "./palette";
 import { DECOR_CYCLE, FOV, HORIZON_Y } from "../rules/config";
 
@@ -98,8 +106,11 @@ export class SkyCutoutLayer {
     });
   }
 
-  /** `solar`: parcela solarpunk 0..1 (opacidade); `time` já vem parado em movimento reduzido. */
-  update(p: ScenePalette, camX: number, time: number, solar: number): void {
+  /**
+   * `solar`: parcela solarpunk 0..1 (opacidade); `time` já vem parado em movimento reduzido; `tags`: decorações
+   * do desafio comunitário (o veículo do horizonte aparece mais quando combina com o tema).
+   */
+  update(p: ScenePalette, camX: number, time: number, solar: number, tags: readonly string[] = []): void {
     this.sync();
     const show = this.visible && solar > 0.01;
     const k = SKY_CUTOUT_Z / FOV; // pixel de referência -> mundo, nessa profundidade
@@ -113,7 +124,7 @@ export class SkyCutoutLayer {
       item.mesh.position.set(centre.x, centre.y, -SKY_CUTOUT_Z);
       item.mesh.scale.set(ref.width * k, ref.height * k, 1);
       item.material.color.copy(this.white).lerp(this.tint.copy(p.skyHorizon), item.haze);
-      item.material.opacity = solar;
+      item.material.opacity = item.top === null ? horizonVehicleAmount(item.name, solar, tags) : solar;
     }
   }
 

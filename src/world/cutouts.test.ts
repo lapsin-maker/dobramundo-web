@@ -16,6 +16,7 @@ import {
   skyCutouts,
   skyDecorStart,
   skyWorldPoint,
+  horizonVehicleAmount,
 } from "./cutouts";
 import { isKnownModel, segmentPlacements } from "./sceneryPlan";
 import type { Placement } from "./sceneryPlan";
@@ -160,5 +161,14 @@ describe("céu", () => {
     expect(skyDecorStart(0, 3)).toBe(0);
     expect(skyDecorStart(1, 3)).toBeCloseTo(DECOR_CYCLE / 3 + 120, 9);
     expect(skyDecorStart(2, 3)).toBeGreaterThan(skyDecorStart(1, 3));
+  });
+});
+
+describe("veículo do horizonte no desafio", () => {
+  it("barco em Manaus e bonde em Petrolina aparecem 15% mais, até 1", () => {
+    expect(horizonVehicleAmount("EF_BondeVLT", 0.5, ["tram"])).toBeCloseTo(0.575);
+    expect(horizonVehicleAmount("AM_BarcoRegional", 0.95, ["boat"])).toBe(1);
+    expect(horizonVehicleAmount("EF_BondeVLT", 0.5, ["boat"])).toBe(0.5);
+    expect(horizonVehicleAmount("EF_BondeVLT", 0.5, [])).toBe(0.5);
   });
 });

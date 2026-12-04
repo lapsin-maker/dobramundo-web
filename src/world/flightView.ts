@@ -200,7 +200,13 @@ export class FlightView {
 
     this.sky.update(p, this.camX, this.time, world.greenShare(), world.solarShare());
     this.track.update(p, world, this.time);
-    this.skyCutouts.update(p, this.camX, this.access.reduzirMovimento ? 0 : this.time, world.solarShare());
+    this.skyCutouts.update(
+      p,
+      this.camX,
+      this.access.reduzirMovimento ? 0 : this.time,
+      world.solarShare(),
+      world.challengeTheme?.decorations,
+    );
     this.entities.update(run, this.time);
     this.plane.update(run, this.time);
     if (this.post !== null && this.postActive()) {
