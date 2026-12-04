@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const modelo = join(dirname(fileURLToPath(import.meta.url)), "sw.js");
 
 /** Fora do pré-cache: mapas de código, o próprio sw.js, MediaPipe (só após o consentimento da câmera),
- * modelos da Caatinga e listas de conferência. */
+ * modelos da Caatinga, listas de conferência e as cópias M4A do som (só o Safari antigo as usa). */
 const FORA_DO_PRECACHE = [
   /\.map$/,
   /^sw\.js$/,
@@ -18,6 +18,7 @@ const FORA_DO_PRECACHE = [
   /^models\/lowpoly\/CA_/,
   /manifesto\.json$/,
   /^assets\/vision_bundle-/,
+  /^audio\/.+\.m4a$/,
 ];
 
 function listar(pasta, raiz = pasta) {

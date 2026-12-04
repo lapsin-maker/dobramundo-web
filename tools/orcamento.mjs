@@ -76,7 +76,7 @@ for (const [chave, sigla] of [
 ]) {
   const modelos = soma((a) => a.startsWith(`models/lowpoly/${sigla}`));
   const arte = soma((a) => a.startsWith("art/") && a.includes(chave));
-  const musica = soma((a) => a.startsWith("audio/") && a.includes(`musica_${chave}`));
+  const musica = soma((a) => a.startsWith("audio/") && a.includes(`musica_${chave}`) && a.endsWith(".ogg"));
   console.log(
     `  ${chave.padEnd(9)} ${mb(modelos + arte + musica)}  (modelos ${mb(modelos)}, aquarelas ${mb(arte)}, música ${mb(musica)})`,
   );
@@ -89,7 +89,7 @@ const camera = soma(
 );
 console.log(`Câmera (só depois do consentimento): ${mb(camera)}  (JS do MediaPipe, wasm e modelo de pose)`);
 console.log(
-  `Imagens e áudio no total: aquarelas ${mb(soma((a) => a.startsWith("art/")))}, áudio ${mb(soma((a) => a.startsWith("audio/")))}`,
+  `Imagens e áudio no total: aquarelas ${mb(soma((a) => a.startsWith("art/")))}, áudio ${mb(soma((a) => a.endsWith(".ogg")))} em OGG (+ ${mb(soma((a) => a.endsWith(".m4a")))} da cópia M4A, só para o Safari antigo)`,
 );
 console.log(`Site inteiro sem sourcemaps: ${mb(soma(() => true))}\n`);
 

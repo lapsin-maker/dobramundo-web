@@ -10,8 +10,14 @@ que a equipe definir para o Dobramundo.
 
 ## Compatibilidade
 
-O motor (`src/audio/audio.ts`) detecta Ogg Vorbis com `canPlayType`. Se o navegador não tocar Ogg ou a decodificação
-falhar, o jogo segue em silêncio, com um único aviso no console.
+O motor (`src/audio/audio.ts`) pede o OGG (Ogg Vorbis) sempre que o navegador o toca, conferido com `canPlayType`.
+Quando não toca, como no Safari antigo do iPhone, iPad e Mac, pede a cópia em M4A (AAC) de mesmo nome. Se o navegador
+não tocar nenhum dos dois, ou a decodificação falhar, o jogo segue em silêncio, com um único aviso no console.
 
-Pendente: converter os arquivos para M4A (AAC) como alternativa para navegadores sem Ogg. Fica para depois, pois esta
-máquina não tem ffmpeg.
+As cópias M4A são geradas dos OGG por `tools/converter_audio_m4a.py` (precisa do ffmpeg no PATH ou em `FFMPEG`):
+músicas a 48 kb/s e efeitos a 40 kb/s, sem metadados. Ficam fora do pré-cache do app instalado e são guardadas só
+quando usadas, então quem toca OGG nunca as baixa. Ao trocar um OGG, rode o script de novo.
+
+```bash
+python -X utf8 tools/converter_audio_m4a.py
+```
