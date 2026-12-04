@@ -1,6 +1,9 @@
 import type { Biome } from "../content";
+import type { FlightRun } from "../rules";
 import { MAX_ALTITUDE, MAX_PLAYER_X, MIN_ALTITUDE } from "../rules";
 import type { SceneConfig, SceneQuality } from "../world/sceneConfig";
+import { cameraSetup, projectWorld } from "../world/coords";
+import type { ScreenPoint } from "./tutorialCue";
 import type { SceneView } from "./view";
 
 /** Cena falsa para testes e para rodar a interface sem a cena 3D: só guarda o tamanho. */
@@ -8,6 +11,7 @@ export class StubView implements SceneView {
   width = 1;
   height = 1;
   renders = 0;
+  camX = 0;
   quality: SceneQuality = "alta";
   config: SceneConfig | null = null;
   disposed = false;
@@ -17,8 +21,9 @@ export class StubView implements SceneView {
     readonly biome?: Biome,
   ) {}
 
-  render(): void {
+  render(run?: FlightRun): void {
     this.renders += 1;
+    this.camX = run?.player.camX ?? this.camX;
   }
 
   resize(width: number, height: number): void {
@@ -30,6 +35,14 @@ export class StubView implements SceneView {
     const x = (canvasX / this.width) * 2 - 1;
     const y = 1 - canvasY / this.height;
     return { x: x * MAX_PLAYER_X, y: MIN_ALTITUDE + y * (MAX_ALTITUDE - MIN_ALTITUDE) };
+  }
+
+  worldToScreen(x: number, y: number, z: number): ScreenPoint | null {
+    if (z <= 0) return null;
+    const setup = cameraSetup(this.width, this.height);
+    const p = projectWorld(setup, this.camX, x, y, z);
+    if (p.x < 0 || p.y < 0 || p.x > setup.width || p.y > setup.height) return null;
+    return { x: p.x, y: p.y, scale: setup.focalPx / z, ui: setup.scale };
   }
 
   setQuality(level: SceneQuality): void {

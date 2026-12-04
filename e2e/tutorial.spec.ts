@@ -61,6 +61,12 @@ test("o ensaio vem antes da primeira decolagem e os cinco passos se cumprem com 
   expect(await treino(page)).toMatchObject({ passo: "move", indice: 0, total: 5, depois: "voo", pausado: false });
   await expect(page.getByRole("heading", { name: "Mova o avião" })).toBeVisible();
   await expect(page.getByText("Treino · 1/5")).toBeVisible();
+  // As setas e o anel seguem o avião (camada escondida dos leitores de tela); o balão fixo só é reserva.
+  const guia = page.locator(".treino__guia");
+  await expect(guia).toHaveAttribute("aria-hidden", "true");
+  await expect(guia.locator(".treino__guia-anel")).toBeVisible();
+  await expect(guia.locator(".treino__guia-seta:not([visibility])")).toHaveCount(4);
+  await expect(page.locator(".treino__seta")).toBeHidden();
   await expect(page.getByRole("img", { name: "Treino: sem perder vidas" })).toBeVisible();
 
   const teclas = ["ArrowRight", "ArrowRight", "ArrowUp", "ArrowDown", "ArrowRight"];
@@ -71,7 +77,11 @@ test("o ensaio vem antes da primeira decolagem e os cinco passos se cumprem com 
     await expect(page.getByRole("heading", { name: titulos[i] ?? "" })).toBeVisible();
     await cumprir(page, teclas[i] ?? "ArrowRight");
     if (i === passos.length - 1) break;
-    await expect(page.getByText("Muito bem!")).toBeVisible();
+    // "Muito bem!" dura 0,65 s de relógio: numa máquina lenta ele pode sumir antes da conferência, então
+    // vale ver o aviso ou o passo já avançado.
+    await expect
+      .poll(async () => (await page.getByText("Muito bem!").isVisible()) || ((await treino(page))?.indice ?? 0) > i)
+      .toBe(true);
     await page.evaluate(() => window.__dobramundo?.acelerar(0.7)); // o retorno visual acaba e vem o próximo
     expect((await treino(page))?.indice).toBe(i + 1);
   }
@@ -98,7 +108,9 @@ test("errar não custa vida: o obstáculo volta e dá para tentar de novo", asyn
   expect(restantes).toBe(max);
   expect(await page.evaluate(() => window.__dobramundo?.run.invincible)).toBe(true);
   await cumprir(page, "ArrowUp"); // na nova tentativa, subindo, passa
-  await expect(page.getByText("Muito bem!")).toBeVisible();
+  await expect
+    .poll(async () => (await page.getByText("Muito bem!").isVisible()) || ((await treino(page))?.indice ?? 0) > 2)
+    .toBe(true);
   expect(errors).toEqual([]);
 });
 

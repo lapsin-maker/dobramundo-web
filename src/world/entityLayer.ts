@@ -15,8 +15,11 @@ import { clamp } from "../rules/util";
 import type { Color as Rgb } from "../rules/util";
 import { OBSTACLE_CONTRAST_COLORS, contrastLook, obstacleTint } from "./contrast";
 import type { ContrastLook } from "./contrast";
+import { CutoutLayer } from "./cutoutLayer";
+import type { CutoutLibrary } from "./cutoutLibrary";
 import { InstancePool } from "./instancePool";
 import type { ModelLibrary } from "./modelLibrary";
+import { isObstacleCutout, obstacleCutoutBox } from "./obstacleCutouts";
 import { obstacleParts } from "./obstacleParts";
 import type { PartTone } from "./obstacleParts";
 import { OBSTACLE_COLORS } from "./palette";
@@ -46,6 +49,7 @@ export class EntityLayer {
   private readonly wasteModels = new Map<string, WasteModel>();
   private readonly obstaclePools = new Map<string, InstancePool>();
   private readonly obstacleTints = new Map<string, Color>();
+  private readonly cutoutLayer: CutoutLayer | null;
   private readonly shield: InstancePool;
   private readonly magnet: InstancePool;
   private readonly plus: InstancePool;
@@ -68,6 +72,7 @@ export class EntityLayer {
   constructor(
     gradient: DataTexture,
     private readonly library: ModelLibrary | null = null,
+    cutouts: CutoutLibrary | null = null,
   ) {
     const toon = (): MeshToonMaterial => new MeshToonMaterial({ color: 0xffffff, gradientMap: gradient });
     this.modelMaterial = new MeshToonMaterial({ vertexColors: true, gradientMap: gradient, side: DoubleSide });
@@ -89,6 +94,10 @@ export class EntityLayer {
     this.plus = make(plusGeometry(), 16);
     this.boxes = new InstancePool(unitBox(), toon(), BOX_CAPACITY);
     this.group.add(this.boxes.mesh);
+
+    // obstáculos da era final: placas de papel de frente para a câmera (o desenho é o obstáculo)
+    this.cutoutLayer = cutouts === null ? null : new CutoutLayer(cutouts, gradient);
+    if (this.cutoutLayer !== null) this.group.add(this.cutoutLayer.group);
 
     this.shadows = new InstancePool(
       groundDisc(),
@@ -127,6 +136,11 @@ export class EntityLayer {
 
   setOutlinesVisible(visible: boolean): void {
     this.outlines = visible;
+  }
+
+  /** Contorno de placa escura nos recortes: alto contraste sem o passe a lápis (com o passe, o contorno vem dele). */
+  setCutoutOutline(visible: boolean, edge: Rgb): void {
+    this.cutoutLayer?.setOutline(visible, edge);
   }
 
   /** Movimento reduzido: resíduos e power-ups ficam parados (sem giro nem flutuação). */
@@ -183,6 +197,7 @@ export class EntityLayer {
     this.magnet.begin();
     this.plus.begin();
     this.boxes.begin();
+    this.cutoutLayer?.begin();
     this.shadows.begin();
     this.splash.begin();
 
@@ -252,13 +267,22 @@ export class EntityLayer {
     this.finish(this.magnet);
     this.finish(this.plus);
     this.boxes.end();
+    this.cutoutLayer?.end();
     this.shadows.end();
     this.splash.end();
   }
 
-  /** Obstáculo: o modelo GLB do sprite, ou as caixas de reserva. No alto contraste, na cor do tipo. */
+  /**
+   * Obstáculo: o modelo GLB do sprite, o recorte da era final (EF_*) ou as caixas de reserva. No alto
+   * contraste, na cor do tipo.
+   */
   private obstacle(spec: ObstacleSpec, solar: boolean, x: number, z: number): void {
     const tint = this.obstacleTints.get(spec.kind);
+    if (this.cutoutLayer !== null && isObstacleCutout(spec) && this.cutoutLayer.has(spec.sprite)) {
+      // base no chão, altura do obstáculo, de frente; o vão do portão é o do próprio desenho
+      this.cutoutLayer.add(spec.sprite, obstacleCutoutBox(spec, x).x, z, spec.visualHeight, tint ?? this.white, false);
+      return;
+    }
     const model = this.library?.get(spec.sprite);
     const pool = model === undefined ? undefined : this.obstaclePoolFor(spec.sprite);
     if (model !== undefined && pool !== undefined) {
@@ -297,6 +321,7 @@ export class EntityLayer {
       made.pool.dispose();
     }
     for (const pool of this.obstaclePools.values()) pool.dispose(); // a geometria é da biblioteca
+    this.cutoutLayer?.dispose();
     this.modelMaterial.dispose();
     this.outlineMaterial.dispose();
   }

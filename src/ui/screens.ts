@@ -44,7 +44,8 @@ export class HudView {
     this.combo = h("span", { class: "hud__combo", hidden: true });
     this.pauseButton = h(
       "button",
-      { class: "botao botao--pequeno", type: "button", "aria-label": "Pausar o voo" },
+      // o nome é o texto visível ("Pausa"); a dica fica no title (WCAG 2.5.3)
+      { class: "botao botao--pequeno", type: "button", title: "Pausar o voo (P ou Esc)" },
       UI.pausa,
     );
     this.pauseButton.addEventListener("click", () => {
