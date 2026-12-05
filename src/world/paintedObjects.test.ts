@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PLANE_PATTERN_KEYS } from "../content";
 import type { ObstacleSpec } from "../content";
+import { CAMERA_HEIGHT, PLAYER_Z } from "../rules/config";
+import { patternBackground, patternImageUrl } from "../ui/menus/art";
 import { PAINTED_OBSTACLE_HEIGHT, itemExtent, paintedObstacleSpan } from "./paintedEntities";
 import { pilotMount, pilotRecipe, placed, planePattern } from "./paintedPlaneArt";
 import type { PilotManifest } from "./paintedPlaneArt";
-import { paintedPlaneSize } from "./planeActor";
+import { paintedPlaneSize, planeShadow } from "./planeActor";
 
 const manifest = JSON.parse(
   readFileSync(new URL("../../public/art/voo/piloto/piloto.json", import.meta.url), "utf8"),
@@ -92,5 +95,27 @@ describe("avião em aquarela com piloto", () => {
     const layer = { width: 2, height: 1, data: new Uint8ClampedArray([1, 2, 3, 4, 5, 6, 7, 8]) };
     expect(Array.from(placed(layer, 4, 1))).toEqual([0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0]);
     expect(placed(layer, 2, 0)).toBe(layer.data);
+  });
+});
+
+describe("sombra e estampas", () => {
+  it("a sombra é uma elipse achatada como a do Python, menor e mais fraca no alto", () => {
+    const low = planeShadow(0);
+    expect(low.width).toBeCloseTo(143, 9);
+    // na tela, a altura da elipse fica em 18% da largura (profundidade × altura da câmera ÷ distância)
+    expect((low.depth * CAMERA_HEIGHT) / PLAYER_Z / low.width).toBeCloseTo(0.18, 9);
+    expect(low.opacity).toBeCloseTo(150 / 255, 9);
+    const high = planeShadow(400);
+    expect(high.width).toBeLessThan(low.width);
+    expect(high.opacity).toBeCloseTo(40 / 255, 9);
+  });
+
+  it("toda estampa tem a imagem da versão Python; liso não tem", () => {
+    expect(patternImageUrl("liso")).toBeNull();
+    expect(patternBackground("liso")).toBe("none");
+    for (const key of PLANE_PATTERN_KEYS.filter((k) => k !== "liso")) {
+      expect(patternImageUrl(key)?.endsWith(`art/estampas/${key}.webp`)).toBe(true);
+      expect(() => readFileSync(new URL(`../../public/art/estampas/${key}.webp`, import.meta.url))).not.toThrow();
+    }
   });
 });

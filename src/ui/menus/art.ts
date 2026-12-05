@@ -9,6 +9,7 @@ import {
   SHIRT_COLORS,
   SKIN_CHOICES,
   VILLAGE_UPGRADES,
+  PLANE_PATTERN_KEYS,
   colorValue,
   findOption,
 } from "../../content";
@@ -215,48 +216,17 @@ const PLANE_SHAPES: Readonly<Record<string, string>> = {
   bis14: "10% 12%, 90% 12%, 90% 52%, 10% 52%, 10% 62%, 90% 62%, 90% 100%, 10% 100%",
 };
 
-/** Fundo CSS de cada padrão do papel (aproximação das texturas do jogo). */
-const PATTERN_CSS: Readonly<Record<string, string>> = {
-  liso: "none",
-  jornal: "repeating-linear-gradient(0deg, #4d4a44 0 1px, transparent 1px 5px), linear-gradient(#e7e1d1, #dcd5c2)",
-  papel_reciclado: "radial-gradient(#b7ab8e 1px, transparent 1.5px) 0 0 / 7px 7px, #d8cfb6",
-  kraft: "repeating-linear-gradient(45deg, rgba(0,0,0,0.06) 0 2px, transparent 2px 6px), #c4a06e",
-  caderno_pautado:
-    "repeating-linear-gradient(0deg, #8fb8e8 0 1px, transparent 1px 12px), linear-gradient(90deg, transparent 18%, #e57373 18% 19%, transparent 19%), #fffdf5",
-  eco_folhas: "radial-gradient(ellipse 6px 3px at 30% 40%, #3f8f4a 98%, transparent) 0 0 / 16px 14px, #d9ecd2",
-  bolinhas: "radial-gradient(circle, #e53935 4px, transparent 4.5px) 0 0 / 16px 16px, #fffaf0",
-  listras_papel: "repeating-linear-gradient(90deg, #f3d9a4 0 8px, #fffaf0 8px 16px)",
-  origami_seigaiha:
-    "radial-gradient(circle at 50% 100%, transparent 8px, #2e5b8a 9px 11px, transparent 12px) 0 0 / 20px 12px, #dfeaf5",
-  blueprint:
-    "repeating-linear-gradient(0deg, rgba(255,255,255,0.35) 0 1px, transparent 1px 10px), repeating-linear-gradient(90deg, rgba(255,255,255,0.35) 0 1px, transparent 1px 10px), #1d4e89",
-  aquarela: "linear-gradient(120deg, #8ecae6, #ffb4a2 40%, #cdb4db 70%, #b7e4c7)",
-  camuflado:
-    "radial-gradient(ellipse 12px 8px at 25% 30%, #3b5d2e 98%, transparent) 0 0 / 30px 24px, radial-gradient(ellipse 10px 7px at 70% 70%, #6b8f3f 98%, transparent) 0 0 / 28px 22px, #8aa05a",
-  deserto:
-    "radial-gradient(ellipse 12px 8px at 25% 30%, #b08850 98%, transparent) 0 0 / 30px 24px, radial-gradient(ellipse 10px 7px at 70% 70%, #8d6b3b 98%, transparent) 0 0 / 28px 22px, #d9bf8c",
-  artico:
-    "radial-gradient(ellipse 12px 8px at 25% 30%, #aebccc 98%, transparent) 0 0 / 30px 24px, radial-gradient(ellipse 10px 7px at 70% 70%, #dde6ef 98%, transparent) 0 0 / 28px 22px, #f2f6fa",
-  listras: "linear-gradient(90deg, transparent 38%, #e53935 38% 46%, #fff 46% 54%, #e53935 54% 62%, transparent 62%)",
-  xadrez: "conic-gradient(#222 25%, #fff 0 50%, #222 0 75%, #fff 0) 0 0 / 22px 22px",
-  hexagonal:
-    "repeating-linear-gradient(60deg, rgba(255,255,255,0.18) 0 2px, transparent 2px 12px), repeating-linear-gradient(-60deg, rgba(255,255,255,0.18) 0 2px, transparent 2px 12px), #2a2d34",
-  tigre: "repeating-linear-gradient(115deg, #1a1a1a 0 5px, #f28c28 5px 16px)",
-  chamas: "linear-gradient(0deg, #c62828, #f57c00 45%, #ffd54f 80%, #fff3c4)",
-  raios: "repeating-conic-gradient(from 0deg at 50% 60%, #ffd54f 0 15deg, #fff3c4 15deg 30deg)",
-  pop_art: "radial-gradient(circle, #e91e63 3px, transparent 3.5px) 0 0 / 9px 9px, #ffeb3b",
-  prisma: "conic-gradient(from 30deg at 50% 60%, #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935)",
-  brasil: "linear-gradient(135deg, #009c3b 0 36%, #ffdf00 36% 64%, #002776 64%)",
-  cyberpunk: "linear-gradient(135deg, #12002b, #ff2bd6 55%, #00e5ff)",
-  plasma:
-    "radial-gradient(circle at 30% 30%, #ff80ab, transparent 55%), radial-gradient(circle at 70% 70%, #40c4ff, transparent 55%), #4a148c",
-  galaxia:
-    "radial-gradient(circle at 20% 30%, #fff 0.8px, transparent 1.5px) 0 0 / 22px 22px, radial-gradient(circle at 60% 60%, #7e57c2, transparent 60%), #0b0f2e",
-};
+/** Endereço da imagem da estampa (a mesma da versão Python), ou null para "liso" ou chave desconhecida. */
+export function patternImageUrl(key: string): string | null {
+  return key !== "liso" && PLANE_PATTERN_KEYS.includes(key)
+    ? `${import.meta.env.BASE_URL}art/estampas/${key}.webp`
+    : null;
+}
 
-/** Fundo CSS de um padrão (para fichas e prévia). */
+/** Fundo CSS de um padrão (para fichas e prévia): a imagem da estampa cobrindo a área. */
 export function patternBackground(key: string): string {
-  return PATTERN_CSS[key] ?? "none";
+  const url = patternImageUrl(key);
+  return url === null ? "none" : `url("${url}") center / cover`;
 }
 
 /** Cor CSS do papel: a escolhida, ou o branco-papel do estúdio quando "original". */
@@ -273,6 +243,8 @@ export function planePreview(model: string, colorKey: string, patternKey: string
   const fold = "linear-gradient(90deg, transparent 49%, rgba(23,50,90,0.4) 49.5% 50.5%, transparent 51%)";
   const pattern = patternBackground(patternKey);
   body.style.background = `${fold}, ${pattern === "none" ? "" : `${pattern}, `}${paperColor(colorKey)}`;
+  // a estampa multiplica a cor do papel, como no avião pintado do jogo
+  if (pattern !== "none") body.style.backgroundBlendMode = "normal, multiply";
   return h("div", { class: className, "data-modelo": model, role: "img", "aria-label": "Prévia do avião" }, body);
 }
 
