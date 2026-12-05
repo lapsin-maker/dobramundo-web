@@ -1,6 +1,6 @@
 {
   "name": "dobramundo-web",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "description": "Dobramundo no navegador: exergame em three.js com webcam, mouse ou teclado.",
   "license": "CC-BY-4.0",
