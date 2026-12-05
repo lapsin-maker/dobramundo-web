@@ -13,6 +13,7 @@ A pasta padrao e ../dobramundo (ao lado deste repositorio web). Gera:
 - itens: assets/watercolor/items_refined.png (grade 4x2, 7 itens) -> item_{nome}
 - avioes: atlas de voo (watercolor_prepared ou watercolor), 2x2 por atlas, so a maior mancha ->
   aviao_{chave} e aviao_{chave}_papel (mascara do papel, igual a PaintedPlanes._paper_mask)
+- avioes do hangar: atlas de menu, mesmas regras -> public/art/menu/aviao_{chave} e aviao_{chave}_papel
 - public/art/voo/manifesto.json com as medidas das margens, obstaculos, itens e avioes, e as listas de fundos e chao.
 So le arquivos locais.
 """
@@ -29,6 +30,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 RAIZ = Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / "public" / "art" / "voo"
+SAIDA_MENU = RAIZ / "public" / "art" / "menu"
 ORIGEM_PADRAO = RAIZ.parent / "dobramundo"
 BIOMAS = ("amazonia", "caatinga")
 NOMES_CHAO = ("negro", "solimoes", "solo", "verde")
@@ -56,6 +58,7 @@ LADO_MAXIMO_ITEM = 256
 QUALIDADE_ITEM = 85
 QUALIDADE_ALFA_ITEM = 90
 ATLAS_AVIOES = ("planes_flight_a_clean", "planes_flight_b", "planes_flight_c")  # 4 aviões por atlas (2x2)
+ATLAS_AVIOES_MENU = ("planes_menu_a", "planes_menu_b", "planes_menu_c")  # o avião visto no hangar
 ALFA_MINIMO_PLANO = 20
 LARGURA_MAXIMA_AVIAO = 640
 QUALIDADE_AVIAO = 88
@@ -354,15 +357,21 @@ def achar_atlas(origem: Path, nome: str) -> Path:
     raise SystemExit(f"Atlas de avioes ausente: {nome}")
 
 
-def converter_avioes(origem: Path, manifesto_bytes: dict[str, int]) -> dict[str, dict[str, int]]:
+def converter_avioes(
+    origem: Path,
+    manifesto_bytes: dict[str, int],
+    atlas_nomes: tuple[str, ...] = ATLAS_AVIOES,
+    saida: Path = SAIDA,
+) -> dict[str, dict[str, int]]:
     chaves = chaves_avioes(origem)
     if len(chaves) != 11:
         raise SystemExit(f"PLANE_MODELS com {len(chaves)} chaves em vez de 11")
     medidas: dict[str, dict[str, int]] = {}
+    prefixo = "" if saida == SAIDA else f"{saida.name}/"
     atlas_lidos: dict[str, Image.Image] = {}
     for indice, chave in enumerate(chaves):
         grupo, posicao = divmod(indice, 4)
-        nome_atlas = ATLAS_AVIOES[grupo]
+        nome_atlas = atlas_nomes[grupo]
         if nome_atlas not in atlas_lidos:
             with Image.open(achar_atlas(origem, nome_atlas)) as atlas:
                 atlas_lidos[nome_atlas] = atlas.convert("RGBA")
@@ -383,9 +392,9 @@ def converter_avioes(origem: Path, manifesto_bytes: dict[str, int]) -> dict[str,
             img = img.resize(nova, Image.LANCZOS)
         img = sangrar_cor(img)
         nome = f"aviao_{chave}"
-        manifesto_bytes[f"{nome}.webp"] = salvar(
+        manifesto_bytes[f"{prefixo}{nome}.webp"] = salvar(
             img,
-            SAIDA / f"{nome}.webp",
+            saida / f"{nome}.webp",
             QUALIDADE_AVIAO,
             alpha_quality=QUALIDADE_ALFA_AVIAO,
             exact=True,
@@ -395,9 +404,9 @@ def converter_avioes(origem: Path, manifesto_bytes: dict[str, int]) -> dict[str,
         mascara_img[..., :3] = 255
         mascara_img[..., 3] = np.where(papel, 255, 0)
         nome_papel = f"{nome}_papel"
-        manifesto_bytes[f"{nome_papel}.webp"] = salvar(
+        manifesto_bytes[f"{prefixo}{nome_papel}.webp"] = salvar(
             Image.fromarray(mascara_img),
-            SAIDA / f"{nome_papel}.webp",
+            saida / f"{nome_papel}.webp",
             100,
             lossless=True,
             exact=True,
@@ -416,6 +425,8 @@ def main() -> None:
     obstaculos = converter_obstaculos(origem, tamanhos)
     itens = converter_itens(origem, tamanhos)
     avioes = converter_avioes(origem, tamanhos)
+    SAIDA_MENU.mkdir(parents=True, exist_ok=True)
+    avioes_menu = converter_avioes(origem, tamanhos, ATLAS_AVIOES_MENU, SAIDA_MENU)
     manifesto: dict[str, object] = {
         **margens,
         "fundos": fundos,
@@ -423,6 +434,7 @@ def main() -> None:
         "obstaculos": obstaculos,
         "itens": itens,
         "avioes": avioes,
+        "avioes_menu": avioes_menu,
     }
     (SAIDA / "manifesto.json").write_text(
         json.dumps(manifesto, ensure_ascii=False, indent=2, sort_keys=True) + "\n",

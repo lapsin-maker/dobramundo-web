@@ -45,6 +45,52 @@
       "largura": 380
     }
   },
+  "avioes_menu": {
+    "accordion": {
+      "altura": 192,
+      "largura": 356
+    },
+    "binder": {
+      "altura": 194,
+      "largura": 370
+    },
+    "bis14": {
+      "altura": 220,
+      "largura": 334
+    },
+    "crane": {
+      "altura": 208,
+      "largura": 357
+    },
+    "dart": {
+      "altura": 205,
+      "largura": 343
+    },
+    "glider": {
+      "altura": 167,
+      "largura": 372
+    },
+    "hoverboard": {
+      "altura": 163,
+      "largura": 363
+    },
+    "jetfighter": {
+      "altura": 217,
+      "largura": 358
+    },
+    "needle": {
+      "altura": 201,
+      "largura": 358
+    },
+    "stubby": {
+      "altura": 186,
+      "largura": 325
+    },
+    "tailboom": {
+      "altura": 208,
+      "largura": 345
+    }
+  },
   "chao": [
     "chao_negro",
     "chao_solimoes",

@@ -1,0 +1,632 @@
+{
+  "visao": "menu",
+  "poses": {
+    "front_standing": {
+      "largura": 244,
+      "altura": 639,
+      "base": "piloto_front_standing_base.webp",
+      "mascaras": "piloto_front_standing_mascaras.webp",
+      "cabelo": {
+        "curto": {
+          "tras": "piloto_front_standing_cabelo_curto_tras.webp",
+          "frente": "piloto_front_standing_cabelo_curto_frente.webp"
+        },
+        "cacheado": {
+          "tras": "piloto_front_standing_cabelo_cacheado_tras.webp",
+          "frente": "piloto_front_standing_cabelo_cacheado_frente.webp"
+        },
+        "crespo": {
+          "tras": "piloto_front_standing_cabelo_crespo_tras.webp",
+          "frente": "piloto_front_standing_cabelo_crespo_frente.webp"
+        },
+        "longo": {
+          "tras": "piloto_front_standing_cabelo_longo_tras.webp",
+          "frente": "piloto_front_standing_cabelo_longo_frente.webp"
+        },
+        "trancas": {
+          "tras": "piloto_front_standing_cabelo_trancas_tras.webp",
+          "frente": "piloto_front_standing_cabelo_trancas_frente.webp"
+        },
+        "coque": {
+          "tras": "piloto_front_standing_cabelo_coque_tras.webp",
+          "frente": "piloto_front_standing_cabelo_coque_frente.webp"
+        },
+        "franja": {
+          "tras": "piloto_front_standing_cabelo_franja_tras.webp",
+          "frente": "piloto_front_standing_cabelo_franja_frente.webp"
+        },
+        "chiquinhas": {
+          "tras": "piloto_front_standing_cabelo_chiquinhas_tras.webp",
+          "frente": "piloto_front_standing_cabelo_chiquinhas_frente.webp"
+        },
+        "puffs": {
+          "tras": "piloto_front_standing_cabelo_puffs_tras.webp",
+          "frente": "piloto_front_standing_cabelo_puffs_frente.webp"
+        },
+        "moicano": {
+          "tras": "piloto_front_standing_cabelo_moicano_tras.webp",
+          "frente": "piloto_front_standing_cabelo_moicano_frente.webp"
+        },
+        "hijab": {
+          "tras": "piloto_front_standing_cabelo_hijab_tras.webp",
+          "frente": "piloto_front_standing_cabelo_hijab_frente.webp"
+        },
+        "raspado": {
+          "tras": "piloto_front_standing_cabelo_raspado_tras.webp",
+          "frente": "piloto_front_standing_cabelo_raspado_frente.webp"
+        }
+      },
+      "olhos": {
+        "castanhos": {
+          "tras": null,
+          "frente": "piloto_front_standing_olhos_castanhos_frente.webp"
+        },
+        "azuis": {
+          "tras": null,
+          "frente": "piloto_front_standing_olhos_azuis_frente.webp"
+        },
+        "verdes": {
+          "tras": null,
+          "frente": "piloto_front_standing_olhos_verdes_frente.webp"
+        },
+        "mel": {
+          "tras": null,
+          "frente": "piloto_front_standing_olhos_mel_frente.webp"
+        },
+        "violeta": {
+          "tras": null,
+          "frente": "piloto_front_standing_olhos_violeta_frente.webp"
+        },
+        "cinza": {
+          "tras": null,
+          "frente": "piloto_front_standing_olhos_cinza_frente.webp"
+        }
+      },
+      "oculos": {
+        "redondo": {
+          "tras": null,
+          "frente": "piloto_front_standing_oculos_redondo_frente.webp"
+        },
+        "quadrado": {
+          "tras": null,
+          "frente": "piloto_front_standing_oculos_quadrado_frente.webp"
+        },
+        "sol": {
+          "tras": null,
+          "frente": "piloto_front_standing_oculos_sol_frente.webp"
+        }
+      },
+      "aparelho": {
+        "sim": {
+          "tras": null,
+          "frente": "piloto_front_standing_aparelho_sim_frente.webp"
+        }
+      },
+      "acessorios": {
+        "bone": {
+          "tras": null,
+          "frente": "piloto_front_standing_acessorio_bone_frente.webp"
+        },
+        "capacete": {
+          "tras": null,
+          "frente": "piloto_front_standing_acessorio_capacete_frente.webp"
+        },
+        "flor": {
+          "tras": null,
+          "frente": "piloto_front_standing_acessorio_flor_frente.webp"
+        },
+        "tiara": {
+          "tras": null,
+          "frente": "piloto_front_standing_acessorio_tiara_frente.webp"
+        },
+        "coroa": {
+          "tras": null,
+          "frente": "piloto_front_standing_acessorio_coroa_frente.webp"
+        }
+      },
+      "pecas_sem_efeito_no_menu": [
+        "lenco",
+        "abafador"
+      ],
+      "mobilidade": {
+        "andador": {
+          "padding": 73,
+          "camada": "piloto_front_standing_andador.webp",
+          "ordem": "atras",
+          "largura": 390,
+          "altura": 639
+        }
+      },
+      "deslocamento_x": {
+        "sem_mobilidade": 0,
+        "andador": 73
+      },
+      "skin_key": [
+        252,
+        193,
+        128
+      ],
+      "shirt_key": [
+        162,
+        200,
+        225
+      ]
+    },
+    "front_seated": {
+      "largura": 204,
+      "altura": 501,
+      "base": "piloto_front_seated_base.webp",
+      "mascaras": "piloto_front_seated_mascaras.webp",
+      "cabelo": {
+        "curto": {
+          "tras": "piloto_front_seated_cabelo_curto_tras.webp",
+          "frente": "piloto_front_seated_cabelo_curto_frente.webp"
+        },
+        "cacheado": {
+          "tras": "piloto_front_seated_cabelo_cacheado_tras.webp",
+          "frente": "piloto_front_seated_cabelo_cacheado_frente.webp"
+        },
+        "crespo": {
+          "tras": "piloto_front_seated_cabelo_crespo_tras.webp",
+          "frente": "piloto_front_seated_cabelo_crespo_frente.webp"
+        },
+        "longo": {
+          "tras": "piloto_front_seated_cabelo_longo_tras.webp",
+          "frente": "piloto_front_seated_cabelo_longo_frente.webp"
+        },
+        "trancas": {
+          "tras": "piloto_front_seated_cabelo_trancas_tras.webp",
+          "frente": "piloto_front_seated_cabelo_trancas_frente.webp"
+        },
+        "coque": {
+          "tras": "piloto_front_seated_cabelo_coque_tras.webp",
+          "frente": "piloto_front_seated_cabelo_coque_frente.webp"
+        },
+        "franja": {
+          "tras": "piloto_front_seated_cabelo_franja_tras.webp",
+          "frente": "piloto_front_seated_cabelo_franja_frente.webp"
+        },
+        "chiquinhas": {
+          "tras": "piloto_front_seated_cabelo_chiquinhas_tras.webp",
+          "frente": "piloto_front_seated_cabelo_chiquinhas_frente.webp"
+        },
+        "puffs": {
+          "tras": "piloto_front_seated_cabelo_puffs_tras.webp",
+          "frente": "piloto_front_seated_cabelo_puffs_frente.webp"
+        },
+        "moicano": {
+          "tras": "piloto_front_seated_cabelo_moicano_tras.webp",
+          "frente": "piloto_front_seated_cabelo_moicano_frente.webp"
+        },
+        "hijab": {
+          "tras": "piloto_front_seated_cabelo_hijab_tras.webp",
+          "frente": "piloto_front_seated_cabelo_hijab_frente.webp"
+        },
+        "raspado": {
+          "tras": "piloto_front_seated_cabelo_raspado_tras.webp",
+          "frente": "piloto_front_seated_cabelo_raspado_frente.webp"
+        }
+      },
+      "olhos": {
+        "castanhos": {
+          "tras": null,
+          "frente": "piloto_front_seated_olhos_castanhos_frente.webp"
+        },
+        "azuis": {
+          "tras": null,
+          "frente": "piloto_front_seated_olhos_azuis_frente.webp"
+        },
+        "verdes": {
+          "tras": null,
+          "frente": "piloto_front_seated_olhos_verdes_frente.webp"
+        },
+        "mel": {
+          "tras": null,
+          "frente": "piloto_front_seated_olhos_mel_frente.webp"
+        },
+        "violeta": {
+          "tras": null,
+          "frente": "piloto_front_seated_olhos_violeta_frente.webp"
+        },
+        "cinza": {
+          "tras": null,
+          "frente": "piloto_front_seated_olhos_cinza_frente.webp"
+        }
+      },
+      "oculos": {
+        "redondo": {
+          "tras": null,
+          "frente": "piloto_front_seated_oculos_redondo_frente.webp"
+        },
+        "quadrado": {
+          "tras": null,
+          "frente": "piloto_front_seated_oculos_quadrado_frente.webp"
+        },
+        "sol": {
+          "tras": null,
+          "frente": "piloto_front_seated_oculos_sol_frente.webp"
+        }
+      },
+      "aparelho": {
+        "sim": {
+          "tras": null,
+          "frente": "piloto_front_seated_aparelho_sim_frente.webp"
+        }
+      },
+      "acessorios": {
+        "bone": {
+          "tras": null,
+          "frente": "piloto_front_seated_acessorio_bone_frente.webp"
+        },
+        "capacete": {
+          "tras": null,
+          "frente": "piloto_front_seated_acessorio_capacete_frente.webp"
+        },
+        "flor": {
+          "tras": null,
+          "frente": "piloto_front_seated_acessorio_flor_frente.webp"
+        },
+        "tiara": {
+          "tras": null,
+          "frente": "piloto_front_seated_acessorio_tiara_frente.webp"
+        },
+        "coroa": {
+          "tras": null,
+          "frente": "piloto_front_seated_acessorio_coroa_frente.webp"
+        }
+      },
+      "pecas_sem_efeito_no_menu": [
+        "lenco",
+        "abafador"
+      ],
+      "mobilidade": {
+        "cadeira": {
+          "padding": 49,
+          "camada": "piloto_front_seated_cadeira.webp",
+          "ordem": "atras",
+          "largura": 302,
+          "altura": 501
+        }
+      },
+      "deslocamento_x": {
+        "sem_mobilidade": 0,
+        "cadeira": 49
+      },
+      "skin_key": [
+        252,
+        193,
+        128
+      ],
+      "shirt_key": [
+        162,
+        200,
+        225
+      ]
+    }
+  },
+  "ordem_blit": [
+    "1. tras: cabelo_tras e depois mobilidade (ordem atras), no canvas com padding",
+    "2. base recolorida (pele e roupa pelas mascaras) em x = deslocamento_x",
+    "3. frente, nesta ordem, todos em x = deslocamento_x: cabelo_frente, olhos, oculos, aparelho, acessorios"
+  ],
+  "campos_por_pose": {
+    "cadeira": [
+      "front_seated"
+    ],
+    "andador": [
+      "front_standing"
+    ],
+    "olhos, oculos, aparelho, acessorios, cabelo": [
+      "front_standing",
+      "front_seated"
+    ]
+  },
+  "cores": {
+    "pele": {
+      "sem_escolha": [
+        245,
+        233,
+        210
+      ],
+      "pele1": [
+        246,
+        211,
+        179
+      ],
+      "pele2": [
+        232,
+        180,
+        138
+      ],
+      "pele3": [
+        201,
+        142,
+        98
+      ],
+      "pele4": [
+        160,
+        103,
+        63
+      ],
+      "pele5": [
+        122,
+        74,
+        42
+      ],
+      "pele6": [
+        79,
+        47,
+        27
+      ],
+      "roxo": [
+        169,
+        123,
+        220
+      ],
+      "azul": [
+        111,
+        179,
+        232
+      ],
+      "verde": [
+        124,
+        207,
+        134
+      ],
+      "rosa": [
+        244,
+        163,
+        191
+      ]
+    },
+    "roupa": {
+      "papel": [
+        239,
+        226,
+        194
+      ],
+      "amarela": [
+        249,
+        194,
+        46
+      ],
+      "verde": [
+        63,
+        174,
+        90
+      ],
+      "azul": [
+        47,
+        127,
+        214
+      ],
+      "vermelha": [
+        226,
+        72,
+        61
+      ],
+      "roxa": [
+        142,
+        90,
+        209
+      ],
+      "laranja": [
+        240,
+        124,
+        42
+      ],
+      "rosa": [
+        240,
+        98,
+        146
+      ],
+      "turquesa": [
+        31,
+        176,
+        168
+      ]
+    },
+    "cor_cabelo": {
+      "preto": [
+        30,
+        26,
+        24
+      ],
+      "castanho": [
+        90,
+        58,
+        34
+      ],
+      "ruivo": [
+        181,
+        82,
+        42
+      ],
+      "loiro": [
+        224,
+        184,
+        90
+      ],
+      "grisalho": [
+        184,
+        184,
+        184
+      ],
+      "azul": [
+        58,
+        123,
+        213
+      ],
+      "rosa": [
+        232,
+        106,
+        166
+      ],
+      "verde": [
+        63,
+        174,
+        90
+      ],
+      "roxo": [
+        142,
+        90,
+        209
+      ],
+      "branco": [
+        242,
+        242,
+        242
+      ]
+    },
+    "olhos": {
+      "castanhos": [
+        106,
+        62,
+        40
+      ],
+      "azuis": [
+        39,
+        133,
+        189
+      ],
+      "verdes": [
+        52,
+        133,
+        90
+      ],
+      "mel": [
+        186,
+        122,
+        37
+      ],
+      "violeta": [
+        131,
+        87,
+        170
+      ],
+      "cinza": [
+        104,
+        119,
+        131
+      ]
+    }
+  },
+  "fallbacks": {
+    "pele_sem_escolha": [
+      243,
+      230,
+      210
+    ],
+    "roupa_desconhecida": [
+      239,
+      226,
+      194
+    ],
+    "cor_cabelo_sem_escolha": [
+      105,
+      76,
+      58
+    ],
+    "olhos_sem_escolha": "sem camada de olhos (o desenho usa papel)",
+    "cabelo_sem_escolha": "sem camadas de cabelo"
+  },
+  "dependencias": {
+    "pele": "so a recoloracao da base, pelas mascaras R",
+    "roupa": "so a recoloracao da base, pelas mascaras G",
+    "cor_cabelo": "tingimento dos arquivos de cabelo (tras e frente), cinza * round(c*255/max(c))/255",
+    "olhos": "cor fixa por valor (um arquivo por olhos); nao depende de pele nem de cabelo",
+    "oculos": "cor fixa por estilo",
+    "aparelho_e_acessorios": "cor fixa; posicao depende so da pose"
+  },
+  "recoloracao": {
+    "luminancia": "round(0.299*r + 0.587*g + 0.114*b) sobre a base; difere do pygame grayscale em no maximo 1 nivel",
+    "chaves": "skin_key e shirt_key da pose"
+  },
+  "pele_e_roupa": "mesma conta da visao flight (tingir_luminancia), com as mascaras da pose",
+  "arquivos": [
+    "piloto_front_seated_acessorio_bone_frente.webp",
+    "piloto_front_seated_acessorio_capacete_frente.webp",
+    "piloto_front_seated_acessorio_coroa_frente.webp",
+    "piloto_front_seated_acessorio_flor_frente.webp",
+    "piloto_front_seated_acessorio_tiara_frente.webp",
+    "piloto_front_seated_aparelho_sim_frente.webp",
+    "piloto_front_seated_base.webp",
+    "piloto_front_seated_cabelo_cacheado_frente.webp",
+    "piloto_front_seated_cabelo_cacheado_tras.webp",
+    "piloto_front_seated_cabelo_chiquinhas_frente.webp",
+    "piloto_front_seated_cabelo_chiquinhas_tras.webp",
+    "piloto_front_seated_cabelo_coque_frente.webp",
+    "piloto_front_seated_cabelo_coque_tras.webp",
+    "piloto_front_seated_cabelo_crespo_frente.webp",
+    "piloto_front_seated_cabelo_crespo_tras.webp",
+    "piloto_front_seated_cabelo_curto_frente.webp",
+    "piloto_front_seated_cabelo_curto_tras.webp",
+    "piloto_front_seated_cabelo_franja_frente.webp",
+    "piloto_front_seated_cabelo_franja_tras.webp",
+    "piloto_front_seated_cabelo_hijab_frente.webp",
+    "piloto_front_seated_cabelo_hijab_tras.webp",
+    "piloto_front_seated_cabelo_longo_frente.webp",
+    "piloto_front_seated_cabelo_longo_tras.webp",
+    "piloto_front_seated_cabelo_moicano_frente.webp",
+    "piloto_front_seated_cabelo_moicano_tras.webp",
+    "piloto_front_seated_cabelo_puffs_frente.webp",
+    "piloto_front_seated_cabelo_puffs_tras.webp",
+    "piloto_front_seated_cabelo_raspado_frente.webp",
+    "piloto_front_seated_cabelo_raspado_tras.webp",
+    "piloto_front_seated_cabelo_trancas_frente.webp",
+    "piloto_front_seated_cabelo_trancas_tras.webp",
+    "piloto_front_seated_cadeira.webp",
+    "piloto_front_seated_mascaras.webp",
+    "piloto_front_seated_oculos_quadrado_frente.webp",
+    "piloto_front_seated_oculos_redondo_frente.webp",
+    "piloto_front_seated_oculos_sol_frente.webp",
+    "piloto_front_seated_olhos_azuis_frente.webp",
+    "piloto_front_seated_olhos_castanhos_frente.webp",
+    "piloto_front_seated_olhos_cinza_frente.webp",
+    "piloto_front_seated_olhos_mel_frente.webp",
+    "piloto_front_seated_olhos_verdes_frente.webp",
+    "piloto_front_seated_olhos_violeta_frente.webp",
+    "piloto_front_standing_acessorio_bone_frente.webp",
+    "piloto_front_standing_acessorio_capacete_frente.webp",
+    "piloto_front_standing_acessorio_coroa_frente.webp",
+    "piloto_front_standing_acessorio_flor_frente.webp",
+    "piloto_front_standing_acessorio_tiara_frente.webp",
+    "piloto_front_standing_andador.webp",
+    "piloto_front_standing_aparelho_sim_frente.webp",
+    "piloto_front_standing_base.webp",
+    "piloto_front_standing_cabelo_cacheado_frente.webp",
+    "piloto_front_standing_cabelo_cacheado_tras.webp",
+    "piloto_front_standing_cabelo_chiquinhas_frente.webp",
+    "piloto_front_standing_cabelo_chiquinhas_tras.webp",
+    "piloto_front_standing_cabelo_coque_frente.webp",
+    "piloto_front_standing_cabelo_coque_tras.webp",
+    "piloto_front_standing_cabelo_crespo_frente.webp",
+    "piloto_front_standing_cabelo_crespo_tras.webp",
+    "piloto_front_standing_cabelo_curto_frente.webp",
+    "piloto_front_standing_cabelo_curto_tras.webp",
+    "piloto_front_standing_cabelo_franja_frente.webp",
+    "piloto_front_standing_cabelo_franja_tras.webp",
+    "piloto_front_standing_cabelo_hijab_frente.webp",
+    "piloto_front_standing_cabelo_hijab_tras.webp",
+    "piloto_front_standing_cabelo_longo_frente.webp",
+    "piloto_front_standing_cabelo_longo_tras.webp",
+    "piloto_front_standing_cabelo_moicano_frente.webp",
+    "piloto_front_standing_cabelo_moicano_tras.webp",
+    "piloto_front_standing_cabelo_puffs_frente.webp",
+    "piloto_front_standing_cabelo_puffs_tras.webp",
+    "piloto_front_standing_cabelo_raspado_frente.webp",
+    "piloto_front_standing_cabelo_raspado_tras.webp",
+    "piloto_front_standing_cabelo_trancas_frente.webp",
+    "piloto_front_standing_cabelo_trancas_tras.webp",
+    "piloto_front_standing_mascaras.webp",
+    "piloto_front_standing_oculos_quadrado_frente.webp",
+    "piloto_front_standing_oculos_redondo_frente.webp",
+    "piloto_front_standing_oculos_sol_frente.webp",
+    "piloto_front_standing_olhos_azuis_frente.webp",
+    "piloto_front_standing_olhos_castanhos_frente.webp",
+    "piloto_front_standing_olhos_cinza_frente.webp",
+    "piloto_front_standing_olhos_mel_frente.webp",
+    "piloto_front_standing_olhos_verdes_frente.webp",
+    "piloto_front_standing_olhos_violeta_frente.webp"
+  ]
+}

@@ -23,6 +23,7 @@ import { SCREEN_SFX } from "../../audio/events";
 import { planeColor, planePattern } from "../../save/profile";
 import { h } from "../dom";
 import { paperColor, patternBackground, planePreview } from "./art";
+import { paintedPlane } from "./paintedArt";
 import { MenuView, menuButton, resourceChips } from "./base";
 import type { MenuHost } from "./base";
 
@@ -56,7 +57,7 @@ export class HangarView extends MenuView {
     const preview = h(
       "div",
       { class: "hangar__previa" },
-      planePreview(plane, color, pattern),
+      paintedPlane({ model: plane, color, pattern }, profile.piloto, planePreview(plane, color, pattern)),
       h("strong", { class: "hangar__nome" }, modelName),
       h("span", { class: "hangar__tinta" }, paint),
       h("span", { class: "hangar__nota" }, "A forma muda; o controle é o mesmo."),
@@ -118,7 +119,11 @@ export class HangarView extends MenuView {
           "data-foco": `aviao-${key}`,
           "data-sem-som": "",
         },
-        planePreview(key, planeColor(profile, key), planePattern(profile, key), "aviao aviao--mini"),
+        paintedPlane(
+          { model: key, color: planeColor(profile, key), pattern: planePattern(profile, key) },
+          null,
+          planePreview(key, planeColor(profile, key), planePattern(profile, key), "aviao aviao--mini"),
+        ),
         h("span", {}, label),
       );
       button.addEventListener("click", () => {
