@@ -26,6 +26,7 @@ import {
 import type { DataTexture, Texture } from "three";
 import { MANEUVER_STYLES } from "../content";
 import {
+  CAMERA_HEIGHT,
   HIT_FLASH_S,
   MANEUVER_MIN_THICKNESS,
   MAX_VERTICAL_SPEED,
@@ -44,7 +45,6 @@ import { FLIGHT_BODY_MODEL, pilotKey, pilotModels, pilotTints, tintForPart } fro
 import { paperCss, planeTexture } from "./planeTexture";
 import { DEFAULT_PLANE_LOOK } from "./sceneConfig";
 import type { PlaneLook } from "./sceneConfig";
-import { groundDisc } from "./shapes";
 
 const DEG = Math.PI / 180;
 /** Metros do GLB do piloto para o mundo: uns 40 de altura sentado. */
@@ -54,6 +54,38 @@ const PLANE_LENGTH = 100;
 const KEEL_DEPTH = 0.18;
 /** Altura máxima do avião pintado no mundo (o piloto alto não cobre a tela, como no Python). */
 const PAINTED_MAX_HEIGHT = 120;
+
+/** Profundidade da sombra no chão que aparece na tela com 18% da largura, como a elipse do Python. */
+const SHADOW_DEPTH = (0.18 * PLAYER_Z) / CAMERA_HEIGHT;
+
+/**
+ * Sombra do avião no chão (`PlaneLayer.draw_player` + `shadow` do Python): largura que diminui com a
+ * altura, elipse achatada e opacidade de 150 a 40 (de 255) conforme sobe.
+ */
+export function planeShadow(y: number): { width: number; depth: number; opacity: number } {
+  const width = PLANE_WIDTH * (1.1 - y / 800);
+  return { width, depth: width * SHADOW_DEPTH, opacity: clamp(150 - y * 0.5, 40, 150) / 255 };
+}
+
+/** Elipse suave da sombra: seis camadas concêntricas, cada uma mais escura, na cor do Python. */
+function shadowTexture(): CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext("2d");
+  if (g === null) return null;
+  for (let layer = 0; layer < 6; layer++) {
+    g.fillStyle = `rgba(28, 45, 52, ${(layer + 1) * 0.065})`;
+    g.beginPath();
+    g.arc(size / 2, size / 2, (size / 2) * (1 - layer / 15), 0, Math.PI * 2);
+    g.fill();
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
 
 /** Largura e altura do avião pintado com proporção `aspect` (altura/largura). */
 export function paintedPlaneSize(aspect: number): { width: number; height: number } {
@@ -178,8 +210,8 @@ export class PlaneActor {
     this.group.add(this.bubble);
 
     this.shadow = new Mesh(
-      groundDisc(),
-      new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }),
+      new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new MeshBasicMaterial({ map: shadowTexture(), transparent: true, opacity: 0.3, depthWrite: false }),
     );
     this.shadow.renderOrder = -4;
 
@@ -315,10 +347,10 @@ export class PlaneActor {
     this.bubble.visible = shield && (run.shieldTimer > 1.2 || this.calm || Math.floor(time * 8) % 2 === 0);
 
     // sombra no chão: menor e mais fraca com a altura
-    const width = PLANE_WIDTH * (1.1 - run.player.y / 800) * 0.5;
+    const shadow = planeShadow(run.player.y);
     this.shadow.position.set(p.x, 0.9, -PLAYER_Z);
-    this.shadow.scale.set(width, 1, width * 0.62);
-    (this.shadow.material as MeshBasicMaterial).opacity = (clamp(150 - run.player.y * 0.5, 40, 150) / 255) * 0.7;
+    this.shadow.scale.set(shadow.width, 1, shadow.depth);
+    (this.shadow.material as MeshBasicMaterial).opacity = shadow.opacity;
     this.shadow.visible = this.group.visible || this.calm;
   }
 

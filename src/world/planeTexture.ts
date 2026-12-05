@@ -1,6 +1,6 @@
 /**
- * Padrões do papel do avião, desenhados em canvas 256x256 (aproximam os do hangar). O papel é
- * desenhado já com a cor escolhida por baixo; o material do avião fica branco.
+ * Padrões do papel do avião em canvas 256x256: primeiro um desenho aproximado e, quando chega, a imagem
+ * da estampa (art/estampas, a mesma da versão Python) multiplicada pela cor. O material do avião fica branco.
  */
 
 import { CanvasTexture, ClampToEdgeWrapping, LinearFilter, SRGBColorSpace } from "three";
@@ -267,8 +267,24 @@ export function planeTexture(pattern: string, colorKey: string): CanvasTexture |
   canvas.height = SIZE;
   const g = canvas.getContext("2d");
   if (g === null) return null;
-  drawPlanePattern(g, pattern, paperCss(colorKey));
+  const paper = paperCss(colorKey);
+  drawPlanePattern(g, pattern, paper);
   const texture = new CanvasTexture(canvas);
+  // a imagem da estampa (a mesma do Python) substitui o desenho aproximado quando chega,
+  // multiplicada pela cor do papel como no avião pintado
+  if (typeof Image !== "undefined") {
+    const image = new Image();
+    image.onload = () => {
+      g.globalCompositeOperation = "source-over";
+      g.fillStyle = paper;
+      g.fillRect(0, 0, SIZE, SIZE);
+      g.globalCompositeOperation = "multiply";
+      g.drawImage(image, 0, 0, SIZE, SIZE);
+      g.globalCompositeOperation = "source-over";
+      texture.needsUpdate = true;
+    };
+    image.src = `${import.meta.env.BASE_URL}art/estampas/${pattern}.webp`;
+  }
   texture.colorSpace = SRGBColorSpace;
   texture.wrapS = ClampToEdgeWrapping;
   texture.wrapT = ClampToEdgeWrapping;

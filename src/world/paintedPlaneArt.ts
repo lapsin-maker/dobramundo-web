@@ -150,7 +150,7 @@ export class PaintedPlaneArt {
           };
         })
         .catch((error: unknown) => {
-          console.warn(`Desenho ${path} não carregou; o avião fica em 3D.`, error);
+          console.warn(`Desenho ${path} não carregou.`, error);
           return null;
         });
       this.images.set(path, job);
@@ -230,9 +230,17 @@ export class PaintedPlaneArt {
     const pattern = planePattern(plane.pattern);
     let fill: Uint8ClampedArray | null = null;
     if (pattern !== null) {
-      // a estampa é desenhada sobre papel branco e multiplicada, como o PNG de estampa do Python
-      const [tile, g] = canvasOf(256, 256);
-      drawPlanePattern(g, pattern, "#ffffff");
+      // a imagem da estampa (a mesma do Python) esticada sobre o avião e multiplicada no papel;
+      // se ela não chegar, vale o desenho aproximado feito no código
+      const image = await this.pixels(`../estampas/${pattern}.webp`);
+      let tile: HTMLCanvasElement;
+      if (image !== null) {
+        tile = toCanvas(image);
+      } else {
+        const [drawn, g] = canvasOf(256, 256);
+        drawPlanePattern(g, pattern, "#ffffff");
+        tile = drawn;
+      }
       const [, scaled] = canvasOf(base.width, base.height);
       scaled.imageSmoothingQuality = "high";
       scaled.drawImage(tile, 0, 0, base.width, base.height);

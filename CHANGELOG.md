@@ -4,6 +4,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+- **Estampas da versão original.** As 25 estampas dos aviões são as imagens da versão Python, no hangar e no voo, multiplicadas pela cor escolhida.
+- **Sombra do avião como na versão original.** Elipse achatada e suave, que diminui e clareia quando o avião sobe.
+
 ## [2.3.0] - 2026-12-05
 
 Voo em aquarela, como na versão original.
