@@ -4,6 +4,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.4.0] - 2026-12-05
+
+Hangar e editor do piloto em aquarela.
+
 - **Hangar e piloto em aquarela.** O hangar mostra as ilustrações dos aviões da versão original, com a cor, a estampa e o piloto montado. O editor do piloto mostra a criança pintada de frente, com pele, roupa, cabelo, olhos, óculos, acessório, aparelho auditivo e cadeira de rodas ou andador. A cor da camisa não mancha mais a calça.
 
 ## [2.3.1] - 2026-12-05
