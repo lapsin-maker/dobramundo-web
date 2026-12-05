@@ -41,9 +41,9 @@ describe("objetos pintados do voo", () => {
 
 describe("avião em aquarela com piloto", () => {
   it("o piloto entra centrado perto do cockpit (bis14 menor, tsuru mais baixo)", () => {
-    expect(pilotMount("dart", 640, 400, 210, 314)).toEqual({ x: 320 - 48, y: 48, width: 96, height: 144 });
-    expect(pilotMount("bis14", 640, 400, 210, 314).height).toBe(128);
-    expect(pilotMount("crane", 640, 400, 210, 314).y).toBe(96);
+    expect(pilotMount("dart", "flight", 640, 400, 210, 314)).toEqual({ x: 320 - 48, y: 48, width: 96, height: 144 });
+    expect(pilotMount("bis14", "flight", 640, 400, 210, 314).height).toBe(128);
+    expect(pilotMount("crane", "flight", 640, 400, 210, 314).y).toBe(96);
   });
 
   it("sem escolhas, o piloto usa as cores neutras e não tem cabelo", () => {
@@ -67,10 +67,14 @@ describe("avião em aquarela com piloto", () => {
     expect(recipe.skin).toEqual(manifest.tabelas.pele.pele3);
     expect(recipe.shirt).toEqual(manifest.tabelas.roupa.verde);
     expect(recipe.padding).toBe(manifest.mobilidade?.cadeira?.padding);
-    expect(recipe.back).toEqual([{ file: "piloto_cadeira.webp", x: 0 }]);
+    expect(recipe.back).toEqual([{ file: "voo/piloto/piloto_cadeira.webp", x: 0, tint: null }]);
     expect(recipe.front).toEqual([
-      { file: "piloto_cabelo_longo_frente.webp", x: recipe.padding, tint: manifest.tabelas.cor_cabelo.ruivo },
-      { file: "piloto_aparelho_frente.webp", x: recipe.padding, tint: null },
+      {
+        file: "voo/piloto/piloto_cabelo_longo_frente.webp",
+        x: recipe.padding,
+        tint: manifest.tabelas.cor_cabelo.ruivo,
+      },
+      { file: "voo/piloto/piloto_aparelho_frente.webp", x: recipe.padding, tint: null },
     ]);
   });
 

@@ -2524,3 +2524,20 @@ kbd {
   stroke: var(--azul-escuro);
   stroke-width: 3;
 }
+
+/* ============================================ avião e piloto em aquarela nos menus */
+.pintado .pintura {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.aviao.pintado {
+  filter: none;
+}
+
+.piloto-previa.pintado .pintura {
+  height: auto;
+  max-height: 22rem;
+}

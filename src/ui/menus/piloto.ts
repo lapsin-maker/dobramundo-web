@@ -4,6 +4,7 @@ import { chooseOption, PILOT_PAGES, selectedValue, shuffleLook } from "../../app
 import { SCREEN_SFX } from "../../audio/events";
 import { h } from "../dom";
 import { pilotPortrait } from "./art";
+import { paintedPilot } from "./paintedArt";
 import { MenuView, menuButton } from "./base";
 import type { MenuHost } from "./base";
 
@@ -78,7 +79,7 @@ export class PilotView extends MenuView {
       grid.append(button);
     }
 
-    const preview = h("div", { class: "piloto-previa" }, pilotPortrait(look));
+    const preview = paintedPilot(look, h("div", { class: "piloto-previa" }, pilotPortrait(look)));
     this.content.replaceChildren(
       h("div", { class: "editor" }, preview, h("div", { class: "editor__escolhas" }, tabs, grid)),
       h(

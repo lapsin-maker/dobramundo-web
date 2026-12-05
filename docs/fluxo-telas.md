@@ -91,4 +91,8 @@ Enquanto as pinturas não chegam, ou se falham, o voo usa o céu, o horizonte e 
 
 As estampas são as imagens da versão Python (`public/art/estampas/`, geradas por `tools/converter_estampas.py`), usadas no hangar, no avião pintado e no avião 3D de reserva, sempre multiplicadas pela cor do papel. A sombra do avião é a elipse suave do Python (`planeShadow`).
 
-Sem esses desenhos, os objetos, o avião e o piloto ficam nos modelos 3D. `tools/converter_voo_aquarela.py` exporta os objetos e os aviões, e `tools/exportar_piloto_voo.py` exporta as camadas do piloto (`public/art/voo/piloto/`, com `piloto.json`).
+Sem esses desenhos, os objetos, o avião e o piloto ficam nos modelos 3D.
+
+### Hangar e piloto em aquarela
+
+No hangar, a prévia e as fichas dos aviões usam as ilustrações vistas do menu (`public/art/menu/aviao_<modelo>.webp`, também de `tools/converter_voo_aquarela.py`), pintadas como no voo; a prévia leva o piloto de frente montado (30% da altura, a 20% do topo). O editor do piloto mostra o piloto de frente, em pé ou sentado na cadeira de rodas, composto das camadas de `public/art/menu/piloto/` (`tools/exportar_piloto_menu.py`, manifesto `piloto_menu.json`) por `menuPilotRecipe`. Os desenhos simples feitos no código aparecem na hora e são trocados pela pintura quando ela fica pronta (`src/ui/menus/paintedArt.ts`). O exportador tira da máscara da roupa o alto da calça jeans, que no Python ficava manchado com a cor da camisa. `tools/converter_voo_aquarela.py` exporta os objetos e os aviões, e `tools/exportar_piloto_voo.py` exporta as camadas do piloto (`public/art/voo/piloto/`, com `piloto.json`).
