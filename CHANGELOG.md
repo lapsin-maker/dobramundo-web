@@ -4,6 +4,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.3.0] - 2026-12-05
+
+Voo em aquarela, como na versão original.
+
 ### Etapa 9 - Voo em aquarela
 
 - **Paisagem pintada no voo, como na versão original.** O fundo é a aquarela da cidade em cada estágio (industrial, despertar e solarpunk), e a pintura nova chega primeiro pelo horizonte.
