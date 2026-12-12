@@ -506,6 +506,13 @@ export class World {
   routePlanner: RoutePlanner;
   restoration: number = C.START_RESTORATION; // transformação real (jogabilidade)
   visual: number = C.START_RESTORATION; // transformação desenhada (alcança a real aos poucos)
+  /** Cache de `greenShare`/`solarShare` pelo `visual` em que foram calculados. */
+  private greenVisual = Number.NaN;
+  private greenValue = 0.0;
+  private solarVisual = Number.NaN;
+  private solarValue = 0.0;
+  /** Tupla de rascunho de `visualStagePair`. */
+  private readonly stagePair: [Biome["stages"][number], Biome["stages"][number], number];
   spawnRestoration: number = C.START_RESTORATION; // avanço de voo ganho; não inclui recuperação passiva
   segments: number[] = [];
   segmentBase = 0;
@@ -529,6 +536,8 @@ export class World {
 
   constructor(biome: Biome, mode = "normal", rng: Rng | null = null, options: WorldOptions = {}) {
     this.biome = biome;
+    const first = biome.stages[0] as Biome["stages"][number];
+    this.stagePair = [first, first, 0.0];
     this.mode = mode;
     this.intro = options.intro ?? false;
     this.spawnEnabled = options.spawnEnabled ?? true;
@@ -595,26 +604,29 @@ export class World {
     return Math.min(2, Math.floor((this.restoration + 1e-6) / C.ERA_SPAN));
   }
 
-  /** (estágio de origem, estágio de destino, mistura 0..1) pela transformação visual. */
+  /**
+   * (estágio de origem, estágio de destino, mistura 0..1) pela transformação visual. Devolve sempre a
+   * mesma tupla de rascunho: leia na hora e não guarde.
+   */
   visualStagePair(): [Biome["stages"][number], Biome["stages"][number], number] {
     const stages = this.biome.stages;
     const value = this.visual;
+    const pair = this.stagePair;
     for (let i = 0; i < stages.length - 1; i++) {
       const low = i * C.ERA_SPAN;
       const high = (i + 1) * C.ERA_SPAN;
       if (low <= value && value < high) {
-        return [
-          stages[i] as Biome["stages"][number],
-          stages[i + 1] as Biome["stages"][number],
-          (value - low) / C.ERA_SPAN,
-        ];
+        pair[0] = stages[i] as Biome["stages"][number];
+        pair[1] = stages[i + 1] as Biome["stages"][number];
+        pair[2] = (value - low) / C.ERA_SPAN;
+        return pair;
       }
     }
-    return [
-      stages[stages.length - 1] as Biome["stages"][number],
-      stages[stages.length - 1] as Biome["stages"][number],
-      1.0,
-    ];
+    const last = stages[stages.length - 1] as Biome["stages"][number];
+    pair[0] = last;
+    pair[1] = last;
+    pair[2] = 1.0;
+    return pair;
   }
 
   /** O cenário (cores, céu, frentes) alcança a transformação real aos poucos. */
@@ -632,14 +644,30 @@ export class World {
     return (seg * PLASTIC + 0.31) % 1.0;
   }
 
+  /** Memorizado pelo valor de `visual` (campo público, também escrito fora daqui). */
   greenShare(): number {
-    if (this.visual < C.GRASS_START_RESTORATION) return 0.0;
-    return smoothstep((this.visual - C.GRASS_START_RESTORATION) / C.GREEN_SWEEP_RESTORATION);
+    const visual = this.visual;
+    if (visual !== this.greenVisual) {
+      this.greenVisual = visual;
+      this.greenValue =
+        visual < C.GRASS_START_RESTORATION
+          ? 0.0
+          : smoothstep((visual - C.GRASS_START_RESTORATION) / C.GREEN_SWEEP_RESTORATION);
+    }
+    return this.greenValue;
   }
 
+  /** Memorizado pelo valor de `visual`, como `greenShare`. */
   solarShare(): number {
-    if (this.visual < C.SOLAR_START_RESTORATION) return 0.0;
-    return smoothstep((this.visual - C.SOLAR_START_RESTORATION) / C.SOLAR_SWEEP_RESTORATION);
+    const visual = this.visual;
+    if (visual !== this.solarVisual) {
+      this.solarVisual = visual;
+      this.solarValue =
+        visual < C.SOLAR_START_RESTORATION
+          ? 0.0
+          : smoothstep((visual - C.SOLAR_START_RESTORATION) / C.SOLAR_SWEEP_RESTORATION);
+    }
+    return this.solarValue;
   }
 
   /** Share de ameaças solares baseado apenas no progresso ganho em jogo. */
@@ -649,12 +677,16 @@ export class World {
   }
 
   private sweep(since: Map<number, number>, rank: (seg: number) => number, share: number): void {
-    for (const seg of [...since.keys()]) if (seg < this.segmentBase) since.delete(seg);
+    const base = this.segmentBase;
+    for (const seg of since.keys()) if (seg < base) since.delete(seg);
     if (share <= 0.0) return;
-    this.segments.forEach((z, i) => {
-      const seg = this.segmentBase + i;
-      if (z >= C.GREEN_CONVERT_Z && !since.has(seg) && rank(seg) < share) since.set(seg, this.distance);
-    });
+    const segments = this.segments;
+    for (let i = 0; i < segments.length; i++) {
+      const seg = base + i;
+      if ((segments[i] as number) >= C.GREEN_CONVERT_Z && !since.has(seg) && rank(seg) < share) {
+        since.set(seg, this.distance);
+      }
+    }
   }
 
   /** 0 = indústria, 1 = flora crescida; cresce enquanto o trecho vem chegando. */
@@ -886,6 +918,12 @@ export class World {
   /** Remove o que já passou pelo avião ou foi coletado (não cobre a visão). */
   prune(): void {
     const limit = C.PLAYER_Z - 70.0;
-    this.entities = this.entities.filter((e) => e.z > limit && !e.collected);
+    const entities = this.entities;
+    let kept = 0;
+    for (let i = 0; i < entities.length; i++) {
+      const e = entities[i] as Entity;
+      if (e.z > limit && !e.collected) entities[kept++] = e;
+    }
+    entities.length = kept;
   }
 }

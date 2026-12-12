@@ -17,6 +17,7 @@ const SOB_DEMANDA = [
   /\/mediapipe\//,
   /\/models\/pose_landmarker[^/]*\.task$/,
   /\/assets\/vision_bundle-[^/]+\.js$/,
+  /\/assets\/poseWorker-[^/]+\.js$/,
 ];
 
 self.addEventListener("install", (event) => {

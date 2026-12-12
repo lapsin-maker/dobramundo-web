@@ -11,7 +11,7 @@ import type { DataTexture } from "three";
 import { PENCIL_COLOR } from "./contrast";
 import type { Color as Rgb } from "../rules/util";
 import type { CutoutLibrary } from "./cutoutLibrary";
-import { cutoutExtent } from "./cutouts";
+import { cutoutAspect } from "./cutouts";
 import { InstancePool } from "./instancePool";
 
 const POOL_SIZE = 48;
@@ -86,9 +86,9 @@ export class CutoutLayer {
   add(name: string, x: number, z: number, height: number, color: Color, mirror: boolean): void {
     const entry = this.entry(name);
     if (entry === undefined) return;
-    const extent = cutoutExtent(name, height);
+    // mesma conta de `cutoutExtent`, sem criar objeto por instância
     // espelhar = virar meia-volta: o material é de dois lados e a normal volta para a câmera
-    entry.pool.add(x, height / 2, z, extent.width, extent.height, 1, color, mirror ? Math.PI : 0);
+    entry.pool.add(x, height / 2, z, height * cutoutAspect(name), height, 1, color, mirror ? Math.PI : 0);
   }
 
   end(): void {

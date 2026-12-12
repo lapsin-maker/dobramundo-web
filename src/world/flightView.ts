@@ -10,12 +10,13 @@
 
 import { DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import type { ScreenPoint } from "../app/tutorialCue";
-import type { Biome } from "../content";
+import type { Biome, StageLook } from "../content";
 import { FOG_END, FOG_START, PLAYER_Z } from "../rules/config";
 import type { FlightRun } from "../rules/run";
+import type { Color as Rgb } from "../rules/util";
 import { contrastLook } from "./contrast";
 import type { ContrastLook } from "./contrast";
-import { applyCamera, cameraSetup, projectWorld, unprojectToPlane } from "./coords";
+import { applyProjection, cameraSetup, placeCamera, projectWorld, unprojectToPlane } from "./coords";
 import type { CameraSetup } from "./coords";
 import { CutoutLibrary } from "./cutoutLibrary";
 import { cutoutsForBiome, isCutout, obstacleCutouts } from "./cutouts";
@@ -23,6 +24,7 @@ import { EntityLayer } from "./entityLayer";
 import { FaunaLayer } from "./faunaLayer";
 import { ModelLibrary } from "./modelLibrary";
 import { computePalette, createPalette, farThemeFor } from "./palette";
+import type { FarTheme } from "./palette";
 import { PaintedBackdrop } from "./paintedBackdrop";
 import { PaintedBanks } from "./paintedBanks";
 import { PaintedEntities } from "./paintedEntities";
@@ -49,6 +51,16 @@ const PAINTED_FOG_DEFAULT = 0xe8dcc0;
 
 /** Com post-processamento o pixel ratio fica em 1,5 (o passe lê a tela inteira). */
 const POST_MAX_PIXEL_RATIO = 1.5;
+
+/** Campos do carimbo do quadro parado (ver `stillFrame`). */
+const STILL_FIELDS = 17;
+
+/** Grava `value` no campo `i` do carimbo; 1 se mudou. */
+function stampField(stamp: Float64Array, i: number, value: number): number {
+  if (stamp[i] === value) return 0;
+  stamp[i] = value;
+  return 1;
+}
 
 export class FlightView {
   private readonly renderer: WebGLRenderer;
@@ -77,6 +89,8 @@ export class FlightView {
   private paintedObjects = false;
   private readonly planeArt = new PaintedPlaneArt();
   private planeArtKey = "";
+  /** Chave do avião em aquarela já posto no lugar do 3D ("" enquanto não chega). */
+  private planeArtShown = "";
   /** A paisagem pintada está em uso (todas as pinturas do bioma chegaram). */
   private painted = false;
   private extraModels: readonly string[] = [];
@@ -97,6 +111,31 @@ export class FlightView {
   private loading: Promise<void> = Promise.resolve();
   private planeArtLoading: Promise<void> = Promise.resolve();
   private disposed = false;
+  /** Carregamentos em curso (modelos, desenhos, pinturas, avião em aquarela) e quantos já terminaram. */
+  private pendingLoads = 0;
+  private settledLoads = 0;
+  /** Sobe a cada mudança de tamanho, qualidade, acessibilidade ou paisagem: o que o carimbo não lê direto. */
+  private revision = 0;
+  /** Último quadro parado desenhado (pausa): run e carimbo do que a imagem lê. */
+  private stillRun: FlightRun | null = null;
+  private readonly stillStamp = new Float64Array(STILL_FIELDS);
+  /** Entradas da última paleta calculada; iguais, a paleta (e as cores das luzes) já estão certas. */
+  private paletteA: StageLook | null = null;
+  private paletteB: StageLook | null = null;
+  private paletteMix = Number.NaN;
+  private paletteVisual = Number.NaN;
+  private paletteHaze: Rgb | null = null;
+  private paletteFar: FarTheme | null = null;
+  /** Neblina aplicada: o bioma na paisagem pintada, "" na desenhada, null antes do primeiro quadro. */
+  private fogMode: string | null = null;
+  /** Há o que pré-compilar (algo carregou ou mudou); `warmKey` evita repetir o mesmo preparo. */
+  private warmPending = true;
+  private warmKey = "";
+  private readonly contextRestored = (): void => {
+    this.stillRun = null;
+    this.warmKey = "";
+    this.warmPending = true;
+  };
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -146,6 +185,7 @@ export class FlightView {
     this.setup = cameraSetup(w, h);
     this.resize(w, h, window.devicePixelRatio || 1);
     this.motionQuery.addEventListener("change", this.motionChanged);
+    this.canvas.addEventListener("webglcontextrestored", this.contextRestored);
     this.applyFlags();
     this.requestModels();
   }
@@ -185,14 +225,30 @@ export class FlightView {
     const key = JSON.stringify([config.plane, config.pilot]);
     if (key === this.planeArtKey) return;
     this.planeArtKey = key;
+    this.planeArtShown = "";
     this.plane.setPaintedSprite(null);
     const art = this.planeArt
       .compose(config.plane, config.pilot)
       .then((canvas) => {
-        if (key === this.planeArtKey && !this.disposed) this.plane.setPaintedSprite(canvas);
+        if (key === this.planeArtKey && !this.disposed) {
+          this.plane.setPaintedSprite(canvas);
+          this.planeArtShown = key;
+        }
       })
       .catch((error: unknown) => console.warn("Avião em aquarela indisponível; fica o 3D.", error));
     this.planeArtLoading = art;
+    this.trackLoad(art);
+  }
+
+  /** Conta o carregamento até terminar (com ou sem falha); ao terminar, o quadro parado muda e há o que preparar. */
+  private trackLoad(job: Promise<void>): void {
+    this.pendingLoads += 1;
+    const done = (): void => {
+      this.pendingLoads -= 1;
+      this.settledLoads += 1;
+      this.warmPending = true;
+    };
+    void job.then(done, done);
   }
 
   /** Resolve quando os modelos do bioma e do piloto em uso terminaram de carregar (ou falharam). */
@@ -218,10 +274,13 @@ export class FlightView {
       this.cutouts.ensure(drawings),
       this.faunaDrawings.ensure(fauna),
     ]).then(() => undefined);
+    this.trackLoad(this.loading);
   }
 
   /** Aplica o que depende da qualidade e das opções de acessibilidade. */
   private applyFlags(): void {
+    this.revision += 1;
+    this.warmPending = true;
     const low = this.quality === "baixa";
     const reduced = this.access.reduzirMovimento || this.motionQuery.matches;
     this.reduced = reduced;
@@ -277,30 +336,89 @@ export class FlightView {
     return this.post !== null && this.quality === "alta";
   }
 
+  /**
+   * Sem tempo passando (pausa), diz se o quadro sairia igual ao último desenhado: mesmo run congelado,
+   * nada carregou nem mudou de configuração. Com dt 0 nenhuma camada anda sozinha (os relógios são
+   * `time` e world.elapsed), então redesenhar só repetiria os mesmos pixels.
+   */
+  private stillFrame(run: FlightRun): boolean {
+    if (this.pendingLoads > 0) {
+      this.stillRun = null;
+      return false;
+    }
+    const world = run.world;
+    const player = run.player;
+    const s = this.stillStamp;
+    let changed = this.stillRun === run ? 0 : 1;
+    this.stillRun = run;
+    changed |= stampField(s, 0, world.elapsed);
+    changed |= stampField(s, 1, world.distance);
+    changed |= stampField(s, 2, world.visual);
+    changed |= stampField(s, 3, player.camX);
+    changed |= stampField(s, 4, player.x);
+    changed |= stampField(s, 5, player.y);
+    changed |= stampField(s, 6, player.roll);
+    changed |= stampField(s, 7, player.vy);
+    changed |= stampField(s, 8, run.hitFlashTimer);
+    changed |= stampField(s, 9, run.invulnerableTimer);
+    changed |= stampField(s, 10, run.shieldTimer);
+    changed |= stampField(s, 11, run.finished ? 1 : 0);
+    changed |= stampField(s, 12, this.revision);
+    changed |= stampField(s, 13, this.settledLoads);
+    changed |= stampField(s, 14, this.library.version);
+    changed |= stampField(s, 15, this.cutouts.version);
+    changed |= stampField(s, 16, this.faunaDrawings.version);
+    return changed === 0;
+  }
+
   /** Desenha o estado atual; dtSeconds é o tempo real desde o último quadro (para animações visuais). */
   render(run: FlightRun, dtSeconds: number): void {
+    if (dtSeconds !== 0) this.stillRun = null;
+    else if (this.stillFrame(run)) return;
     this.time += Math.min(Math.max(dtSeconds, 0), 0.25);
     const world = run.world;
     const [a, b, mix] = world.visualStagePair();
-    const p = computePalette(
-      this.palette,
-      a,
-      b,
-      mix,
-      world.visual,
-      this.biome.pollutedHaze,
-      farThemeFor(this.biome.key),
-    );
+    const visual = world.visual;
+    const haze = this.biome.pollutedHaze;
+    const far = farThemeFor(this.biome.key);
+    const p = this.palette;
+    // a paleta só muda quando o estágio visual anda (ou o bioma troca)
+    const paletteChanged =
+      a !== this.paletteA ||
+      b !== this.paletteB ||
+      mix !== this.paletteMix ||
+      visual !== this.paletteVisual ||
+      haze !== this.paletteHaze ||
+      far !== this.paletteFar;
+    if (paletteChanged) {
+      computePalette(p, a, b, mix, visual, haze, far);
+      this.paletteA = a;
+      this.paletteB = b;
+      this.paletteMix = mix;
+      this.paletteVisual = visual;
+      this.paletteHaze = haze;
+      this.paletteFar = far;
+    }
 
     this.syncPainted();
-    if (this.painted) this.fog.color.setHex(PAINTED_FOG[this.biome.key] ?? PAINTED_FOG_DEFAULT);
-    else this.fog.color.copy(p.fog);
-    this.hemi.color.copy(p.hemiSky);
-    this.hemi.groundColor.copy(p.hemiGround);
-    this.sun.color.copy(p.light);
+    const fogMode = this.painted ? this.biome.key : "";
+    if (fogMode !== this.fogMode) {
+      this.fogMode = fogMode;
+      if (this.painted) this.fog.color.setHex(PAINTED_FOG[this.biome.key] ?? PAINTED_FOG_DEFAULT);
+      else this.fog.color.copy(p.fog);
+    } else if (paletteChanged && !this.painted) {
+      this.fog.color.copy(p.fog);
+    }
+    if (paletteChanged) {
+      this.hemi.color.copy(p.hemiSky);
+      this.hemi.groundColor.copy(p.hemiGround);
+      this.sun.color.copy(p.light);
+    }
 
     this.camX = run.player.camX;
-    applyCamera(this.camera, this.setup, this.camX);
+    placeCamera(this.camera, this.camX);
+    const green = world.greenShare();
+    const solar = world.solarShare();
 
     if (this.painted) {
       this.backdrop.update(this.setup, this.biome.key, world.visual, this.camX, world.distance, this.reduced);
@@ -312,16 +430,11 @@ export class FlightView {
         this.quality === "baixa",
       );
     }
-    this.sky.update(p, this.camX, this.time, world.greenShare(), world.solarShare());
+    // o céu desenhado refaz tudo a cada chamada: escondido (paisagem pintada), não há o que montar
+    if (this.sky.group.visible) this.sky.update(p, this.camX, this.time, green, solar);
     this.track.update(p, world, this.time);
-    this.skyline.update(p, this.camX, world.distance, world.greenShare(), world.solarShare());
-    this.skyCutouts.update(
-      p,
-      this.camX,
-      this.reduced ? 0 : this.time,
-      world.solarShare(),
-      world.challengeTheme?.decorations,
-    );
+    this.skyline.update(p, this.camX, world.distance, green, solar);
+    this.skyCutouts.update(p, this.camX, this.reduced ? 0 : this.time, solar, world.challengeTheme?.decorations);
     this.fauna.update(world);
     // O relógio da pista também para no ensaio pausado.
     this.entities.update(run, world.elapsed);
@@ -331,16 +444,61 @@ export class FlightView {
     } else {
       this.renderer.render(this.scene, this.camera);
     }
+    if (this.warmPending && this.pendingLoads === 0) this.warm();
+  }
+
+  /**
+   * Pré-compila os programas de todos os materiais da cena (visíveis ou não) depois de desenhar o
+   * quadro, para que objetos novos não travem o voo na primeira aparição. Com o passe a lápis, prepara
+   * também o desenho direto na tela (o QualityGovernor pode desligar o passe); sem ele, o passe só
+   * volta por setQuality, que pede novo preparo.
+   */
+  private warm(): void {
+    this.warmPending = false;
+    const post = this.postActive() ? this.post : null;
+    // o que acrescenta ou troca materiais na cena: o caminho de saída, o bioma, a paisagem e o
+    // avião pintados, o contraste e os modelos e desenhos carregados
+    const key = [
+      post !== null,
+      this.quality,
+      this.biome.key,
+      this.painted,
+      this.paintedObjects,
+      this.planeArtKey,
+      this.planeArtShown,
+      this.contrast.enabled,
+      this.library.version,
+      this.cutouts.version,
+      this.faunaDrawings.version,
+    ].join("|");
+    if (key === this.warmKey) return;
+    this.warmKey = key;
+    const failed = (error: unknown): void => {
+      if (!this.disposed) console.warn("Pré-compilação dos materiais falhou; seguem compilados no uso.", error);
+    };
+    try {
+      // a tela primeiro: o passe a lápis (se ligado) fica com os programas do quadro seguinte
+      void this.renderer.compileAsync(this.scene, this.camera).catch(failed);
+      if (post !== null) void post.compile(this.scene, this.camera).catch(failed);
+    } catch (error) {
+      failed(error);
+    }
   }
 
   resize(width: number, height: number, pixelRatio: number): void {
+    this.revision += 1;
     this.setup = cameraSetup(width, height);
     const cap = this.quality === "alta" ? (this.postActive() ? POST_MAX_PIXEL_RATIO : 2) : 1;
     this.pixelRatio = Math.min(Math.max(pixelRatio, 1), cap);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.setup.width, this.setup.height, false);
-    this.post?.sync();
-    applyCamera(this.camera, this.setup, this.camX);
+    if (this.post !== null) {
+      // sem o passe a lápis, o alvo com MSAA não ocupa memória de vídeo; volta no próximo sync
+      if (this.postActive()) this.post.sync();
+      else this.post.release();
+    }
+    applyProjection(this.camera, this.setup);
+    placeCamera(this.camera, this.camX);
   }
 
   /** Converte um ponto da tela (relativo ao canvas) no ponto do plano do avião, ou null se fora. */
@@ -380,6 +538,7 @@ export class FlightView {
   dispose(): void {
     this.disposed = true;
     this.motionQuery.removeEventListener("change", this.motionChanged);
+    this.canvas.removeEventListener("webglcontextrestored", this.contextRestored);
     this.backdrop.dispose();
     this.paintedBanks.dispose();
     this.paintedGround.dispose();

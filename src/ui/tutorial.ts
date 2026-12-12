@@ -44,6 +44,10 @@ export class TutorialView {
     s("polygon", { class: "treino__guia-seta", visibility: "hidden" }),
   );
   private cueHidden = false;
+  /** Último quadro desenhado nas setas e o que cada uma recebeu (null = escondida). */
+  private readonly lastCue: number[] = [];
+  private lastKind: StepKind | null = null;
+  private readonly arrowPoints: (string | null)[] = this.arrows.map(() => null);
   private readonly actions: HTMLElement;
   private readonly pause: HTMLElement;
   private readonly back: HTMLButtonElement;
@@ -129,16 +133,41 @@ export class TutorialView {
     this.guide.toggleAttribute("hidden", this.cueHidden || frame === null);
     this.cue.hidden = this.cueHidden || frame !== null;
     if (frame === null || this.cueHidden) return;
+    if (this.sameCue(frame)) return;
     const arrows = cueArrows(frame.kind, frame.plane, frame.target);
     this.arrows.forEach((shape, i) => {
       const arrow = arrows[i];
-      if (arrow === undefined) {
+      const points = arrow === undefined ? null : pointsAttr(arrowPolygon(arrow));
+      if (points === this.arrowPoints[i]) return;
+      if (points === null) {
         shape.setAttribute("visibility", "hidden");
       } else {
-        shape.setAttribute("points", pointsAttr(arrowPolygon(arrow)));
-        shape.removeAttribute("visibility");
+        shape.setAttribute("points", points);
+        if (this.arrowPoints[i] === null) shape.removeAttribute("visibility");
       }
+      this.arrowPoints[i] = points;
     });
+  }
+
+  /** Compara o quadro com o último desenhado e guarda o novo; true quando nada mudou. */
+  private sameCue(frame: CueFrame): boolean {
+    const { plane, target } = frame;
+    const last = this.lastCue;
+    const same =
+      frame.kind === this.lastKind &&
+      last.length === (target === null ? 4 : 8) &&
+      last[0] === plane.x &&
+      last[1] === plane.y &&
+      last[2] === plane.scale &&
+      last[3] === plane.ui &&
+      (target === null ||
+        (last[4] === target.x && last[5] === target.y && last[6] === target.scale && last[7] === target.ui));
+    if (same) return true;
+    this.lastKind = frame.kind;
+    last.length = 0;
+    last.push(plane.x, plane.y, plane.scale, plane.ui);
+    if (target !== null) last.push(target.x, target.y, target.scale, target.ui);
+    return false;
   }
 
   /** As setas somem enquanto o "Muito bem!" aparece. */

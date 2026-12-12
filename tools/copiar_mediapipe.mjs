@@ -9,8 +9,14 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const origem = join(raiz, "node_modules", "@mediapipe", "tasks-vision", "wasm");
 const destino = join(raiz, "public", "mediapipe");
 
-// Só a variante carregada por FilesetResolver.forVisionTasks (sem módulo): loader e binário.
-const arquivos = ["vision_wasm_internal.js", "vision_wasm_internal.wasm"];
+// Loader e binário das duas variantes: a comum, para o detector na thread principal, e a de módulo,
+// para o detector no worker (worker de módulo não tem importScripts).
+const arquivos = [
+  "vision_wasm_internal.js",
+  "vision_wasm_internal.wasm",
+  "vision_wasm_module_internal.js",
+  "vision_wasm_module_internal.wasm",
+];
 
 if (!existsSync(origem)) {
   console.warn("copiar_mediapipe: @mediapipe/tasks-vision não está instalado; nada a copiar.");

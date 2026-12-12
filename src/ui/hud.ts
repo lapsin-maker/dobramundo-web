@@ -39,26 +39,98 @@ function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
+/** Último placar formatado: toLocaleString (Intl) só roda quando o valor muda. */
+let scoreKey = Number.NaN;
+let scoreCache = "";
+
 export function formatScore(score: number): string {
-  return `${Math.max(0, Math.trunc(score)).toLocaleString("pt-BR")} pontos`;
+  const value = Math.max(0, Math.trunc(score));
+  if (value !== scoreKey) {
+    scoreKey = value;
+    scoreCache = `${value.toLocaleString("pt-BR")} pontos`;
+  }
+  return scoreCache;
 }
 
-export function hudModel(run: HudSource): HudModel {
+/** Marcas de estrela por quantidade conquistada (0..3): imutáveis, compartilhadas entre quadros. */
+const MARKS_BY_STARS: readonly { at: number; earned: boolean }[][] = [0, 1, 2, 3].map((stars) =>
+  STAR_THRESHOLDS.map((at, i) => ({ at, earned: stars > i })),
+);
+
+let livesKey = -1;
+let maxLivesKey = -1;
+let livesCache = "";
+let comboKey = 0;
+let comboCache = "";
+let missionKey: object | null = null;
+let missionProgress = Number.NaN;
+let missionCache = "";
+
+function marksFor(stars: number): { at: number; earned: boolean }[] {
+  const index = stars <= 0 ? 0 : stars >= 3 ? 3 : stars;
+  return MARKS_BY_STARS[index] ?? STAR_THRESHOLDS.map((at, i) => ({ at, earned: stars > i }));
+}
+
+/** Modelo zerado, para quem preenche com `hudModel(run, into)`. */
+export function emptyHudModel(): HudModel {
+  return {
+    percent: 0,
+    fill: 0,
+    marks: [],
+    stars: 0,
+    stageName: "",
+    lives: 0,
+    maxLives: 0,
+    livesLabel: "",
+    score: 0,
+    scoreText: "",
+    comboText: null,
+    mission: null,
+  };
+}
+
+/**
+ * Modelo do HUD. Com `into`, preenche esse objeto em vez de criar outro (o HudView guarda o anterior para
+ * comparar, então quem reaproveita deve alternar entre dois).
+ */
+export function hudModel(run: HudSource, into?: HudModel): HudModel {
   const fill = clamp(run.restoration, 0, 100);
   const lives = clamp(run.lives, 0, run.maxLives);
   const mission = run.missions.current;
-  return {
-    percent: Math.floor(fill + 1e-6),
-    fill,
-    marks: STAR_THRESHOLDS.map((at, i) => ({ at, earned: run.stars > i })),
-    stars: run.stars,
-    stageName: STAGE_NAMES[clamp(run.stage, 0, 2)] ?? "",
-    lives,
-    maxLives: run.maxLives,
-    livesLabel: `Vidas: ${lives} de ${run.maxLives}`,
-    score: run.score,
-    scoreText: formatScore(run.score),
-    comboText: run.mode !== "normal" && run.combo > 1 ? `Combo x${run.combo}` : null,
-    mission: mission === null ? null : mission.text(run.missions.progress),
-  };
+  if (lives !== livesKey || run.maxLives !== maxLivesKey) {
+    livesKey = lives;
+    maxLivesKey = run.maxLives;
+    livesCache = `Vidas: ${lives} de ${run.maxLives}`;
+  }
+  let comboText: string | null = null;
+  if (run.mode !== "normal" && run.combo > 1) {
+    if (run.combo !== comboKey) {
+      comboKey = run.combo;
+      comboCache = `Combo x${run.combo}`;
+    }
+    comboText = comboCache;
+  }
+  let missionText: string | null = null;
+  if (mission !== null) {
+    if (mission !== missionKey || run.missions.progress !== missionProgress) {
+      missionKey = mission;
+      missionProgress = run.missions.progress;
+      missionCache = mission.text(run.missions.progress);
+    }
+    missionText = missionCache;
+  }
+  const model = into ?? emptyHudModel();
+  model.percent = Math.floor(fill + 1e-6);
+  model.fill = fill;
+  model.marks = marksFor(run.stars);
+  model.stars = run.stars;
+  model.stageName = STAGE_NAMES[clamp(run.stage, 0, 2)] ?? "";
+  model.lives = lives;
+  model.maxLives = run.maxLives;
+  model.livesLabel = livesCache;
+  model.score = run.score;
+  model.scoreText = formatScore(run.score);
+  model.comboText = comboText;
+  model.mission = missionText;
+  return model;
 }

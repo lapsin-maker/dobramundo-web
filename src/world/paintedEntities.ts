@@ -69,6 +69,17 @@ interface Art {
   height: number;
 }
 
+/** Decodifica o WebP fora do quadro: sem isso, a decodificação cai no primeiro render que usa a textura. */
+function decoded(texture: Texture): Promise<Texture> {
+  const image: unknown = texture.image;
+  if (typeof HTMLImageElement === "undefined" || !(image instanceof HTMLImageElement)) return Promise.resolve(texture);
+  // falha no decode só adia a decodificação para o envio, como antes
+  return image.decode().then(
+    () => texture,
+    () => texture,
+  );
+}
+
 export class PaintedEntities {
   readonly group = new Group();
   private readonly geometry = new PlaneGeometry(1, 1);
@@ -105,6 +116,7 @@ export class PaintedEntities {
 
   private one(name: string): Promise<void> {
     return this.loader(`${this.baseUrl}${name}.webp`)
+      .then(decoded)
       .then((texture) => {
         if (this.disposed) {
           texture.dispose();

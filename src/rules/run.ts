@@ -7,7 +7,6 @@
  */
 
 import {
-  POWERUP_KINDS,
   POWERUP_MANEUVERS,
   RESOURCES_PER_WASTE,
   START_MANEUVER,
@@ -18,7 +17,7 @@ import {
 } from "../content";
 import type { Biome, ManeuverRow } from "../content";
 import * as C from "./config";
-import { Beam, Entity, FloatingText, entityHitbox } from "./entities";
+import { Beam, Entity, FloatingText, Hitbox, entityHitboxInto } from "./entities";
 import { BONUS_POINTS, BONUS_RESOURCES, BONUS_RESTORATION, MissionTracker } from "./missions";
 import type { Mission } from "./missions";
 import { Player } from "./player";
@@ -121,6 +120,11 @@ export class FlightRun {
   stage: number;
   beams: Beam[] = [];
   floating: FloatingText[] = [];
+  /** Caixas de rascunho de `checkCollisions`. */
+  private readonly playerBox = new Hitbox(0, 0, 0, 0, 0, 0);
+  private readonly entityBox = new Hitbox(0, 0, 0, 0, 0, 0);
+  /** Alvo de rascunho do passo (o avião não o guarda). */
+  private readonly aim: [number, number] = [0, 0];
   events: FlightEvent[] = [];
   // medida de movimento (resultado e histórico): só com controle corporal
   /** Segundos reais de voo (sem pausas). */
@@ -206,6 +210,7 @@ export class FlightRun {
 
   /** Entrega e esvazia os acontecimentos desde a última chamada. */
   takeEvents(): FlightEvent[] {
+    if (this.events.length === 0) return NO_EVENTS;
     const events = this.events;
     this.events = [];
     return events;
@@ -353,7 +358,7 @@ export class FlightRun {
     this.invulnerableTimer = Math.max(0.0, this.invulnerableTimer - dt);
     this.hitFlashTimer = Math.max(0.0, this.hitFlashTimer - dt);
     this.updateCombo(dt);
-    const aim = target === null ? null : Player.commandTarget(target[0], target[1]);
+    const aim = target === null ? null : Player.commandTargetInto(target[0], target[1], this.aim);
     this.player.update(dt, ix, iy, aim);
     this.world.advance(dt, this.speed * dt);
     this.announceLessons();
@@ -371,12 +376,12 @@ export class FlightRun {
       beam.z -= this.speed * dt;
       beam.ttl -= dt;
     }
-    this.beams = this.beams.filter((b) => b.ttl > 0);
+    compactAlive(this.beams);
     for (const text of this.floating) {
       text.y += 48.0 * dt;
       text.ttl -= dt;
     }
-    this.floating = this.floating.filter((t) => t.ttl > 0);
+    compactAlive(this.floating);
     if (this.complete) {
       this.completeTimer += dt;
       if (this.completeTimer >= COMPLETE_GLIDE_S) this.finished = true;
@@ -492,11 +497,12 @@ export class FlightRun {
 
   checkCollisions(): void {
     const player = this.player;
-    const box = player.hitbox();
+    const box = player.hitboxInto(this.playerBox);
+    const other = this.entityBox;
     const magnet = this.magnetTimer > 0;
     for (const entity of this.world.entities) {
       if (entity.collected) continue;
-      const overlaps = box.intersects(entityHitbox(entity));
+      const overlaps = box.intersects(entityHitboxInto(entity, other));
       if (entity.kind === "waste") {
         const reaches =
           magnet &&
@@ -504,7 +510,7 @@ export class FlightRun {
           Math.abs(player.x - entity.x) < C.LANE_WIDTH * C.MAGNET_REACH_LANES &&
           Math.abs(player.y - entity.y) < C.MAGNET_REACH_Y;
         if (overlaps || reaches) this.collectWaste(entity);
-      } else if ((POWERUP_KINDS as readonly string[]).includes(entity.kind)) {
+      } else if (entity.kind === "shield" || entity.kind === "magnet" || entity.kind === "repair") {
         if (overlaps) this.collectPowerup(entity);
       } else if (overlaps) {
         entity.hit = true;
@@ -513,4 +519,17 @@ export class FlightRun {
       }
     }
   }
+}
+
+/** Sem acontecimentos: mesmo vetor vazio congelado a cada passo. */
+const NO_EVENTS: FlightEvent[] = Object.freeze([]) as unknown as FlightEvent[];
+
+/** Remove no lugar os itens com `ttl <= 0`, mantendo a ordem. */
+function compactAlive(items: { ttl: number }[]): void {
+  let kept = 0;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i] as { ttl: number };
+    if (item.ttl > 0) items[kept++] = item;
+  }
+  items.length = kept;
 }

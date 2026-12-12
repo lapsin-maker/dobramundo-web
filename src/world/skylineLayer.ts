@@ -10,7 +10,7 @@ import type { BufferGeometry } from "three";
 import type { Biome } from "../content";
 import { FAR_TILE, FOV, HORIZON_Y } from "../rules/config";
 import type { CutoutLibrary } from "./cutoutLibrary";
-import { cutoutAspect, isCutout, skyWorldPoint } from "./cutouts";
+import { cutoutAspect, isCutout, skyWorldPointInto } from "./cutouts";
 import { InstancePool } from "./instancePool";
 import type { LoadedModel, ModelLibrary } from "./modelLibrary";
 import type { ScenePalette } from "./palette";
@@ -18,7 +18,7 @@ import {
   SKYLINE_ROWS,
   layoutSkyline,
   skylineOffset,
-  skylineOpacities,
+  skylineOpacitiesInto,
   skylineScreenLeft,
   skylineStages,
 } from "./skyline";
@@ -52,7 +52,11 @@ export class SkylineLayer {
   private biomeKey = "";
   private builtCutouts = -1;
   private builtModels = -1;
+  /** Bioma e quais desenhos dele estavam disponíveis na última montagem. */
+  private builtKey = "";
   private visible = true;
+  private readonly opacity: Record<SkylineStage, number> = { industrial: 0, green: 0, solar: 0 };
+  private readonly point = { x: 0, y: 0 };
   private readonly tint = new Color();
   private readonly base = new Color();
   private readonly white = new Color(1, 1, 1);
@@ -69,6 +73,7 @@ export class SkylineLayer {
 
   setVisible(visible: boolean): void {
     this.visible = visible;
+    this.group.visible = visible;
   }
 
   /** Largura/altura do desenho, ou null se ele ainda não carregou (é pulado, como no Python). */
@@ -79,7 +84,7 @@ export class SkylineLayer {
     return (model.box.max.x - model.box.min.x) / model.height;
   }
 
-  /** Refaz as faixas quando muda o bioma ou chega desenho ou modelo novo. */
+  /** Refaz as faixas quando muda o bioma ou chega desenho ou modelo que as faixas usam. */
   private sync(): void {
     if (
       this.biome.key === this.biomeKey &&
@@ -91,8 +96,17 @@ export class SkylineLayer {
     this.biomeKey = this.biome.key;
     this.builtCutouts = this.cutouts.version;
     this.builtModels = this.models.version;
+    const stages = skylineStages(this.biome);
+    // chave: bioma + disponibilidade de cada desenho das faixas (o que a montagem lê das bibliotecas)
+    let key = this.biome.key;
+    for (const spec of stages) {
+      key += "|";
+      for (const [name] of spec.layout) key += this.aspectOf(name) === null ? "0" : "1";
+    }
+    if (key === this.builtKey) return;
+    this.builtKey = key;
     this.clear();
-    for (const spec of skylineStages(this.biome)) {
+    for (const spec of stages) {
       const items = layoutSkyline(spec.layout, (name) => this.aspectOf(name), spec.sparse, FAR_TILE);
       const pools = new Map<string, NamedPool>();
       for (const item of items) {
@@ -136,13 +150,15 @@ export class SkylineLayer {
    * que caem na tela viram instâncias; fora da tela ou com a opacidade zerada, nada é pedido ao desenho.
    */
   update(p: ScenePalette, camX: number, distance: number, green: number, solar: number): void {
+    // escondida (grupo invisível): nada a montar; o primeiro quadro visível refaz tudo
+    if (!this.visible) return;
     this.sync();
-    const opacity = skylineOpacities(green, solar);
-    const far: Record<SkylineStage, Color> = { industrial: p.cityFar, green: p.forestFar, solar: p.solarFar };
+    const opacity = skylineOpacitiesInto(this.opacity, green, solar);
     for (const stage of this.groups) {
       const { spec, items, pools } = stage;
       const alpha = opacity[spec.stage];
-      const show = this.visible && alpha > 0.01;
+      const show = alpha > 0.01;
+      const far = spec.stage === "industrial" ? p.cityFar : spec.stage === "green" ? p.forestFar : p.solarFar;
       for (const entry of pools.values()) {
         entry.pool.begin();
         entry.material.opacity = alpha;
@@ -159,10 +175,10 @@ export class SkylineLayer {
           if (left === null) continue;
           const worldW = item.width * k;
           const worldH = item.height * k;
-          const point = skyWorldPoint(camX, left + item.width / 2, bottomPx, row.z);
+          const point = skyWorldPointInto(this.point, camX, left + item.width / 2, bottomPx, row.z);
           // recorte: cor própria com o ar por cima; modelo: cor única do estágio, também com o ar por cima
           if (entry.model === null) this.base.copy(this.white);
-          else this.base.copy(far[spec.stage]);
+          else this.base.copy(far);
           this.tint.copy(this.base).lerp(p.skyHorizon, spec.haze);
           if (entry.model === null) {
             entry.pool.add(point.x, point.y + worldH / 2, -row.z, worldW, worldH, 1, this.tint);
@@ -186,6 +202,7 @@ export class SkylineLayer {
       }
     }
     this.groups = [];
+    this.builtKey = "";
   }
 
   dispose(): void {

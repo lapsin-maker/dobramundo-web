@@ -25,7 +25,7 @@ import type { ModelLibrary } from "./modelLibrary";
 import { isObstacleCutout, obstacleCutoutBox } from "./obstacleCutouts";
 import { obstacleParts } from "./obstacleParts";
 import type { PaintedEntities, PaintedItem } from "./paintedEntities";
-import type { PartTone } from "./obstacleParts";
+import type { BoxPart, PartTone } from "./obstacleParts";
 import { OBSTACLE_COLORS } from "./palette";
 import { groundDisc, magnetGeometry, plusGeometry, shieldGeometry, unitBox, wasteGeometry } from "./shapes";
 
@@ -75,6 +75,8 @@ export class EntityLayer {
   private reducedMotion = false;
   private strong = true;
   private outlines = true;
+  /** Peças de reserva por obstáculo: a especificação é imutável, então se calcula uma vez. */
+  private readonly partsBySpec = new WeakMap<ObstacleSpec, readonly BoxPart[]>();
   private painted: PaintedEntities | null = null;
 
   constructor(
@@ -285,7 +287,12 @@ export class EntityLayer {
     }
     const palette = this.toneColors[solar ? "solar" : "industrial"];
     const mix = this.contrast.enabled ? this.contrast.obstacleMix : 0;
-    for (const part of obstacleParts(spec)) {
+    let parts = this.partsBySpec.get(spec);
+    if (parts === undefined) {
+      parts = obstacleParts(spec);
+      this.partsBySpec.set(spec, parts);
+    }
+    for (const part of parts) {
       const base = palette[part.tone];
       if (mix > 0 && tint !== undefined) this.boxTint.copy(base).lerp(tint, mix);
       this.boxes.add(x + part.cx, part.y0, z, part.w, part.y1 - part.y0, part.d, mix > 0 ? this.boxTint : base);

@@ -49,8 +49,32 @@ export interface PaintedPlacement {
   side: number;
 }
 
+/** Objetos cortados do fim de uma saída, à espera de reuso (o número de peças varia de um quadro a outro). */
+const spare: PaintedPlacement[] = [];
+
+/** Grava a peça na posição `n` de `out`, reaproveitando o objeto que já estiver lá; devolve o próximo índice. */
+function put(out: PaintedPlacement[], n: number, z: number, x: number, index: number, side: number): number {
+  const item = out[n] ?? spare.pop();
+  if (item === undefined) {
+    out[n] = { z, x, index, side };
+  } else {
+    item.z = z;
+    item.x = x;
+    item.index = index;
+    item.side = side;
+    out[n] = item;
+  }
+  return n + 1;
+}
+
+/** Ordem do Python: z decrescente e, em empate, x, índice e lado decrescentes. */
+function byDepth(a: PaintedPlacement, b: PaintedPlacement): number {
+  return b.z - a.z || b.x - a.x || b.index - a.index || b.side - a.side;
+}
+
 /**
- * Peças visíveis à distância dada, da mais distante para a mais próxima. Preenche `out` (limpo antes).
+ * Peças visíveis à distância dada, da mais distante para a mais próxima. Preenche `out` (os objetos
+ * que já estão nele são reaproveitados).
  * No modo reduzido metade dos setores some; na Amazônia o marco 3 vira o porto (1) para não repetir a fachada.
  */
 export function paintedPlacements(
@@ -60,10 +84,10 @@ export function paintedPlacements(
   biome: string,
   out: PaintedPlacement[],
 ): PaintedPlacement[] {
-  out.length = 0;
+  let n = 0;
   const first = Math.floor(distance / PAINTED_SPACING) - 1;
   for (let sequence = first; sequence < first + 14; sequence++) {
-    for (const side of [-1, 1]) {
+    for (let side = -1; side <= 1; side += 2) {
       const sideBit = side > 0 ? 1 : 0;
       const z = sequence * PAINTED_SPACING + (side > 0 ? 85 : 0) - distance;
       if (z < NEAR_CLIP_Z - 95 || z > FOG_END) continue;
@@ -72,16 +96,17 @@ export function paintedPlacements(
       let index = paintedSceneryIndex(sequence, side, stage);
       if (biome === "amazonia" && index === 3) index = 1;
       const x = side * (530 + mod(sequence, 3) * 64);
-      if (z >= NEAR_CLIP_Z) out.push({ z, x, index, side });
+      if (z >= NEAR_CLIP_Z) n = put(out, n, z, x, index, side);
       if (!reduced && mod(sequence, 2) === 0 && NEAR_CLIP_Z <= z + 95 && z + 95 <= FOG_END) {
         // Detalhe junto à margem, mais perto da câmera, em posição lateral fixa.
         const detail = stage === 0 ? (mod(sequence, 4) !== 0 ? 0 : 1) : mod(sequence, 4) !== 0 ? 2 : 7;
-        out.push({ z: z + 95, x: side * 1030, index: detail, side });
+        n = put(out, n, z + 95, side * 1030, detail, side);
       }
     }
   }
-  // Ordem do Python: z decrescente e, em empate, x, índice e lado decrescentes.
-  out.sort((a, b) => b.z - a.z || b.x - a.x || b.index - a.index || b.side - a.side);
+  for (let i = n; i < out.length; i++) spare.push(out[i] as PaintedPlacement);
+  out.length = n;
+  out.sort(byDepth);
   return out;
 }
 
@@ -90,21 +115,37 @@ export function paintedPlacements(
  * Devolve [estágio antigo, estágio novo, mistura 0..1 do novo].
  */
 export function paintedStageBlend(visual: number, z: number): [number, number, number] {
+  return paintedStageBlendInto(visual, z, [0, 0, 0]);
+}
+
+/** Como `paintedStageBlend`, gravando em `out` (devolvido). */
+export function paintedStageBlendInto(
+  visual: number,
+  z: number,
+  out: [number, number, number],
+): [number, number, number] {
   const delay = 4.0 * (1.0 - clamp(z / FOG_END, 0.0, 1.0));
   const firstStart = 5.0 + delay;
   const firstEnd = ERA_SPAN + delay;
   const secondStart = firstEnd;
   const secondEnd = 2 * ERA_SPAN + delay;
-  if (visual < firstStart) return [0, 0, 0];
+  if (visual < firstStart) return set3(out, 0, 0, 0);
   if (visual < firstEnd) {
     const mix = smoothstep(clamp((visual - firstStart) / (firstEnd - firstStart), 0.0, 1.0));
-    return mix >= 1 ? [1, 1, 0] : [0, 1, mix];
+    return mix >= 1 ? set3(out, 1, 1, 0) : set3(out, 0, 1, mix);
   }
   if (visual < secondEnd) {
     const mix = smoothstep(clamp((visual - secondStart) / (secondEnd - secondStart), 0.0, 1.0));
-    return mix >= 1 ? [2, 2, 0] : [1, 2, mix];
+    return mix >= 1 ? set3(out, 2, 2, 0) : set3(out, 1, 2, mix);
   }
-  return [2, 2, 0];
+  return set3(out, 2, 2, 0);
+}
+
+function set3(out: [number, number, number], a: number, b: number, c: number): [number, number, number] {
+  out[0] = a;
+  out[1] = b;
+  out[2] = c;
+  return out;
 }
 
 /**
@@ -112,16 +153,21 @@ export function paintedStageBlend(visual: number, z: number): [number, number, n
  * inteiramente industrial; depois, o primeiro terço leva ao despertar e o segundo à solarpunk.
  */
 export function paintedStageMix(visual: number): [number, number, number] {
-  if (visual < 5.0) return [0, 0, 0];
+  return paintedStageMixInto(visual, [0, 0, 0]);
+}
+
+/** Como `paintedStageMix`, gravando em `out` (devolvido). */
+export function paintedStageMixInto(visual: number, out: [number, number, number]): [number, number, number] {
+  if (visual < 5.0) return set3(out, 0, 0, 0);
   if (visual < ERA_SPAN) {
     const progress = smoothstep(clamp((visual - 5.0) / (ERA_SPAN - 5.0), 0.0, 1.0));
-    return [0, 1, progress];
+    return set3(out, 0, 1, progress);
   }
   if (visual < 2 * ERA_SPAN) {
     const progress = smoothstep(clamp((visual - ERA_SPAN) / ERA_SPAN, 0.0, 1.0));
-    return [1, 2, progress];
+    return set3(out, 1, 2, progress);
   }
-  return [2, 2, 0];
+  return set3(out, 2, 2, 0);
 }
 
 /** Opacidade (0..1) de uma faixa da aquarela: sobe com o progresso e cai com a altura na tela. */

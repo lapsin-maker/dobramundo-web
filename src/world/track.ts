@@ -33,7 +33,7 @@ import { isCutout } from "./cutouts";
 import { InstancePool } from "./instancePool";
 import type { ModelLibrary } from "./modelLibrary";
 import type { ScenePalette } from "./palette";
-import { modelsForBiome, segmentPlacements } from "./sceneryPlan";
+import { modelsForBiome, segmentPlacementsInto } from "./sceneryPlan";
 import type { Placement } from "./sceneryPlan";
 import { factoryGeometry, stiltHouseGeometry, treeGeometry } from "./shapes";
 import { RIVER_ENCOUNTER, RIVER_NEGRO, riverMeeting } from "./riverMeeting";
@@ -78,6 +78,11 @@ const SLOTS: readonly Slot[] = [
   { side: 1, row: 1 },
 ];
 
+/** Quanto a peça afunda no chão enquanto cresce (fração `f` de 0 a 1). */
+function sunk(f: number): number {
+  return -(1 - f) * 90;
+}
+
 export class Track {
   readonly group = new Group();
   private readonly surface: Mesh;
@@ -103,6 +108,10 @@ export class Track {
   private readonly target = new Color();
   private readonly white = new Color(1, 1, 1);
   private propsVisible = true;
+  /** Pools das margens já vazios com as margens escondidas: nada a refazer até voltarem a aparecer. */
+  private propsCleared = false;
+  /** Modelo ou recorte disponível (as bibliotecas são fixas por pista). */
+  private readonly hasPiece: (name: string) => boolean;
   /** Cópias das texturas pintadas (esquerda, direita do rio, margens), ou null no chão desenhado. */
   private painted: { mesh: Mesh; texture: Texture | null; bankTexture: Texture | null } | null = null;
   private reducedMotion = false;
@@ -206,6 +215,8 @@ export class Track {
     this.modelMaterial = new MeshToonMaterial({ vertexColors: true, gradientMap: gradient, side: DoubleSide });
     this.cutoutLayer = cutouts === null ? null : new CutoutLayer(cutouts, gradient);
     if (this.cutoutLayer !== null) this.group.add(this.cutoutLayer.group);
+    const cutoutLayer = this.cutoutLayer;
+    this.hasPiece = (name) => library?.has(name) === true || (cutoutLayer !== null && cutoutLayer.has(name));
   }
 
   /** Contorno de placa dos recortes: alto contraste sem o passe a lápis (com o passe, o contorno vem dele). */
@@ -215,6 +226,7 @@ export class Track {
 
   setPropsVisible(visible: boolean): void {
     this.propsVisible = visible;
+    if (visible) this.propsCleared = false;
   }
 
   /** Meia largura da pista (ou do rio), em unidades do mundo. */
@@ -357,6 +369,9 @@ export class Track {
   }
 
   private placeProps(world: World): void {
+    // Escondidas, as margens só precisam ser esvaziadas uma vez.
+    if (this.propsCleared) return;
+    this.propsCleared = !this.propsVisible;
     for (const pool of this.modelPools.values()) pool.begin();
     this.cutoutLayer?.begin();
     const library = this.library;
@@ -370,16 +385,25 @@ export class Track {
   private placeModels(world: World, library: ModelLibrary): void {
     const list = this.placements;
     const cutouts = this.cutoutLayer;
-    const has = (name: string): boolean => library.has(name) || (cutouts !== null && cutouts.has(name));
+    const has = this.hasPiece;
     const segments = world.segments;
     const tags = world.challengeTheme?.decorations ?? NO_TAGS;
     for (let i = 0; i < segments.length; i++) {
       const z = segments[i] as number;
       if (z < 30) continue;
       const seg = world.segmentBase + i;
-      list.length = 0;
-      segmentPlacements(this.biome, seg, z, world.segmentGreen(seg), world.segmentSolar(seg), has, list, tags);
-      for (let k = 0; k < list.length; k++) {
+      const count = segmentPlacementsInto(
+        this.biome,
+        seg,
+        z,
+        world.segmentGreen(seg),
+        world.segmentSolar(seg),
+        has,
+        list,
+        0,
+        tags,
+      );
+      for (let k = 0; k < count; k++) {
         const item = list[k] as Placement;
         const key = seg * 8 + k * 2 + (item.side > 0 ? 1 : 0);
         const x = item.side * (rowOffset(item.row, this.half) + (hash01(key, 1) - 0.5) * 70);
@@ -430,7 +454,6 @@ export class Track {
           const zz = -(z + jitterZ * 80);
           const sizeVar = 0.85 + hash01(key, 3) * 0.55;
           const solarPick = hash01(key, 4) < 0.55 ? 1 : 0;
-          const sunk = (f: number): number => -(1 - f) * 90;
           const tone = 0.82 + hash01(key, 5) * 0.3;
           this.tint.setRGB(tone, tone, tone);
           if (slot.row === 0) {

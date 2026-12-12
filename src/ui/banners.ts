@@ -93,10 +93,15 @@ export class BannerList {
 
   /** Passa o tempo real; devolve true se a lista mudou. */
   tick(dt: number): boolean {
-    const before = this.items.length;
-    for (const banner of this.items) banner.ttl -= dt;
-    this.items = this.items.filter((b) => b.ttl > 0);
-    return this.items.length !== before;
+    const items = this.items;
+    const before = items.length;
+    let kept = 0;
+    for (const banner of items) {
+      banner.ttl -= dt;
+      if (banner.ttl > 0) items[kept++] = banner;
+    }
+    items.length = kept;
+    return kept !== before;
   }
 
   clear(): void {

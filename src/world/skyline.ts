@@ -49,8 +49,20 @@ export function skylineNames(biome: Biome): string[] {
 
 /** Opacidade de cada estágio pela parcela verde e solar do trecho (a indústria cede ao verde; a flora fica). */
 export function skylineOpacities(green: number, solar: number): Record<SkylineStage, number> {
+  return skylineOpacitiesInto({ industrial: 0, green: 0, solar: 0 }, green, solar);
+}
+
+/** Como `skylineOpacities`, escrevendo em `out` (sem alocar no quadro). */
+export function skylineOpacitiesInto(
+  out: Record<SkylineStage, number>,
+  green: number,
+  solar: number,
+): Record<SkylineStage, number> {
   const industrial = 1 - smoothstep(green * 1.4);
-  return { industrial, green: 1 - industrial, solar };
+  out.industrial = industrial;
+  out.green = 1 - industrial;
+  out.solar = solar;
+  return out;
 }
 
 export interface SkylineItem {

@@ -4,11 +4,23 @@
  * ficam fora do pacote inicial: só chegam quando o voo do bioma pede.
  */
 
-import { LinearMipmapLinearFilter, LinearFilter, SRGBColorSpace, TextureLoader } from "three";
-import type { Texture } from "three";
+import { ImageLoader, LinearMipmapLinearFilter, LinearFilter, SRGBColorSpace, Texture } from "three";
 
 /** Lê a imagem do endereço e devolve a textura. Trocável nos testes. */
 export type TextureSource = (url: string) => Promise<Texture>;
+
+/**
+ * Como o TextureLoader, mas decodifica o WebP antes (`decode()`), fora do quadro: sem isso a
+ * decodificação acontece no primeiro `render` que desenha a textura. Se `decode()` falhar, segue
+ * com a imagem como está.
+ */
+async function loadDecoded(url: string): Promise<Texture> {
+  const image = await new ImageLoader().loadAsync(url);
+  await image.decode().catch(() => undefined);
+  const texture = new Texture(image);
+  texture.needsUpdate = true;
+  return texture;
+}
 
 export class CutoutLibrary {
   private readonly textures = new Map<string, Texture>();
@@ -20,7 +32,7 @@ export class CutoutLibrary {
   constructor(
     private readonly anisotropy: number = 1,
     private readonly baseUrl: string = `${import.meta.env.BASE_URL}art/era_final/`,
-    private readonly load: TextureSource = (url) => new TextureLoader().loadAsync(url),
+    private readonly load: TextureSource = loadDecoded,
   ) {}
 
   has(name: string): boolean {

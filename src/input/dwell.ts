@@ -31,13 +31,18 @@ export interface DwellButton {
 
 export type Pointer = [number, number];
 
-/** Retângulo crescido em `amount` px de cada lado. */
-function grow(rect: Rect, amount: number): Rect {
-  return { x: rect.x - amount, y: rect.y - amount, w: rect.w + 2 * amount, h: rect.h + 2 * amount };
+/** O ponto está no retângulo crescido em `amount` px de cada lado (sem criar o retângulo). */
+function contains(rect: Rect, point: Pointer, amount = 0): boolean {
+  const x = rect.x - amount;
+  const y = rect.y - amount;
+  return point[0] >= x && point[0] < x + (rect.w + 2 * amount) && point[1] >= y && point[1] < y + (rect.h + 2 * amount);
 }
 
-function contains(rect: Rect, point: Pointer): boolean {
-  return point[0] >= rect.x && point[0] < rect.x + rect.w && point[1] >= rect.y && point[1] < rect.y + rect.h;
+/** Primeiro botão habilitado sob o ponteiro. */
+function directAt(pointer: Pointer | null, buttons: readonly DwellButton[]): DwellButton | null {
+  if (pointer === null) return null;
+  for (const b of buttons) if (b.enabled && contains(b.rect, pointer)) return b;
+  return null;
 }
 
 /** Cursor corporal na janela: eixos (-1..1, y para cima) -> px, limitado às bordas. */
@@ -79,12 +84,9 @@ export class DwellMenu {
    * cada lado e sair dele por até LEAVE_TOLERANCE segundos não zera a contagem (ela só fica parada).
    */
   update(dt: number, pointer: Pointer | null, buttons: readonly DwellButton[], dwellTime: number): string | null {
-    const directAt = (): DwellButton | null =>
-      pointer === null ? null : (buttons.find((b) => b.enabled && contains(b.rect, pointer)) ?? null);
-
     if (this.latchedRect !== null) {
-      const direct = directAt();
-      if (pointer !== null && contains(grow(this.latchedRect, 8), pointer)) {
+      const direct = directAt(pointer, buttons);
+      if (pointer !== null && contains(this.latchedRect, pointer, 8)) {
         this.latchedAway = 0;
         if (direct === null || direct.key === this.latchedKey) {
           this.away = 0;
@@ -114,19 +116,32 @@ export class DwellMenu {
         this.dwell = 0;
       }
     }
-    const current = this.hover === null ? null : (buttons.find((b) => b.key === this.hover && b.enabled) ?? null);
-    const direct = directAt();
+    let current: DwellButton | null = null;
+    if (this.hover !== null) {
+      for (const b of buttons) {
+        if (b.key === this.hover && b.enabled) {
+          current = b;
+          break;
+        }
+      }
+    }
+    const direct = directAt(pointer, buttons);
     let hovered: DwellButton | null;
     if (direct !== null) {
       // Um cartão vizinho sob o ponteiro vence a margem expandida do atual.
       hovered = direct;
-    } else if (current !== null && pointer !== null && contains(grow(current.rect, HOLD_MARGIN), pointer)) {
+    } else if (current !== null && pointer !== null && contains(current.rect, pointer, HOLD_MARGIN)) {
       this.away = 0;
       hovered = current;
     } else {
       hovered = null;
       if (pointer !== null) {
-        hovered = buttons.find((b) => b !== current && b.enabled && contains(grow(b.rect, 8), pointer)) ?? null;
+        for (const b of buttons) {
+          if (b !== current && b.enabled && contains(b.rect, pointer, 8)) {
+            hovered = b;
+            break;
+          }
+        }
       }
       if (hovered === null && current !== null) {
         this.away += dt;

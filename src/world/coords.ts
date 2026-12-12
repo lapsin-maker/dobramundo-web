@@ -72,8 +72,12 @@ export function unprojectToPlane(
  * de centro deslocado (horizonte em horizonPx). Não chame updateProjectionMatrix depois.
  */
 export function applyCamera(camera: PerspectiveCamera, setup: CameraSetup, camX: number): void {
-  camera.position.set(camX, CAMERA_HEIGHT, 0);
-  camera.rotation.set(0, 0, 0);
+  applyProjection(camera, setup);
+  placeCamera(camera, camX);
+}
+
+/** Só a matriz de projeção: muda com o tamanho da tela, não com o quadro. */
+export function applyProjection(camera: PerspectiveCamera, setup: CameraSetup): void {
   camera.near = CAMERA_NEAR;
   camera.far = CAMERA_FAR;
   const fx = (2 * setup.focalPx) / setup.width;
@@ -100,5 +104,11 @@ export function applyCamera(camera: PerspectiveCamera, setup: CameraSetup, camX:
     0,
   );
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
+/** Só a posição da câmera (camX); a projeção já montada por applyProjection fica. */
+export function placeCamera(camera: PerspectiveCamera, camX: number): void {
+  camera.position.set(camX, CAMERA_HEIGHT, 0);
+  camera.rotation.set(0, 0, 0);
   camera.updateMatrixWorld(true);
 }

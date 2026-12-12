@@ -20,6 +20,7 @@ const FORA_DO_PRECACHE = [
   /^art\/voo\/(fundo|margem)_caatinga_/,
   /manifesto\.json$/,
   /^assets\/vision_bundle-/,
+  /^assets\/poseWorker-/,
   /^audio\/.+\.m4a$/,
 ];
 

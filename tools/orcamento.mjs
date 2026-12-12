@@ -85,7 +85,7 @@ const comuns = soma((a) => /^models\/lowpoly\/(?!AM_|CA_)/.test(a) && !a.endsWit
 console.log(`  comuns    ${mb(comuns)}  (resíduos, vila e peças do piloto)\n`);
 
 const camera = soma(
-  (a) => /^assets\/vision_bundle-/.test(a) || a.startsWith("mediapipe/") || a.startsWith("models/pose_"),
+  (a) => /^assets\/(vision_bundle|poseWorker)-/.test(a) || a.startsWith("mediapipe/") || a.startsWith("models/pose_"),
 );
 console.log(`Câmera (só depois do consentimento): ${mb(camera)}  (JS do MediaPipe, wasm e modelo de pose)`);
 console.log(

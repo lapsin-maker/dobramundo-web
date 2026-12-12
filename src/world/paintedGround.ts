@@ -26,6 +26,19 @@ const NAMES: readonly GroundName[] = ["negro", "solimoes", "solo", "verde"];
 /** As quatro texturas de chão, prontas para o Track copiar e ajustar a repetição. */
 export type GroundSet = Readonly<Record<GroundName, Texture>>;
 
+/**
+ * Carrega a textura com a imagem já decodificada: sem isso o WebP só é decodificado no primeiro
+ * `render()` que a usa, travando um quadro do voo. Se `decode()` falhar, fica a decodificação do envio.
+ */
+export function loadDecodedTexture(url: string): Promise<Texture> {
+  return new TextureLoader().loadAsync(url).then((texture) =>
+    (texture.image as HTMLImageElement).decode().then(
+      () => texture,
+      () => texture,
+    ),
+  );
+}
+
 /** Prepara a cópia de uma textura de chão para cobrir `width` x `length` unidades do mundo. */
 export function groundCopy(source: Texture, width: number, length: number): Texture {
   const texture = source.clone();
@@ -51,7 +64,7 @@ export class PaintedGround {
   constructor(
     private readonly anisotropy: number = 1,
     private readonly baseUrl: string = `${import.meta.env.BASE_URL}art/voo/`,
-    private readonly loader: (url: string) => Promise<Texture> = (url) => new TextureLoader().loadAsync(url),
+    private readonly loader: (url: string) => Promise<Texture> = loadDecodedTexture,
   ) {}
 
   /** Carrega as quatro texturas; nunca rejeita (sem elas, o chão segue desenhado no código). */

@@ -88,16 +88,28 @@ export class Player {
 
   /** Comando corporal (-1..1, 0 na postura calibrada) -> ponto da pista (x, altura). */
   static commandTarget(ax: number, ay: number): [number, number] {
+    return Player.commandTargetInto(ax, ay, [0, 0]);
+  }
+
+  /** Mesmo alvo de `commandTarget`, gravado em `out`. */
+  static commandTargetInto(ax: number, ay: number, out: [number, number]): [number, number] {
     const cx = clamp(ax, -1.0, 1.0);
     const cy = clamp(ay, -1.0, 1.0);
     const top = cy > 0 ? C.MAX_ALTITUDE - C.REST_ALTITUDE : C.REST_ALTITUDE - C.MIN_ALTITUDE;
-    return [cx * C.MAX_PLAYER_X, C.REST_ALTITUDE + cy * top];
+    out[0] = cx * C.MAX_PLAYER_X;
+    out[1] = C.REST_ALTITUDE + cy * top;
+    return out;
   }
 
   hitbox(): Hitbox {
+    return this.hitboxInto(new Hitbox(0, 0, 0, 0, 0, 0));
+  }
+
+  /** Mesma caixa de `hitbox`, gravada em `out`. */
+  hitboxInto(out: Hitbox): Hitbox {
     const halfW = C.PLANE_WIDTH * 0.42 * this.stats.hitbox; // um pouco menor que o desenho
     const halfH = C.PLANE_HEIGHT * 0.5 * this.stats.hitbox;
-    return new Hitbox(
+    return out.set(
       this.x - halfW,
       this.x + halfW,
       this.y - halfH,
