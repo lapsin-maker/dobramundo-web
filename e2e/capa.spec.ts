@@ -54,7 +54,17 @@ test("@fumaca a capa não mostra a marca sozinha enquanto a paisagem carrega", a
   await expect(page.locator("#marca")).toBeVisible();
   await expect(loading).toHaveCount(0);
   expect(await page.locator("#paisagem").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Jogar" }).click();
+  const play = page.getByRole("button", { name: "Jogar" });
+  if (await play.isDisabled()) {
+    await expect(page.locator("#erro-3d")).toBeVisible();
+    const hasWebGL = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    });
+    expect(hasWebGL).toBe(false);
+    return;
+  }
+  await play.click();
   await expect(page.getByRole("button", { name: "Novo piloto" })).toBeVisible();
 });
 
