@@ -22,28 +22,34 @@ export function controlLabel(key: string): string {
   return SEGMENTS[key]?.label ?? CONTROL_LABEL_KEYBOARD;
 }
 
-/** Escolha do controle na capa: teclado e mouse ou um dos seis segmentos do corpo. */
+/** Escolha do controle na preparação e na pausa. */
 export class ControlPicker {
   readonly el: HTMLElement;
   private readonly buttons = new Map<string, HTMLButtonElement>();
 
-  constructor(private readonly onSelect: (key: string) => void) {
-    const group = h("div", { class: "controle__opcoes", role: "group", "aria-labelledby": "controle-titulo" });
+  constructor(onSelect: (key: string) => void, titleId = "controle-titulo") {
+    const group = h("div", { class: "controle__opcoes", role: "group", "aria-labelledby": titleId });
     const keys = [KEYBOARD_CONTROL, ...SEGMENT_ORDER];
     for (const key of keys) {
       const button = h(
         "button",
-        { class: "botao botao--sec botao--opcao", type: "button", "data-controle": key, "aria-pressed": "false" },
+        {
+          class: "botao botao--sec botao--opcao",
+          type: "button",
+          "data-controle": key,
+          "data-foco": `controle-${key}`,
+          "aria-pressed": "false",
+        },
         controlLabel(key),
       );
-      button.addEventListener("click", () => this.onSelect(key));
+      button.addEventListener("click", () => onSelect(key));
       this.buttons.set(key, button);
       group.append(button);
     }
     this.el = h(
       "section",
       { class: "controle" },
-      h("h2", { class: "controle__titulo", id: "controle-titulo" }, "Como você vai jogar?"),
+      h("h2", { class: "controle__titulo", id: titleId }, "Como você vai jogar?"),
       group,
     );
     this.select(KEYBOARD_CONTROL);

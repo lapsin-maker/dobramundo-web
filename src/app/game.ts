@@ -204,6 +204,7 @@ export class Game implements MenuHost {
     this.pauseView = new PauseView(
       () => this.resume(),
       () => this.quit(),
+      () => this.openPauseOptions(),
     );
     this.resultView = new ResultView(
       () => this.takeOff(),
@@ -407,12 +408,24 @@ export class Game implements MenuHost {
     this.hub.setControl(key);
     this.cameraMsg = "";
     this.preparationView.setError("");
-    if (this.current !== null) {
-      this.profile.controle = this.hub.controlKey;
-      this.save();
+    if (this.state === "pausa" && this.screen === "opcoes") {
+      if (this.hub.segment !== null && !this.hub.ready) {
+        this.requestCamera();
+      } else {
+        this.saveControl();
+        this.showPause("manual");
+      }
+      return;
     }
+    this.saveControl();
     this.preparationView.refresh();
     this.optionsView.refresh();
+  }
+
+  private saveControl(): void {
+    if (this.current === null || this.profile.controle === this.hub.controlKey) return;
+    this.profile.controle = this.hub.controlKey;
+    this.save();
   }
 
   practiceAim(back: MenuScreen): void {
@@ -575,7 +588,7 @@ export class Game implements MenuHost {
   /** Música da vila nos menus e a do bioma e da etapa no voo. */
   private syncMusic(): void {
     if (!this.unlocked) return;
-    const flying = this.state === "voo" || this.state === "pausa";
+    const flying = this.state === "voo" || this.pauseReason !== null;
     const wanted = flying ? musicFor(this.biomeKey, this.session.run.stage) : MUSIC_VILA;
     if (wanted === this.music) return;
     this.music = wanted;
@@ -654,11 +667,19 @@ export class Game implements MenuHost {
   }
 
   // ------------------------------------------------------------ preparação e câmera
-  /** Volta para teclado e mouse (a câmera desliga) e para a preparação. */
-  private useKeyboard(): void {
+  /** Cancelar ou perder a câmera não descarta o voo que estava pausado. */
+  private useKeyboard(message = ""): void {
     this.cameraToken += 1;
-    this.selectControl(KEYBOARD_CONTROL);
+    this.hub.setControl(KEYBOARD_CONTROL);
+    this.saveControl();
+    this.cameraMini.show(false);
+    if (this.pauseReason !== null) {
+      this.showPause(message ? "camera" : "manual", message);
+      return;
+    }
+    this.cameraMsg = message;
     this.showMenu("preparacao");
+    this.preparationView.setError(message);
   }
 
   /** "Decolar": teclado e mouse entram direto; o corpo passa pelo consentimento e pela calibração. */
@@ -667,9 +688,12 @@ export class Game implements MenuHost {
     this.cameraMsg = "";
     this.preparationView.setError("");
     this.sfx(SCREEN_SFX.decolagem);
-    if (this.hub.segment === null || this.hub.ready) {
-      this.startFlight();
-    } else if (this.consented) {
+    if (this.hub.segment === null || this.hub.ready) this.startFlight();
+    else this.requestCamera();
+  }
+
+  private requestCamera(): void {
+    if (this.consented) {
       void this.beginCalibration();
     } else {
       this.state = "consentimento";
@@ -693,16 +717,8 @@ export class Game implements MenuHost {
       await this.hub.startCamera();
     } catch (error) {
       if (token !== this.cameraToken) return;
-      this.failCamera(error instanceof Error ? error.message : "Não foi possível ligar a câmera.");
+      this.useKeyboard(error instanceof Error ? error.message : "Não foi possível ligar a câmera.");
     }
-  }
-
-  /** A câmera não ligou ou parou: volta à preparação com a mensagem e segue com teclado e mouse. */
-  private failCamera(message: string): void {
-    this.selectControl(KEYBOARD_CONTROL);
-    this.showMenu("preparacao");
-    this.cameraMsg = message;
-    this.preparationView.setError(message);
   }
 
   // ------------------------------------------------------------ estados
@@ -876,18 +892,42 @@ export class Game implements MenuHost {
 
   pause(reason: PauseReason = "manual"): void {
     if (this.state !== "voo" || !this.session.pause()) return;
+    this.showPause(reason);
+  }
+
+  private showPause(reason: PauseReason, message = ""): void {
+    this.optionsView.show(false);
+    this.screen = null;
+    this.consentView.show(false);
+    this.calibrationView.show(false);
     this.state = "pausa";
     this.pauseReason = reason;
-    this.pauseView.setMessage(this.pauseText(reason), reason !== "manual");
+    this.hud.show(true);
+    this.cameraMini.show(this.hub.usesBody);
+    this.dwell.reset();
+    this.pauseView.setMessage(message || this.pauseText(reason), reason !== "manual");
     this.pauseView.show(true);
   }
 
-  resume(): void {
+  private openPauseOptions(): void {
     if (this.state !== "pausa") return;
+    // Ao abrir as opções, voltar à frente da câmera não deve retomar o voo sozinho.
+    this.pauseReason = "manual";
+    this.pauseView.show(false);
+    this.hud.show(false);
+    this.cameraMini.show(false);
+    this.screen = "opcoes";
+    this.dwell.reset();
+    this.optionsView.openPaused(() => this.showPause("manual"));
+  }
+
+  resume(): void {
+    if (this.state !== "pausa" || this.screen !== null) return;
     this.session.resume();
     this.state = "voo";
     this.pauseReason = null;
     this.pauseView.show(false);
+    this.el.canvas.focus();
   }
 
   quit(): void {
@@ -945,6 +985,14 @@ export class Game implements MenuHost {
       view?.back();
       return;
     }
+    if (this.pauseReason !== null && e.code === "Escape" && (this.screen === "opcoes" || this.state !== "pausa")) {
+      e.preventDefault();
+      if (!e.repeat) {
+        if (this.screen === "opcoes") this.optionsView.back();
+        else this.useKeyboard();
+      }
+      return;
+    }
     if (this.state === "treino") {
       // Esc e Backspace saem do ensaio, P pausa e retoma (como no Python); as setas pilotam.
       if (e.code === "Escape" || e.code === "Backspace") {
@@ -992,7 +1040,7 @@ export class Game implements MenuHost {
       const quality = this.params.qualidade === null ? this.governor.sample(dt) : null;
       if (quality !== null) view.setQuality(quality);
       this.afterStep(dt);
-    } else if (this.state === "pausa") {
+    } else if (this.pauseReason !== null) {
       this.session.frame(dt);
     } else if (this.state === "treino") {
       this.session.frame(dt);
@@ -1002,8 +1050,8 @@ export class Game implements MenuHost {
     }
     this.updateDwell(dt);
     this.syncMusic();
-    if (this.state === "inicio" || this.state === "menu" || this.state === "preparacao") return;
-    view.render(this.session.run, this.state === "pausa" ? 0 : dt);
+    if (this.state === "inicio" || this.screen !== null) return;
+    view.render(this.session.run, this.pauseReason !== null ? 0 : dt);
     if (this.state === "treino") this.updateRehearsalCue(view);
   }
 
@@ -1026,6 +1074,10 @@ export class Game implements MenuHost {
     if (body === null) {
       const segment = hub.segment;
       if (this.state === "calibracao" && segment !== null) {
+        if (hub.source?.error) {
+          this.cameraLost(hub.source.error);
+          return;
+        }
         this.calibrationView.update({
           segment,
           phase: "abrindo",
@@ -1042,7 +1094,7 @@ export class Game implements MenuHost {
       return;
     }
     if (this.state === "calibracao") {
-      const phase = body.calibrated ? "pronto" : "calibrando";
+      const phase = hub.ready ? "pronto" : "calibrando";
       this.calibrationView.update({
         segment: body.segment,
         phase,
@@ -1051,9 +1103,16 @@ export class Game implements MenuHost {
         landmarks: body.landmarks,
         video: hub.source?.video ?? null,
       });
-      if (body.calibrated) {
+      if (hub.ready) {
         this.readyFor += dt;
-        if (this.readyFor >= READY_HOLD_S) this.startFlight();
+        if (this.readyFor >= READY_HOLD_S) {
+          if (this.pauseReason !== null) {
+            this.saveControl();
+            this.showPause("manual");
+          } else {
+            this.startFlight();
+          }
+        }
       } else {
         this.readyFor = 0;
       }
@@ -1071,7 +1130,7 @@ export class Game implements MenuHost {
     if (this.state === "pausa" && this.pauseReason === "ausencia") {
       this.pauseView.setMessage(this.absenceText(), true);
     }
-    if (this.state === "voo" || this.state === "pausa" || this.state === "treino") {
+    if (!this.cameraMini.el.hidden) {
       this.cameraMini.update(hub.source?.video ?? null, body.landmarks, body.segment, presenceStatus(body));
     }
   }
@@ -1089,21 +1148,15 @@ export class Game implements MenuHost {
 
   /** A câmera parou (cabo, permissão retirada): segue com teclado e mouse. */
   private cameraLost(message: string): void {
-    const state = this.state;
-    this.cameraToken += 1;
-    this.hub.setControl(KEYBOARD_CONTROL);
-    if (this.current !== null) {
-      this.profile.controle = KEYBOARD_CONTROL;
-      this.save();
+    if (this.state === "calibracao" || this.state === "consentimento" || this.state === "pausa") {
+      this.useKeyboard(message);
+      return;
     }
+    this.hub.setControl(KEYBOARD_CONTROL);
+    this.saveControl();
     this.cameraMini.show(false);
-    if (state === "calibracao" || state === "consentimento") {
-      this.failCamera(message);
-    } else if (state === "voo") {
+    if (this.state === "voo") {
       this.pause("camera");
-    } else if (state === "pausa") {
-      this.pauseReason = "camera";
-      this.pauseView.setMessage(this.pauseText("camera"), true);
     } else {
       this.cameraMsg = message;
       this.preparationView.setError(message);
@@ -1113,7 +1166,7 @@ export class Game implements MenuHost {
   // ----------------------------------------------------------- permanência
   /** Telas em que o cursor do corpo seleciona botões por permanência. */
   private dwellScope(): HTMLElement | null {
-    if (this.state === "pausa") return this.pauseView.el;
+    if (this.state === "pausa") return this.screen === "opcoes" ? this.optionsView.el : this.pauseView.el;
     if (this.state === "resultado") return this.resultView.el;
     if (this.state === "treino") return this.tutorialView.el;
     if (this.state === "inicio") return this.el.start;

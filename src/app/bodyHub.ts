@@ -66,7 +66,7 @@ export class BodyHub {
     const source = this.preparedSource();
     if (!source.running) await source.start();
     // O controle pode ter mudado enquanto a câmera abria.
-    if (this.source !== null && this.source.running && segmentOf(this.controlKey) !== null && this.body === null) {
+    if (this.source === source && source.running && segmentOf(this.controlKey) !== null && this.body === null) {
       this.body = this.makeControl(this.controlKey);
     }
   }

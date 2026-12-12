@@ -45,18 +45,26 @@ self.addEventListener("message", (event) => {
   if (event.data && event.data.tipo === "PULAR") self.skipWaiting();
 });
 
-async function cacheFirst(request, cacheNome) {
-  for (const nome of [CACHE_FIXO, CACHE_USO]) {
+async function guardar(request, resposta) {
+  try {
+    const copia = resposta.clone();
+    const cache = await caches.open(CACHE_USO);
+    await cache.put(request, copia);
+  } catch {
+    // Sem espaço ou sem acesso ao cache, o jogo ainda pode usar a resposta da rede.
+  }
+}
+
+async function cacheFirst(event, sobDemanda) {
+  const { request } = event;
+  for (const cacheName of [CACHE_FIXO, CACHE_USO]) {
     // ignoreVary: alguns servidores mandam "Vary: Origin" e os scripts com crossorigin levam o cabeçalho Origin.
-    const guardado = await caches.open(nome).then((cache) => cache.match(request, { ignoreVary: true }));
+    const guardado = await caches.match(request, { cacheName, ignoreVary: true }).catch(() => undefined);
     if (guardado) return guardado;
   }
   const resposta = await fetch(request);
-  if (resposta.ok && resposta.status === 200 && cacheNome) {
-    const copia = resposta.clone();
-    const cache = await caches.open(cacheNome);
-    await cache.put(request, copia);
-  }
+  // respondWith ainda mantém o evento ativo. A gravação pode terminar depois da entrega ao navegador.
+  if (sobDemanda && resposta.status === 200) event.waitUntil(guardar(request, resposta));
   return resposta;
 }
 
@@ -84,8 +92,8 @@ self.addEventListener("fetch", (event) => {
 
   const fixo = PRECACHE.some((caminho) => new URL(caminho, RAIZ).href === url.href);
   if (fixo) {
-    event.respondWith(cacheFirst(request, null));
+    event.respondWith(cacheFirst(event, false));
   } else if (SOB_DEMANDA.some((regra) => regra.test(url.pathname))) {
-    event.respondWith(cacheFirst(request, CACHE_USO));
+    event.respondWith(cacheFirst(event, true));
   }
 });

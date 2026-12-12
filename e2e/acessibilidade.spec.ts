@@ -65,6 +65,12 @@ async function percorrer(page: Page, contraste: boolean): Promise<string[]> {
   await page.getByRole("button", { name: "Decolar" }).click();
   await expect.poll(() => estado(page)).toBe("voo");
   falhas.push(...(await auditar(page, "voo")));
+  await page.keyboard.press("Escape");
+  falhas.push(...(await auditar(page, "pausa")));
+  await page.getByRole("button", { name: "Opções", exact: true }).click();
+  falhas.push(...(await auditar(page, "pausa › controle")));
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Continuar" }).click();
   expect(await page.evaluate(() => window.__dobramundo?.acelerar(900))).toBe("resultado");
   await expect(page.locator('[aria-labelledby="resultado-titulo"]')).toBeVisible();
   falhas.push(...(await auditar(page, "resultado")));
