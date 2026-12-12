@@ -9,11 +9,12 @@ import type { ViewFactory } from "./app/view";
 import { SyntheticPoseSource } from "./input/syntheticPose";
 import { WebcamPoseSource } from "./input/webcam";
 import { registerServiceWorker } from "./pwa";
+import { revealTitle } from "./ui/capa";
 
-function element<T extends HTMLElement>(id: string): T {
-  const found = document.getElementById(id);
+function element<T extends Element>(id: string): T {
+  const found = document.querySelector<T>(`#${id}`);
   if (found === null) throw new Error(`elemento #${id} não encontrado`);
-  return found as T;
+  return found;
 }
 
 // Cena 3D do voo (src/world/flightView.ts).
@@ -31,11 +32,13 @@ const repo: ProfileRepository = params.memoria ? new MemoryProfileRepository() :
 const audio = new AudioEngine();
 audio.watchVisibility();
 
+const title = element<HTMLElement>("capa");
+
 new Game(
   {
     canvas: element<HTMLCanvasElement>("mundo"),
-    start: element("capa"),
-    startButton: element<HTMLButtonElement>("voar"),
+    start: title,
+    startButton: element("voar"),
     startError: element("erro-3d"),
     ui: element("ui"),
   },
@@ -46,4 +49,5 @@ new Game(
 ).init();
 
 element("versao").textContent = `Versão ${__APP_VERSION__}`;
+void revealTitle(title, element("marca"), element("paisagem"), element("carregamento"));
 registerServiceWorker();

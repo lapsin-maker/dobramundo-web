@@ -45,10 +45,6 @@ export class Entity {
   hit = false;
   /** Já passou pelo avião (contado nas metas). */
   passed = false;
-  /** Já abriu um momento de foco (não abre outro). */
-  focused = false;
-  /** Desviado no momento de foco: não bate mais. */
-  dodged = false;
   /** Objeto da abertura didática (tipo apresentado na legenda). */
   lesson = "";
   /** A legenda da lição já apareceu. */

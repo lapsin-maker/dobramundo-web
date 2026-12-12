@@ -5,22 +5,101 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Dobramundo: dobre o papel, voe e transforme o mundo. Exergame no navegador." />
     <meta name="theme-color" content="#f3ead8" />
+    <link rel="preload" as="image" href="./art/capa.webp" fetchpriority="high" />
+    <style>
+      #carregamento {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 0.8rem;
+        background: radial-gradient(ellipse at center, #fff9de, #daf3ed 52%, #9cd7f2);
+        color: #0c3551;
+        font:
+          600 1.125rem/1.3 system-ui,
+          sans-serif;
+      }
+
+      #carregamento::after {
+        content: "";
+        width: 9rem;
+        height: 0.375rem;
+        border-radius: 1rem;
+        background: linear-gradient(90deg, #087b76 35%, #ffbd48 50%, #087b76 65%) 50% / 300%;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        #carregamento::after {
+          animation: carregar 1.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes carregar {
+          from {
+            background-position: 0%;
+          }
+          to {
+            background-position: 100%;
+          }
+        }
+      }
+    </style>
     <link rel="icon" type="image/png" href="./icone.png" />
     <link rel="apple-touch-icon" href="./icones/icone-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Dobramundo</title>
   </head>
   <body>
+    <div id="carregamento" role="status">Carregando…</div>
     <canvas id="mundo" aria-hidden="true" tabindex="-1"></canvas>
     <div id="ui"></div>
-    <main class="capa" id="capa">
-      <img class="capa__logo" src="./logo.png" alt="Dobramundo" width="420" height="236" />
-      <p class="capa__lema">Dobre o papel, voe e transforme o mundo.</p>
-      <button class="botao botao--grande" id="voar" type="button">Jogar</button>
+    <main class="capa" id="capa" hidden>
+      <img class="capa__fundo" id="paisagem" src="./art/capa.webp" alt="" fetchpriority="high" />
+      <div class="capa__miolo">
+        <h1 class="capa__titulo">
+          <svg id="marca" class="capa__logo" viewBox="0 0 900 503" role="img" aria-label="Dobramundo">
+            <mask id="pincel" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="503">
+              <path
+                class="capa__traco"
+                d="M295 321 Q116 478 67 315 C41 238 108 262 167 169 Q240 42 420 118 T671 149 Q739 126 801 62"
+                fill="none"
+                stroke="white"
+                stroke-width="224"
+                stroke-dasharray="1"
+                pathLength="1"
+              />
+            </mask>
+            <clipPath id="escrita">
+              <path d="M0 0H900V453H730L675 449H644L607 456H420Q437 474 501 490L460 503H0Z" />
+              <rect class="capa__cauda" x="415" y="445" width="400" height="58" />
+            </clipPath>
+            <image
+              class="capa__letras"
+              href="./art/logo-letras.webp"
+              x="132"
+              y="110"
+              width="681"
+              height="391"
+              clip-path="url(#escrita)"
+            />
+            <image href="./art/logo-rastro.webp" x="3" y="43" width="763" height="417" mask="url(#pincel)" />
+            <image class="capa__aviao" href="./art/logo-aviao.webp" x="708" y="2" width="189" height="123" />
+          </svg>
+        </h1>
+        <p class="capa__lema">Dobre o papel, voe e transforme o mundo.</p>
+        <button class="botao botao--grande capa__jogar" id="voar" type="button">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M6 5.5Q6 1 10 3L28 13.5Q32 16 28 18.5L10 29Q6 31 6 26.5Z" />
+          </svg>
+          Jogar
+        </button>
+        <p class="capa__erro" id="erro-3d" role="alert" hidden>
+          Não foi possível iniciar o gráfico 3D neste navegador. Tente outro navegador ou ative a aceleração de
+          hardware.
+        </p>
+      </div>
       <p class="capa__versao" id="versao"></p>
-      <p class="capa__erro" id="erro-3d" role="alert" hidden>
-        Não foi possível iniciar o gráfico 3D neste navegador. Tente outro navegador ou ative a aceleração de hardware.
-      </p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

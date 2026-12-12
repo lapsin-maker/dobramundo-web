@@ -21,6 +21,7 @@ import {
 import type { Texture } from "three";
 import { NEAR_CLIP_Z, ROAD_WIDTH } from "../rules/config";
 import { clamp, smoothstep } from "../rules/util";
+import { placeShore, shoreMaterial } from "./atmosfera";
 import { InstancePool } from "./instancePool";
 import { PAINTED_HEIGHTS, paintedPlacements, paintedStageBlend } from "./paintedRoute";
 import type { PaintedPlacement } from "./paintedRoute";
@@ -72,6 +73,7 @@ export class PaintedBanks {
   private readonly failed = new Set<string>();
   private readonly stages: PaintedPlacement[][] = [[], [], []];
   private readonly opacity = new Color();
+  private disposed = false;
 
   constructor(
     private readonly anisotropy: number = 1,
@@ -81,8 +83,9 @@ export class PaintedBanks {
 
   /** Carrega as 12 peças do bioma; nunca rejeita. */
   ensure(biome: string): Promise<void> {
-    const names = Array.from({ length: PIECES }, (_, i) => bankPieceName(biome, i));
-    return Promise.all(names.map((name) => this.one(name))).then(() => undefined);
+    const jobs = Array.from({ length: PIECES }, (_, i) => this.one(bankPieceName(biome, i)));
+    jobs.push(this.one(`margem_${biome}_orla`, true));
+    return Promise.all(jobs).then(() => undefined);
   }
 
   ready(biome: string): boolean {
@@ -90,12 +93,16 @@ export class PaintedBanks {
     return true;
   }
 
-  private one(name: string): Promise<void> {
+  private one(name: string, shore = false): Promise<void> {
     if (this.pieces.has(name) || this.failed.has(name)) return Promise.resolve();
     const running = this.pending.get(name);
     if (running !== undefined) return running;
     const job = this.loader(`${this.baseUrl}${name}.webp`)
       .then((texture) => {
+        if (this.disposed) {
+          texture.dispose();
+          return;
+        }
         texture.colorSpace = SRGBColorSpace;
         texture.anisotropy = this.anisotropy;
         texture.minFilter = LinearMipmapLinearFilter;
@@ -103,14 +110,15 @@ export class PaintedBanks {
         texture.generateMipmaps = true;
         texture.needsUpdate = true;
         const image = texture.image as { width: number; height: number };
-        const material = opacityMaterial(texture);
+        const material = shore ? shoreMaterial(texture) : opacityMaterial(texture);
         const pool = new InstancePool(this.geometry, material, POOL_SIZE);
+        if (shore) pool.mesh.renderOrder = -9;
         this.pieces.set(name, { pool, material, aspect: image.width / Math.max(1, image.height) });
         this.group.add(pool.mesh);
       })
       .catch((error: unknown) => {
         this.failed.add(name);
-        console.warn(`Margem ${name} não carregou; o voo usa o cenário desenhado.`, error);
+        console.warn(`Margem ${name} não carregou.`, error);
       })
       .finally(() => this.pending.delete(name));
     this.pending.set(name, job);
@@ -123,12 +131,16 @@ export class PaintedBanks {
     const stages = this.stages;
     for (let s = 0; s < 3; s++) paintedPlacements(distance, s, reduced, biome, stages[s] as PaintedPlacement[]);
     const base = stages[0] as PaintedPlacement[];
+    const shore = reduced ? undefined : this.pieces.get(`margem_${biome}_orla`);
     for (let slot = 0; slot < base.length; slot++) {
       const z = (base[slot] as PaintedPlacement).z;
       const [a, b, mix] = paintedStageBlend(visual, z);
       const old = (stages[a] as PaintedPlacement[])[slot];
       const next = (stages[b] as PaintedPlacement[])[slot];
       if (old === undefined || next === undefined) continue;
+      if (shore !== undefined && Math.abs(old.x) < 1030) {
+        placeShore(shore.pool, old, half, biome === "amazonia", (a + mix) / 2, this.opacity);
+      }
       if (a === b || old.index === next.index) {
         this.place(biome, old, half, 1);
       } else {
@@ -165,6 +177,7 @@ export class PaintedBanks {
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const piece of this.pieces.values()) {
       piece.pool.dispose();
       piece.material.map?.dispose();

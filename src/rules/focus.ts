@@ -1,5 +1,5 @@
 /**
- * Momento de foco: perto de uma batida, o tempo desacelera e uma seta pede um movimento.
+ * Momento de foco (arquivado, sem integração com o voo).
  *
  * Quando um obstáculo vai atingir o avião em pouco tempo e a criança ainda não
  * reagiu, o mundo passa a andar a FOCUS_SLOW da velocidade e a cena mostra uma seta
@@ -23,7 +23,7 @@ import { clamp, smoothstep } from "./util";
 
 export type { Point } from "./player";
 
-/** O que o momento de foco precisa do voo (o FlightRun inteiro fica para outra etapa). */
+/** Estado mínimo para simular o momento de foco isoladamente. */
 export interface FocusRun {
   finished: boolean;
   complete: boolean;
@@ -121,6 +121,8 @@ export class FocusMoment {
   cooldown: number = C.FOCUS_FIRST_S;
   direction = "up";
   target: Entity | null = null;
+  private readonly focused = new WeakSet<Entity>();
+  readonly dodged = new WeakSet<Entity>();
   baseline: Point | null = null;
   guideFrom: Point = [0, 0];
   guideTo: Point | null = null;
@@ -210,7 +212,8 @@ export class FocusMoment {
     const here: Point = [player.x, player.y];
     let best: Entity | null = null;
     let soonest: number = C.FOCUS_IMPACT_S[1];
-    for (const entity of FocusMoment.obstacles(run.world.entities)) {
+    for (const entity of run.world.entities) {
+      if (entity.spec === null || entity.hit || entity.passed || this.focused.has(entity)) continue;
       if (this.cooldown > 0.0 && entity.lesson === "") continue; // os obstáculos da abertura didática sempre têm o seu momento
       const contact = timeToContact(entity, run.speed);
       if (contact === null || !(C.FOCUS_IMPACT_S[0] <= contact && contact <= soonest)) continue;
@@ -227,17 +230,13 @@ export class FocusMoment {
     this.direction = escape[0];
     this.guideTo = null;
     this.planned = escape[1];
-    best.focused = true;
+    this.focused.add(best);
     this.target = best;
     this.baseline = command;
     this.state = "pending";
     this.remaining = this.window;
     this.cooldown = C.FOCUS_COOLDOWN_S;
     run.emit("foco", this.direction);
-  }
-
-  static obstacles(entities: Iterable<Entity>): Entity[] {
-    return [...entities].filter((e) => e.spec !== null && !(e.hit || e.passed || e.dodged || e.focused));
   }
 
   succeed(run: FocusRun): void {
@@ -248,7 +247,7 @@ export class FocusMoment {
     this.guideFrom = [player.x, player.y];
     this.guideTo = this.planned;
     this.guideTime = 0.0;
-    if (this.target !== null) this.target.dodged = true; // o desvio guiado garante a passagem
+    if (this.target !== null) this.dodged.add(this.target);
     run.score += C.FOCUS_POINTS;
     run.emit("foco_ok", this.direction);
   }

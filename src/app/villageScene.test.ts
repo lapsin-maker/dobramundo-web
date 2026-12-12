@@ -70,22 +70,33 @@ describe("moradores com pedido", () => {
     expect(list).toHaveLength(3);
     expect(list.every((n) => n.state === "solicitada" && n.pose === "pedido")).toBe(true);
     expect(list.map((n) => n.key)).toEqual(VILLAGE_UPGRADES.slice(0, 3).map((u) => u.key));
-    expect(list.map((n) => n.person)).toEqual([0, 1, 0]);
+    expect(list.map((n) => n.person)).toEqual([0, 1, 2]);
     // primeiro morador: pés em (280, 516), caixa 68x90; balão 132 px acima
     expect(list[0]?.resident.left).toBeCloseTo(((280 - 34) / 1100) * 100);
     expect(list[0]?.resident.top).toBeCloseTo(((516 - 90) / 650) * 100);
     expect(list[0]?.bubble.top).toBeCloseTo(((516 - 132) / 650) * 100);
   });
 
+  it("ao entregar uma obra, os pedidos avançam sem trocar os moradores de lugar", () => {
+    const antes = neighbors({});
+    const depois = neighbors({ ponto_troca: "concluida" });
+    expect(depois.map((n) => n.key)).toEqual(VILLAGE_UPGRADES.slice(1, 4).map((u) => u.key));
+    expect(depois.map(({ person, resident }) => ({ person, resident }))).toEqual(
+      antes.map(({ person, resident }) => ({ person, resident })),
+    );
+  });
+
   it("pedidos atendidos só completam a vaga quando faltam pedidos em aberto", () => {
     const keys = VILLAGE_UPGRADES.map((u) => u.key);
     const todos = Object.fromEntries(keys.map((k) => [k, "concluida"]));
     const todosFelizes = neighbors(todos);
-    expect(todosFelizes).toHaveLength(3);
+    expect(todosFelizes.map((n) => n.person)).toEqual([0, 1, 2]);
     expect(todosFelizes.every((n) => n.state === "concluida" && n.pose === "feliz")).toBe(true);
 
     const quase = { ...todos, [keys[5] ?? ""]: "solicitada" };
     const misto = neighbors(quase);
+    expect(misto.map((n) => n.person)).toEqual([0, 1, 2]);
+    expect(misto.map((n) => n.pose)).toEqual(["pedido", "feliz", "feliz"]);
     expect(misto[0]?.key).toBe(keys[5]);
     expect(misto[0]?.state).toBe("solicitada");
     expect(misto.slice(1).every((n) => n.state === "concluida")).toBe(true);

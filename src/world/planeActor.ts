@@ -8,9 +8,9 @@
  */
 
 import {
+  Box3,
   BoxGeometry,
   CanvasTexture,
-  Color,
   DoubleSide,
   EdgesGeometry,
   Group,
@@ -39,6 +39,7 @@ import type { FlightRun } from "../rules/run";
 import { clamp } from "../rules/util";
 import { PENCIL_COLOR } from "./contrast";
 import type { ContrastLook } from "./contrast";
+import { WingTrails } from "./flightEffects";
 import type { ModelLibrary } from "./modelLibrary";
 import { paperPlaneModelGeometry } from "./paperPlane";
 import { FLIGHT_BODY_MODEL, pilotKey, pilotModels, pilotTints, tintForPart } from "./pilotLook";
@@ -54,6 +55,8 @@ const PLANE_LENGTH = 100;
 const KEEL_DEPTH = 0.18;
 /** Altura máxima do avião pintado no mundo (o piloto alto não cobre a tela, como no Python). */
 const PAINTED_MAX_HEIGHT = 120;
+/** A ponta mais baixa passa acima da água e da sombra (y = 0,9). */
+const GROUND_CLEARANCE = 2;
 
 /** Profundidade da sombra no chão que aparece na tela com 18% da largura, como a elipse do Python. */
 const SHADOW_DEPTH = (0.18 * PLAYER_Z) / CAMERA_HEIGHT;
@@ -128,7 +131,7 @@ export function planePose(
 ): PlanePose {
   const bob = calm ? 0 : Math.sin(time * 3) * 3;
   const flutter = calm ? 0 : PAPER_FLUTTER_DEG * Math.sin(time * 7);
-  const pose = player.maneuverPose();
+  const pose = calm ? null : player.maneuverPose();
   out.x = player.x;
   out.y = player.y + bob;
   out.z = PLAYER_Z;
@@ -154,7 +157,7 @@ export function planePose(
 
 export class PlaneActor {
   readonly group = new Group();
-  readonly shadow: Mesh;
+  readonly shadow: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly body = new Group();
   private readonly paper: MeshToonMaterial;
   private readonly wings: Mesh;
@@ -162,9 +165,13 @@ export class PlaneActor {
   private readonly edgeMaterial = new LineBasicMaterial({ color: 0x27345c });
   private readonly pilot = new Group();
   private readonly fallbackPilot = new Group();
-  private readonly bubble: Mesh;
+  private readonly fallbackBounds = new Box3();
+  private readonly pilotBounds = new Box3();
+  private readonly bodyBounds = new Box3();
+  private readonly bubble: Mesh<SphereGeometry, MeshBasicMaterial>;
+  private readonly trails = new WingTrails();
+  private span = PLANE_SPAN;
   private readonly pose: PlanePose = { x: 0, y: 0, z: PLAYER_Z, roll: 0, pitch: 0, depthScale: 1, maneuver: false };
-  private readonly flash = new Color();
   private readonly gradient: DataTexture;
   private pilotMaterials: MeshToonMaterial[] = [];
   private texture: Texture | null = null;
@@ -177,7 +184,7 @@ export class PlaneActor {
   private strong = true;
   private readonly sprite: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private spriteTexture: CanvasTexture | null = null;
-  private spriteAspect = 0.6;
+  private spriteHeight = 0;
 
   constructor(
     gradient: DataTexture,
@@ -198,12 +205,14 @@ export class PlaneActor {
     const torso = new Mesh(new BoxGeometry(17, 13, 14), bag);
     torso.position.set(0, 9, 14);
     this.fallbackPilot.add(head, torso);
+    this.fallbackBounds.setFromObject(this.fallbackPilot);
     this.body.add(this.fallbackPilot, this.pilot);
-    this.group.add(this.body);
+    this.body.matrixAutoUpdate = false;
+    this.group.add(this.body, this.trails.mesh);
 
     this.bubble = new Mesh(
       new SphereGeometry(1, 18, 14),
-      new MeshBasicMaterial({ color: 0x40c4ff, transparent: true, opacity: 0.22, depthWrite: false }),
+      new MeshBasicMaterial({ color: 0x49cce3, transparent: true, opacity: 0.2, depthWrite: false }),
     );
     this.bubble.scale.set(92, 62, 92);
     this.bubble.visible = false;
@@ -217,19 +226,19 @@ export class PlaneActor {
 
     this.sprite = new Mesh(
       new PlaneGeometry(1, 1),
-      new MeshBasicMaterial({ side: DoubleSide, alphaToCoverage: true, fog: false }),
+      new MeshBasicMaterial({ side: DoubleSide, alphaToCoverage: true, alphaTest: 0.2, fog: false }),
     );
     this.sprite.visible = false;
     this.group.add(this.sprite);
     this.setLook(DEFAULT_PLANE_LOOK, {});
   }
 
-  /** Modo calmo (movimento reduzido ou qualidade baixa): sem balanço nem piscar. */
+  /** Modo calmo (movimento reduzido ou qualidade baixa): sem balanço, acrobacia ou rastro. */
   setCalm(calm: boolean): void {
     this.calm = calm;
   }
 
-  /** Efeitos fortes desligados: sem piscar depois da batida e clarão bem mais fraco. */
+  /** Efeitos fortes desligados: só um tom quente na batida, sem rastros. */
   setStrongEffects(strong: boolean): void {
     this.strong = strong;
   }
@@ -249,6 +258,8 @@ export class PlaneActor {
       this.wings.geometry.dispose();
       this.edges.geometry.dispose();
       this.wings.geometry = geometry;
+      geometry.computeBoundingBox();
+      if (geometry.boundingBox !== null) this.span = geometry.boundingBox.max.x - geometry.boundingBox.min.x;
       this.edges.geometry = new EdgesGeometry(geometry, 20);
       this.texture?.dispose();
       this.texture = planeTexture(plane.pattern, plane.color);
@@ -270,6 +281,7 @@ export class PlaneActor {
     this.spriteTexture?.dispose();
     this.spriteTexture = null;
     if (canvas === null) {
+      this.sprite.material.map = null;
       this.sprite.visible = false;
       this.body.visible = true;
       return;
@@ -279,7 +291,9 @@ export class PlaneActor {
     this.spriteTexture = texture;
     this.sprite.material.map = texture;
     this.sprite.material.needsUpdate = true;
-    this.spriteAspect = canvas.height / Math.max(1, canvas.width);
+    const size = paintedPlaneSize(canvas.height / Math.max(1, canvas.width));
+    this.sprite.scale.x = size.width;
+    this.spriteHeight = size.height;
     this.sprite.visible = true;
     this.body.visible = false;
   }
@@ -299,11 +313,11 @@ export class PlaneActor {
     this.clearPilot();
     if (!names.includes(FLIGHT_BODY_MODEL)) return; // sem corpo, fica o piloto de reserva
     const tints = pilotTints(this.pilotChoice);
-    let minY = Infinity;
+    this.pilotBounds.makeEmpty();
     for (const name of names) {
       const model = library.get(name);
       if (model === undefined) continue;
-      minY = Math.min(minY, model.box.min.y);
+      this.pilotBounds.union(model.box);
       for (const part of model.parts) {
         const tint = tintForPart(part.name, tints);
         const material = new MeshToonMaterial({ vertexColors: true, gradientMap: this.gradient, side: DoubleSide });
@@ -313,7 +327,9 @@ export class PlaneActor {
       }
     }
     this.pilot.scale.setScalar(PILOT_SCALE);
-    this.pilot.position.set(0, -minY * PILOT_SCALE + 2, 12);
+    this.pilot.position.set(0, -this.pilotBounds.min.y * PILOT_SCALE + 2, 12);
+    this.pilot.updateMatrix();
+    this.pilotBounds.applyMatrix4(this.pilot.matrix);
     this.fallbackPilot.visible = false;
   }
 
@@ -331,45 +347,74 @@ export class PlaneActor {
       this.syncPilot();
     }
     const p = planePose(run.player, time, this.calm, this.pose);
-    this.group.position.set(p.x, p.y, -p.z);
-    this.body.rotation.set(p.pitch, 0, p.roll);
-    if (this.spriteTexture !== null) this.placeSprite(p);
+    const bottom = this.painted ? this.placeSprite(p) : this.placeBody(p);
+    // No rasante, aproximamos o conjunto pela linha de visão e reduzimos na mesma proporção.
+    // Assim a asa não entra na água e a projeção continua alinhada com a colisão, mesmo nas curvas.
+    const low = p.y + bottom;
+    const scale = low < GROUND_CLEARANCE ? (CAMERA_HEIGHT - GROUND_CLEARANCE) / (CAMERA_HEIGHT - low) : 1;
+    const camX = run.player.camX;
+    this.group.scale.setScalar(scale);
+    this.group.position.set(camX + (p.x - camX) * scale, CAMERA_HEIGHT + (p.y - CAMERA_HEIGHT) * scale, -p.z * scale);
 
-    // pisca depois da colisão (como o Python); em modo calmo ou sem efeitos fortes, só o clarão avermelhado
-    const blink = !this.calm && this.strong && run.invulnerableTimer > 0 && Math.floor(time * 14) % 2 === 1;
-    this.group.visible = !blink;
-    const hit = clamp(run.hitFlashTimer / HIT_FLASH_S, 0, 1) * (this.strong ? 1 : 0.3);
-    this.flash.setRGB(0.9 * hit, 0.1 * hit, 0.05 * hit);
-    this.paper.emissive.copy(this.flash);
-    this.sprite.material.color.setRGB(1, 1 - 0.6 * hit, 1 - 0.65 * hit);
+    const span = this.painted ? this.sprite.scale.x : this.span;
+    this.trails.update(run, p.roll, span, this.strong && !this.calm && !p.maneuver);
 
-    const shield = run.shieldTimer > 0;
-    this.bubble.visible = shield && (run.shieldTimer > 1.2 || this.calm || Math.floor(time * 8) % 2 === 0);
+    // Lavagem coral localizada: a silhueta continua visível durante toda a invulnerabilidade.
+    const impact = clamp(run.hitFlashTimer / HIT_FLASH_S, 0, 1);
+    const recovery = run.invulnerableTimer / run.invulnerableDuration;
+    const hit = 0.22 * recovery + (this.strong && !this.calm ? 0.78 : 0.18) * impact;
+    this.paper.emissive.setRGB(0.5 * hit, 0.08 * hit, 0.03 * hit);
+    this.sprite.material.color.setRGB(1, 1 - 0.5 * hit, 1 - 0.58 * hit);
+
+    this.bubble.visible = run.shieldTimer > 0;
+    this.bubble.material.opacity = 0.08 + 0.12 * Math.min(1, run.shieldTimer / 1.2);
 
     // sombra no chão: menor e mais fraca com a altura
-    const shadow = planeShadow(run.player.y);
-    this.shadow.position.set(p.x, 0.9, -PLAYER_Z);
+    const shadow = planeShadow(p.y);
+    this.shadow.position.set(p.x, 0.9, -p.z);
     this.shadow.scale.set(shadow.width, 1, shadow.depth);
-    (this.shadow.material as MeshBasicMaterial).opacity = shadow.opacity;
-    this.shadow.visible = this.group.visible || this.calm;
+    this.shadow.material.opacity = shadow.opacity;
+  }
+
+  /** Limite inferior da dobradura e do piloto no referencial do avião, depois de inclinar. */
+  private placeBody(p: PlanePose): number {
+    this.body.rotation.set(p.pitch, 0, p.roll);
+    this.body.updateMatrix();
+    this.bodyBounds.copy(this.fallbackPilot.visible ? this.fallbackBounds : this.pilotBounds);
+    const wings = this.wings.geometry.boundingBox;
+    if (wings !== null) this.bodyBounds.union(wings);
+    return this.bodyBounds.applyMatrix4(this.body.matrix).min.y;
   }
 
   /**
    * Placa pintada: gira com a rolagem (no sentido da tela) e estica com a subida; na manobra, encolhe
    * na vertical com o cosseno da arfagem e vira de cabeça para baixo quando ele fica negativo.
    */
-  private placeSprite(p: PlanePose): void {
-    const { width, height } = paintedPlaneSize(this.spriteAspect);
+  private placeSprite(p: PlanePose): number {
     const vertical = Math.cos(p.pitch);
     const stretch = p.maneuver
       ? Math.max(MANEUVER_MIN_THICKNESS, Math.abs(vertical)) * (vertical < 0 ? -1 : 1)
       : 1 + p.pitch / 2.2;
-    this.sprite.scale.set(width, height * stretch, 1);
+    this.sprite.scale.y = this.spriteHeight * stretch;
     // pygame gira no sentido anti-horário para ângulos positivos, como o eixo z da cena visto da câmera
     this.sprite.rotation.set(0, 0, p.roll);
+    const { x, y } = this.sprite.scale;
+    return -(Math.abs(x * Math.sin(p.roll)) + Math.abs(y * Math.cos(p.roll))) / 2;
   }
 
   dispose(): void {
+    this.trails.dispose();
+    this.shadow.material.map?.dispose();
+    this.shadow.material.dispose();
+    this.shadow.geometry.dispose();
+    this.bubble.material.dispose();
+    this.bubble.geometry.dispose();
+    for (const part of this.fallbackPilot.children) {
+      if (part instanceof Mesh && part.material instanceof MeshToonMaterial) {
+        part.geometry.dispose();
+        part.material.dispose();
+      }
+    }
     this.spriteTexture?.dispose();
     this.sprite.geometry.dispose();
     this.sprite.material.dispose();

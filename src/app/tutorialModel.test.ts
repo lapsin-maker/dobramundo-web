@@ -32,7 +32,7 @@ const trial = (over: Partial<TrialEntity> = {}): TrialEntity => ({
 function makeRehearsal(): { run: FlightRun; rehearsal: Rehearsal } {
   const biome = BIOMES["amazonia"];
   if (biome === undefined) throw new Error("sem Amazônia");
-  const run = new FlightRun(biome, "normal", { rng: createRng(1), spawnEnabled: false, focus: false });
+  const run = new FlightRun(biome, "normal", { rng: createRng(1), spawnEnabled: false });
   prepareRehearsalRun(run);
   return { run, rehearsal: new Rehearsal(run, biome) };
 }

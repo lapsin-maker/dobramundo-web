@@ -8,11 +8,10 @@
  * os desenhos da versão Python (PaintedEntities); os recortes da era final continuam como estão.
  */
 
-import { AdditiveBlending, BackSide, Color, DoubleSide, Group, MeshBasicMaterial, MeshToonMaterial } from "three";
+import { BackSide, Color, DoubleSide, Group, MeshBasicMaterial, MeshToonMaterial } from "three";
 import type { BufferGeometry, DataTexture } from "three";
 import { POWERUP_COLORS, WASTE_TYPES } from "../content";
 import type { ObstacleSpec, PowerupKind } from "../content";
-import { SPLASH_S } from "../rules/run";
 import type { FlightRun } from "../rules/run";
 import { clamp } from "../rules/util";
 import type { Color as Rgb } from "../rules/util";
@@ -20,6 +19,7 @@ import { OBSTACLE_CONTRAST_COLORS, contrastLook, obstacleTint } from "./contrast
 import type { ContrastLook } from "./contrast";
 import { CutoutLayer } from "./cutoutLayer";
 import type { CutoutLibrary } from "./cutoutLibrary";
+import { PickupEffects } from "./flightEffects";
 import { InstancePool } from "./instancePool";
 import type { ModelLibrary } from "./modelLibrary";
 import { isObstacleCutout, obstacleCutoutBox } from "./obstacleCutouts";
@@ -27,7 +27,7 @@ import { obstacleParts } from "./obstacleParts";
 import type { PaintedEntities, PaintedItem } from "./paintedEntities";
 import type { PartTone } from "./obstacleParts";
 import { OBSTACLE_COLORS } from "./palette";
-import { groundDisc, magnetGeometry, plusGeometry, shieldGeometry, splashRing, unitBox, wasteGeometry } from "./shapes";
+import { groundDisc, magnetGeometry, plusGeometry, shieldGeometry, unitBox, wasteGeometry } from "./shapes";
 
 const WASTE_CAPACITY = 96;
 const BOX_CAPACITY = 480;
@@ -62,10 +62,9 @@ export class EntityLayer {
   private readonly plus: InstancePool;
   private readonly boxes: InstancePool;
   private readonly shadows: InstancePool;
-  private readonly splash: InstancePool;
+  private readonly pickups = new PickupEffects();
   private readonly toneColors: Record<"industrial" | "solar", Record<PartTone, Color>>;
   private readonly powerColors: Record<PowerupKind, Color>;
-  private readonly scratch = new Color();
   private readonly boosted = new Color();
   private readonly boxTint = new Color();
   private readonly white = new Color(1, 1, 1);
@@ -74,6 +73,7 @@ export class EntityLayer {
   private readonly modelMaterial: MeshToonMaterial;
   private contrast: ContrastLook = contrastLook(false, 1);
   private reducedMotion = false;
+  private strong = true;
   private outlines = true;
   private painted: PaintedEntities | null = null;
 
@@ -115,18 +115,7 @@ export class EntityLayer {
     this.shadows.mesh.renderOrder = -5;
     this.group.add(this.shadows.mesh);
 
-    this.splash = new InstancePool(
-      splashRing(),
-      new MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        depthWrite: false,
-        blending: AdditiveBlending,
-        side: DoubleSide,
-      }),
-      32,
-    );
-    this.group.add(this.splash.mesh);
+    this.group.add(this.pickups.mesh);
 
     const tones = (palette: Record<PartTone, Rgb>): Record<PartTone, Color> => ({
       body: srgb(new Color(), palette.body),
@@ -151,9 +140,10 @@ export class EntityLayer {
     this.cutoutLayer?.setOutline(visible, edge);
   }
 
-  /** Movimento reduzido: resíduos e power-ups ficam parados (sem giro nem flutuação). */
-  setReducedMotion(reduced: boolean): void {
-    this.reducedMotion = reduced;
+  /** Sem balanço em modo calmo; os retalhos da coleta também dependem dos efeitos fortes. */
+  setEffects(calm: boolean, strong: boolean): void {
+    this.reducedMotion = calm;
+    this.strong = strong;
   }
 
   /** Alto contraste: resíduos mais vivos, obstáculos na cor do seu tipo e contorno mais escuro. */
@@ -214,72 +204,47 @@ export class EntityLayer {
     this.boxes.begin();
     this.cutoutLayer?.begin();
     this.shadows.begin();
-    this.splash.begin();
-
     const calm = this.reducedMotion;
-    const motion = calm ? 0 : 1;
+    this.pickups.begin(run, !calm && this.strong);
+
     const entities = run.world.entities;
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i];
       if (e === undefined || e.collected) continue;
       const x = e.x;
       const z = -e.z;
-      const kind = e.kind;
-      if (painted !== null && e.spec === null) {
-        const item = (kind === "waste" ? (e.sprite in WASTE_HEIGHT ? e.sprite : "papel") : kind) as PaintedItem;
-        const bob = Math.sin(time * 3.2 + e.z * 0.01) * 4 * motion;
-        const roll = 0.12 * Math.sin(time * 1.3 + x) * motion;
-        const size = kind === "waste" ? PAINTED_WASTE_SIZE : PAINTED_POWERUP_SIZE;
-        painted.addItem(item, x, e.y + bob, z, size, roll);
-        this.shadow(x, e.y, z, kind === "waste" ? 21 : 24);
-      } else if (kind === "waste") {
-        const bob = Math.sin(time * 3.2 + e.z * 0.01) * 4 * motion;
-        const spin = calm ? e.z * 0.02 : time * 1.6 + e.z * 0.02;
-        const tilt = 0.25 * Math.sin(time * 1.3 + x) * motion;
-        const key = e.sprite in WASTE_HEIGHT ? e.sprite : "papel";
+      if (e.spec !== null) {
+        this.obstacle(e.spec, e.solar, x, z);
+        continue;
+      }
+
+      const waste = e.kind === "waste";
+      const key = waste ? (e.sprite in WASTE_HEIGHT ? e.sprite : "papel") : e.kind;
+      const color = waste ? this.wasteColors.get(key) : this.powerColors[key as PowerupKind];
+      if (color === undefined) continue;
+      const size = waste ? PAINTED_WASTE_SIZE : PAINTED_POWERUP_SIZE;
+      const y = calm ? e.y : e.y + Math.sin(time * 2.5 + x * 0.012 + e.y) * 3;
+      const sway = calm ? 0 : Math.sin(time * 1.7 + x * 0.025);
+      const roll = sway * 0.1;
+      this.pickups.mark(e, color);
+      this.shadow(x, e.y, z, waste ? 21 : 24);
+      if (painted !== null) {
+        painted.addItem(key as PaintedItem, x, y, z, size, roll);
+      } else if (waste) {
         const glb = this.wasteModelFor(key);
         if (glb !== undefined) {
           const boost = this.contrast.wasteBoost;
           this.boosted.setRGB(boost, boost, boost);
-          glb.pool.add(x, e.y + bob, z, glb.scale, glb.scale, glb.scale, this.boosted, spin, tilt, 0.2 * motion);
+          glb.pool.add(x, y, z, glb.scale, glb.scale, glb.scale, this.boosted, sway * 0.6, 0, roll);
         } else {
-          const pool = this.waste.get(key);
-          const color = this.wasteColors.get(key);
-          if (pool === undefined || color === undefined) continue;
           this.boosted.copy(color).multiplyScalar(this.contrast.wasteBoost);
-          pool.add(x, e.y + bob, z, 1, 1, 1, this.boosted, spin, tilt, 0.2 * motion);
+          this.waste.get(key)?.add(x, y, z, 1, 1, 1, this.boosted, sway * 0.6, 0, roll);
         }
-        this.shadow(x, e.y, z, 21);
-      } else if (kind === "shield") {
-        const y = e.y + Math.sin(time * 3) * 5 * motion;
-        this.shield.add(x, y, z, 1, 1, 1, this.powerColors.shield, time * 1.1 * motion, time * 0.7 * motion, 0);
-        this.shadow(x, e.y, z, 26);
-      } else if (kind === "magnet") {
-        const y = e.y + Math.sin(time * 3) * 5 * motion;
-        this.magnet.add(x, y, z, 1, 1, 1, this.powerColors.magnet, time * 2.0 * motion, 0, 0.5);
-        this.shadow(x, e.y, z, 24);
-      } else if (kind === "repair") {
-        const y = e.y + Math.sin(time * 3) * 5 * motion;
-        this.plus.add(x, y, z, 1, 1, 1, this.powerColors.repair, time * 1.8 * motion, 0, 0);
-        this.shadow(x, e.y, z, 24);
-      } else if (e.spec !== null) {
-        this.obstacle(e.spec, e.solar, x, z);
+      } else {
+        // Não virar o ímã e o reparo de perfil: os símbolos precisam continuar legíveis.
+        const pool = key === "shield" ? this.shield : key === "magnet" ? this.magnet : this.plus;
+        pool.add(x, y, z, 1, 1, 1, color, sway * 0.32, 0, roll);
       }
-    }
-
-    // respingo de cor da coleta: anel que cresce e esmaece (aditivo: escurece até sumir)
-    const planeY = run.player.y;
-    for (const beam of run.beams) {
-      const p = clamp(1 - beam.ttl / SPLASH_S, 0, 1);
-      const fade = (1 - p) * (1 - p);
-      this.scratch.setRGB(
-        (beam.color[0] / 255) * fade,
-        (beam.color[1] / 255) * fade,
-        (beam.color[2] / 255) * fade,
-        "srgb",
-      );
-      const r = 22 + 70 * p;
-      this.splash.add(beam.x, planeY, -beam.z, r, r, 1, this.scratch);
     }
 
     for (const pool of this.waste.values()) this.finish(pool);
@@ -291,7 +256,7 @@ export class EntityLayer {
     this.boxes.end();
     this.cutoutLayer?.end();
     this.shadows.end();
-    this.splash.end();
+    this.pickups.end();
     painted?.end();
   }
 
@@ -338,7 +303,8 @@ export class EntityLayer {
   }
 
   dispose(): void {
-    const pools = [...this.waste.values(), this.shield, this.magnet, this.plus, this.boxes, this.shadows, this.splash];
+    this.pickups.dispose();
+    const pools = [...this.waste.values(), this.shield, this.magnet, this.plus, this.boxes, this.shadows];
     for (const pool of pools) {
       pool.mesh.geometry.dispose();
       (pool.mesh.material as MeshToonMaterial).dispose();

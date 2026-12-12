@@ -1,6 +1,6 @@
 {
   "qualidade": 82,
-  "total_bytes": 758464,
+  "total_bytes": 819084,
   "desenhos": [
     {
       "nome": "obra_ponto_troca",
@@ -73,6 +73,18 @@
       "largura": 235,
       "altura": 360,
       "bytes": 37762
+    },
+    {
+      "nome": "morador_2_pedido",
+      "largura": 189,
+      "altura": 360,
+      "bytes": 29690
+    },
+    {
+      "nome": "morador_2_feliz",
+      "largura": 236,
+      "altura": 360,
+      "bytes": 30930
     }
   ]
 }

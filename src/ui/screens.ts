@@ -1,10 +1,14 @@
 /** Telas em HTML sobre o canvas: HUD, pausa e resultado. */
 
+import "./voo.css";
+import { STAR_THRESHOLDS } from "../content";
 import type { Banner } from "./banners";
 import { HEART_PATH, STAR_PATH, h, icon, setText } from "./dom";
 import type { HudModel } from "./hud";
 import type { ResultModel } from "./result";
 import { UI } from "./texts";
+
+const PAUSE_PATH = "M5 4h5v16H5zM14 4h5v16h-5z";
 
 export class HudView {
   readonly el: HTMLElement;
@@ -20,11 +24,9 @@ export class HudView {
   private readonly stage: HTMLElement;
   private readonly cityLabel: HTMLElement;
   private readonly banners: HTMLElement;
-  private readonly focus: HTMLElement;
-  private readonly focusText: HTMLElement;
-  private readonly focusBar: HTMLElement;
   private readonly flash: HTMLElement;
   private readonly shown = new Map<Banner, HTMLElement>();
+  private previous: HudModel | null = null;
   readonly pauseButton: HTMLButtonElement;
 
   constructor(onPause: () => void, cityName: string) {
@@ -33,7 +35,7 @@ export class HudView {
     this.stage = h("span", { class: "hud__estagio" });
     this.cityLabel = h("span", { class: "hud__rotulo" }, cityName);
     this.bar = h("div", { class: "barra", role: "progressbar", "aria-label": "Transformação da cidade" }, this.fill);
-    for (const at of [100 / 3, 200 / 3, 100]) {
+    for (const at of STAR_THRESHOLDS) {
       const mark = icon(STAR_PATH, "marca");
       mark.style.left = `${at}%`;
       this.marks.push(mark);
@@ -41,22 +43,26 @@ export class HudView {
     }
     this.livesBox = h("div", { class: "hud__vidas", role: "img" });
     this.score = h("span", { class: "hud__pontos" });
+    for (const el of [this.score, this.percent]) {
+      el.addEventListener("animationend", () => el.classList.remove("hud__ganho"));
+    }
     this.combo = h("span", { class: "hud__combo", hidden: true });
     this.pauseButton = h(
       "button",
-      // o nome é o texto visível ("Pausa"); a dica fica no title (WCAG 2.5.3)
-      { class: "botao botao--pequeno", type: "button", title: "Pausar o voo (P ou Esc)" },
-      UI.pausa,
+      {
+        class: "botao botao--pequeno hud__pausa",
+        type: "button",
+        title: "Pausar o voo (P ou Esc)",
+        "aria-keyshortcuts": "P Escape",
+      },
+      icon(PAUSE_PATH, "voo__pausa-icone"),
+      h("span", {}, UI.pausa),
     );
-    this.pauseButton.addEventListener("click", () => {
-      onPause();
-    });
+    this.pauseButton.addEventListener("click", onPause);
     this.mission = h("div", { class: "hud__meta", hidden: true });
     this.banners = h("div", { class: "banners", "aria-live": "polite" });
-    this.focusText = h("div", { class: "foco__texto" });
-    this.focusBar = h("div", { class: "foco__tempo" });
-    this.focus = h("div", { class: "foco", hidden: true, "aria-live": "assertive" }, this.focusText, this.focusBar);
     this.flash = h("div", { class: "batida", "aria-hidden": "true" });
+    this.flash.addEventListener("animationend", () => this.flash.classList.remove("batida--ativa"));
 
     const city = h(
       "div",
@@ -66,9 +72,8 @@ export class HudView {
     );
     const right = h(
       "div",
-      { class: "hud__direita cartao" },
-      this.livesBox,
-      h("div", { class: "hud__linha" }, this.score, this.combo),
+      { class: "hud__direita" },
+      h("div", { class: "hud__placar cartao" }, this.livesBox, this.score, this.combo),
       this.pauseButton,
     );
     this.el = h(
@@ -76,8 +81,7 @@ export class HudView {
       { class: "hud", hidden: true },
       this.flash,
       h("div", { class: "hud__topo" }, city, right),
-      this.banners,
-      this.focus,
+      h("div", { class: "hud__avisos" }, this.banners),
       this.mission,
     );
   }
@@ -92,50 +96,57 @@ export class HudView {
   }
 
   update(model: HudModel): void {
-    this.fill.style.width = `${model.fill.toFixed(1)}%`;
-    this.bar.setAttribute("aria-valuenow", String(model.percent));
-    this.bar.setAttribute("aria-valuetext", `${model.percent}% transformada, ${model.stars} de 3 estrelas`);
-    setText(this.percent, `${model.percent}%`);
-    setText(this.stage, model.stageName);
-    model.marks.forEach((m, i) => this.marks[i]?.classList.toggle("marca--ganha", m.earned));
-    while (this.hearts.length < model.maxLives) {
-      const heart = icon(HEART_PATH, "vida");
-      this.hearts.push(heart);
-      this.livesBox.append(heart);
+    const previous = this.previous;
+    this.previous = model;
+
+    const progress = Math.round(model.fill * 10);
+    if (previous === null || progress !== Math.round(previous.fill * 10)) {
+      this.fill.style.transform = `scaleX(${progress / 1000})`;
     }
-    this.hearts.forEach((heart, i) => {
-      heart.classList.toggle("vida--perdida", i >= model.lives);
-      heart.style.display = i < model.maxLives ? "" : "none";
-    });
-    this.livesBox.setAttribute("aria-label", model.livesLabel);
-    setText(this.score, model.scoreText);
-    if (model.comboText === null) {
-      this.combo.hidden = true;
-    } else {
-      this.combo.hidden = false;
-      setText(this.combo, model.comboText);
+    if (previous === null || model.percent !== previous.percent || model.stars !== previous.stars) {
+      this.bar.setAttribute("aria-valuenow", String(model.percent));
+      this.bar.setAttribute("aria-valuetext", `${model.percent}% transformada, ${model.stars} de 3 estrelas`);
+      setText(this.percent, `${model.percent}%`);
+      // Só destaca saltos da coleta ou do reparo, não cada incremento do voo passivo.
+      if (previous !== null && model.fill - previous.fill >= 1) this.percent.classList.add("hud__ganho");
     }
-    if (model.mission === null) {
-      this.mission.hidden = true;
-    } else {
-      this.mission.hidden = false;
-      setText(this.mission, model.mission);
+    if (model.stageName !== previous?.stageName) setText(this.stage, model.stageName);
+    if (model.stars !== previous?.stars) {
+      model.marks.forEach((m, i) => this.marks[i]?.classList.toggle("marca--ganha", m.earned));
     }
-    if (model.focus === null) {
-      this.focus.hidden = true;
-    } else {
-      this.focus.hidden = false;
-      this.focus.dataset["estado"] = model.focus.state;
-      setText(this.focusText, model.focus.text);
-      this.focusBar.style.width = `${(model.focus.progress * 100).toFixed(0)}%`;
+
+    if (previous === null || model.lives !== previous.lives || model.maxLives !== previous.maxLives) {
+      while (this.hearts.length < model.maxLives) {
+        const heart = icon(HEART_PATH, "vida");
+        this.hearts.push(heart);
+        this.livesBox.append(heart);
+      }
+      this.hearts.forEach((heart, i) => {
+        heart.classList.toggle("vida--perdida", i >= model.lives);
+        heart.classList.toggle("vida--recuperada", previous !== null && i >= previous.lives && i < model.lives);
+        heart.style.display = i < model.maxLives ? "" : "none";
+      });
+      this.livesBox.setAttribute("aria-label", model.livesLabel);
+    }
+    if (model.score !== previous?.score) {
+      setText(this.score, model.scoreText);
+      if (previous !== null && model.score > previous.score) this.score.classList.add("hud__ganho");
+    }
+    if (model.comboText !== previous?.comboText) {
+      this.combo.hidden = model.comboText === null;
+      if (model.comboText !== null) setText(this.combo, model.comboText);
+    }
+    if (model.mission !== previous?.mission) {
+      this.mission.hidden = model.mission === null;
+      if (model.mission !== null) setText(this.mission, model.mission);
     }
   }
 
   /** Sincroniza os banners na tela com a lista atual (cria os novos, tira os que saíram). */
   syncBanners(items: readonly Banner[]): void {
-    const alive = new Set(items);
+    if (!items.length && !this.shown.size) return;
     for (const [banner, el] of this.shown) {
-      if (!alive.has(banner)) {
+      if (!items.includes(banner)) {
         el.remove();
         this.shown.delete(banner);
       }
@@ -154,12 +165,13 @@ export class HudView {
 
   /** Brilho vermelho curto da batida (a animação some com prefers-reduced-motion). */
   hitFlash(): void {
-    this.flash.classList.remove("batida--ativa");
-    void this.flash.offsetWidth;
     this.flash.classList.add("batida--ativa");
   }
 
   reset(): void {
+    this.previous = null;
+    this.score.classList.remove("hud__ganho");
+    this.percent.classList.remove("hud__ganho");
     this.syncBanners([]);
     this.flash.classList.remove("batida--ativa");
   }
@@ -178,14 +190,21 @@ export class PauseView {
     const quit = h("button", { class: "botao botao--sec", type: "button" }, UI.encerrar);
     this.resumeButton.addEventListener("click", onResume);
     quit.addEventListener("click", onQuit);
-    this.hint = h("p", { class: "painel__dica", role: "status", "aria-live": "polite" }, PAUSE_HINT);
+    this.hint = h("p", { class: "painel__dica", id: "pausa-dica", role: "status", "aria-live": "polite" }, PAUSE_HINT);
     this.el = h(
       "div",
-      { class: "tela", role: "dialog", "aria-modal": "true", "aria-labelledby": "pausa-titulo", hidden: true },
+      {
+        class: "tela voo-pausa",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "pausa-titulo",
+        "aria-describedby": "pausa-dica",
+        hidden: true,
+      },
       h(
         "div",
         { class: "painel" },
-        h("h2", { id: "pausa-titulo" }, UI.pausado),
+        h("h2", { id: "pausa-titulo" }, icon(PAUSE_PATH, "voo__pausa-icone"), UI.pausado),
         this.hint,
         h("div", { class: "painel__botoes" }, this.resumeButton, quit),
       ),
@@ -195,7 +214,7 @@ export class PauseView {
   /** Texto de apoio da pausa; `alert` destaca avisos como "Volte para a frente da câmera". */
   setMessage(text: string, alert = false): void {
     setText(this.hint, text);
-    this.el.dataset["aviso"] = String(alert);
+    if (this.el.dataset["aviso"] !== String(alert)) this.el.dataset["aviso"] = String(alert);
   }
 
   show(visible: boolean): void {
@@ -220,18 +239,25 @@ export class ResultView {
     this.hint = h("p", { class: "resultado__proxima", hidden: true });
     this.el = h(
       "div",
-      { class: "tela", role: "dialog", "aria-modal": "true", "aria-labelledby": "resultado-titulo", hidden: true },
+      {
+        class: "tela voo-resultado",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "resultado-titulo",
+        "aria-describedby": "resultado-resumo",
+        hidden: true,
+      },
       h(
         "div",
         { class: "painel painel--largo" },
         this.body,
-        this.hint,
         h("div", { class: "painel__botoes" }, this.againButton, home),
       ),
     );
   }
 
   render(model: ResultModel, nextBuild: string | null = null): void {
+    this.el.dataset["humor"] = model.mood;
     setText(this.hint, nextBuild ?? "");
     this.hint.hidden = nextBuild === null;
     const stars = h("div", { class: "resultado__estrelas", role: "img", "aria-label": `${model.stars} de 3 estrelas` });
@@ -242,30 +268,62 @@ export class ResultView {
     ]
       .filter((text) => text !== "")
       .join("  ·  ");
-    const cells = h("ul", { class: "resultado__recursos" });
+    const cells = h("ul", { class: "resultado__recursos", "aria-labelledby": "resultado-recursos" });
     for (const cell of model.cells) {
       const item = h(
         "li",
         { class: "recurso", "data-recurso": cell.key },
-        h("span", { class: "recurso__cor", style: `background:${cell.color}` }),
+        h("img", {
+          class: "recurso__arte",
+          src: `${import.meta.env.BASE_URL}art/voo/item_${cell.key}.webp`,
+          alt: "",
+          width: 48,
+          height: 48,
+        }),
         h("span", { class: "recurso__nome" }, cell.name),
         h("strong", { class: "recurso__qtd" }, `+${cell.amount}`),
       );
       cells.append(item);
     }
     this.body.replaceChildren(
-      h("h2", { id: "resultado-titulo" }, model.title),
-      stars,
-      h("p", { class: "resultado__linha" }, `${model.restorationText}  ·  ${model.scoreText}`),
-      h("p", { class: "resultado__novidades", "data-novidades": "", hidden: news === "" }, news),
-      h("h3", {}, "Recursos para a vila"),
-      cells,
-      h("p", { class: "resultado__detalhes" }, model.details.join("  ·  ")),
+      h(
+        "div",
+        { class: "resultado__resumo" },
+        stars,
+        h("h2", { id: "resultado-titulo" }, model.title),
+        h(
+          "p",
+          { class: "resultado__linha", id: "resultado-resumo" },
+          h("span", {}, model.restorationText),
+          h("strong", {}, model.scoreText),
+        ),
+        h(
+          "p",
+          {
+            class: "resultado__novidades",
+            "data-novidades": "",
+            "data-conquista": model.newStars > 0 || model.newRecord,
+            hidden: news === "",
+          },
+          news,
+        ),
+      ),
+      h(
+        "div",
+        { class: "resultado__coleta" },
+        h("h3", { id: "resultado-recursos" }, UI.recursos),
+        cells,
+        this.hint,
+        h("p", { class: "resultado__detalhes" }, model.details.join("  ·  ")),
+      ),
     );
   }
 
   show(visible: boolean): void {
     this.el.hidden = !visible;
-    if (visible) this.againButton.focus();
+    if (visible) {
+      this.againButton.focus({ preventScroll: true });
+      this.body.scrollIntoView({ block: "start" });
+    }
   }
 }

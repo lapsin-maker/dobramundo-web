@@ -1,8 +1,6 @@
 /**
- * Setas e anel do ensaio de voo (lógica pura): o que desenhar sobre o avião a cada passo e em que
- * tamanho. Porte de `_draw_action_cue`, `_draw_arrow` e `_draw_link_arrow` em dobramundo/scenes/tutorial.py,
- * que as desenha na posição projetada do avião. Medidas em pixels da tela de referência; `ui` é a
- * escala da tela atual em relação a ela (CameraSetup.scale).
+ * Setas do ensaio de voo: posição, direção e tamanho em cada passo.
+ * Medidas em pixels da tela de referência; `ui` é a escala da tela atual em relação a ela.
  */
 
 import type { StepKind } from "./tutorialModel";
@@ -28,24 +26,8 @@ export interface Arrow {
   size: number;
 }
 
-/** Raio mínimo do anel em volta do avião (34 px de referência no Python). */
-export const RING_MIN = 34;
-/** Raio do anel por unidade de escala (42 no Python: `42 * scale`). */
-export const RING_PER_SCALE = 42;
-/** Espessura do traço do anel (3 px no Python). */
-export const RING_STROKE = 3;
 /** Menor distância entre avião e papel para valer a seta de ligação. */
 export const LINK_MIN_DISTANCE = 72;
-
-/** Raio do anel do avião: cresce com a proximidade (escala), com piso na tela de referência. */
-export function ringRadius(scale: number, ui: number): number {
-  return Math.max(RING_MIN * ui, RING_PER_SCALE * scale);
-}
-
-/** Raio do destaque do alvo (papel ou obstáculo) projetado: segue a mesma regra, um pouco maior. */
-export function targetRadius(scale: number, ui: number): number {
-  return Math.max(RING_MIN * ui, 1.15 * RING_PER_SCALE * scale);
-}
 
 function arrowAt(p: ScreenPoint, dx: number, dy: number, ux: number, uy: number, size: number): Arrow {
   return { cx: p.x + dx * p.ui, cy: p.y + dy * p.ui, ux, uy, size: size * p.ui };
@@ -73,7 +55,7 @@ export function linkArrow(from: ScreenPoint, to: { x: number; y: number }, ui: n
 /**
  * Setas de cada passo (`_draw_action_cue`): quatro em volta do avião ao mover; uma de ligação até o papel
  * ao coletar; para cima ("por cima"), para baixo ("por baixo") ou as duas laterais ("para o lado").
- * `target` é a posição projetada do alvo do passo, quando existe.
+ * `target` é a posição projetada do papel, quando visível.
  */
 export function cueArrows(kind: StepKind, plane: ScreenPoint, target: { x: number; y: number } | null): Arrow[] {
   switch (kind) {
@@ -115,11 +97,6 @@ export function arrowPolygon(a: Arrow): [number, number][] {
     at(size * 0.12, -size * 0.3),
     at(size * 0.12, -size * 0.72),
   ];
-}
-
-/** O miolo da seta: o contorno encolhido a 78% em torno do centro. */
-export function insetPolygon(a: Arrow, factor = 0.78): [number, number][] {
-  return arrowPolygon(a).map(([x, y]): [number, number] => [a.cx + (x - a.cx) * factor, a.cy + (y - a.cy) * factor]);
 }
 
 /** Lista de vértices no formato do atributo `points` do SVG. */

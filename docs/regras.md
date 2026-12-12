@@ -5,9 +5,11 @@ As regras foram portadas da versão Python ([lapsin-maker/dobramundo](https://gi
 | Pasta | Conteúdo |
 | --- | --- |
 | `src/content/` | Tabelas: resíduos, power-ups, obstáculos, aviões, padrões e preços, manobras, melhorias da vila, peças, estrelas, biomas, abertura e piloto |
-| `src/rules/` | Constantes, sorteio com semente, entidades, física do avião, metas, momento de foco, desafios, pista (`World`), voo (`FlightRun`) e liquidação do voo no perfil (`applyRun`) |
+| `src/rules/` | Constantes, sorteio com semente, entidades, física do avião, metas, desafios, pista (`World`), voo (`FlightRun`) e liquidação do voo no perfil (`applyRun`) |
 
-Os nomes seguem o Python: constantes e classes iguais (`WASTE_TYPES`, `FlightRun`), funções, métodos e campos em camelCase (`plane_stats` → `planeStats`). As chaves do resumo do voo continuam em português (`semente`, `foco_acertos`), porque são dados do histórico do perfil.
+Os nomes seguem o Python: constantes e classes iguais (`WASTE_TYPES`, `FlightRun`), funções, métodos e campos em camelCase (`plane_stats` → `planeStats`). As chaves do resumo do voo continuam em português (`semente`, `movimento_s`), porque são dados do histórico do perfil.
+
+O momento de foco está arquivado. O voo segue em tempo real ao se aproximar de um obstáculo, sem desvio automático nem bônus por seguir uma seta.
 
 ## Paridade com o Python
 

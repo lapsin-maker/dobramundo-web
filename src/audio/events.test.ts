@@ -25,9 +25,6 @@ describe("sfxForEvent", () => {
       ["mission", "sfx_compra"],
       ["complete", "sfx_fim_fase"],
       ["game_over", "sfx_game_over"],
-      ["foco", "sfx_desvio_alerta"],
-      ["foco_ok", "sfx_desvio_ok"],
-      ["foco_quase", "sfx_desvio_quase"],
     ];
     for (const [name, sfx] of table) expect(sfxForEvent(name, null)).toBe(sfx);
   });
@@ -39,7 +36,7 @@ describe("sfxForEvent", () => {
   });
 
   it("todo efeito mapeado existe entre os arquivos", () => {
-    const names = ["collect:papel", "collect:vidro", "powerup", "hit", "foco", "star", "game_over"];
+    const names = ["collect:papel", "collect:vidro", "powerup", "hit", "star", "game_over"];
     for (const n of names) {
       const [event, data] = n.split(":");
       const sfx = sfxForEvent(event ?? "", data ?? null);

@@ -1,94 +1,120 @@
-/** Vila: recursos, melhorias (pedir e concluir) e as portas para mapa, hangar, piloto e opções. */
+/** Vila: a praça, os destinos e o caderno de obras dos moradores. */
 
+import "./vila.css";
 import { buyVillageUpgrade, failureMessage } from "../../app/economy";
-import { ensureVillageRequests, nextBuild, villageProgress, VILLAGE_REQUESTS } from "../../app/village";
+import { ensureVillageRequests, missingText, nextBuild, villageProgress, VILLAGE_REQUESTS } from "../../app/village";
 import { BIOME_ORDER, VILLAGE_UPGRADES, canAfford, missing } from "../../content";
 import type { VillageUpgrade } from "../../content";
 import { SCREEN_SFX } from "../../audio/events";
 import { totalStars } from "../../save/profile";
 import type { Profile } from "../../save/profile";
-import { h } from "../dom";
+import { h, icon, STAR_PATH } from "../dom";
 import { TIPS } from "../texts";
-import { upgradeBadge, villageScene } from "./art";
+import { villageScene } from "./art";
 import { paintedVillage } from "./aquarela";
-import { obrasLayer } from "./vilaObras";
-import { MenuView, WASTE_NAMES, menuButton, progressBar, resourceChips, starsRow } from "./base";
+import { obrasLayer, upgradePicture } from "./vilaObras";
+import { MenuView, WASTE_NAMES, menuButton, progressBar, resourceChips } from "./base";
 import type { MenuHost } from "./base";
 
+const DESTINATIONS = [
+  ["hangar", "Hangar", "M2 21V8l10-5 10 5v13H2Zm4 0V10h12v11M6 14h12M6 17h12"],
+  ["piloto", "Piloto", "M7 8a5 5 0 1 0 10 0A5 5 0 0 0 7 8ZM3 21c0-9 18-9 18 0Z"],
+  ["opcoes", "Opções", "M3 7h3m6 0h9M3 17h9m6 0h3M6 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0Zm6 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0Z"],
+  ["perfis", "Trocar de piloto", "M3 8h17l-5-5m6 13H4l5 5"],
+] as const;
+
 export class VillageView extends MenuView {
-  private selected: string | null = null;
-  /** Obras já desenhadas na cena: só as que entram depois da primeira pintura ganham a animação de aparecer. */
+  private selected: VillageUpgrade | null = null;
   private drawn: Set<string> | null = null;
 
   constructor(host: MenuHost) {
     super(host, "vila", "Sua vila", null, true);
   }
 
-  /** Esc fecha o detalhe da obra, se aberto. */
   override back(): void {
-    if (this.selected !== null) {
-      this.selected = null;
-      this.refresh();
-    }
+    if (this.selected === null) return;
+    const key = this.selected.key;
+    this.selected = null;
+    this.refresh();
+    this.content.querySelector<HTMLButtonElement>(`[data-obra="${key}"]`)?.focus();
   }
 
   override show(visible: boolean): void {
-    if (visible && !this.shown) {
+    const opening = visible && !this.shown;
+    if (opening) {
       this.selected = null;
       this.drawn = null;
       if (ensureVillageRequests(this.host.profile)) this.host.save();
     }
     super.show(visible);
+    if (opening) this.el.scrollTop = 0;
   }
 
   protected render(): void {
     const profile = this.host.profile;
     const progress = villageProgress(profile);
     const percent = Math.round(progress * 100);
+    const count = `${profile.vila.length} de ${VILLAGE_UPGRADES.length}`;
+    const stars = totalStars(profile);
+    const total = 3 * BIOME_ORDER.length;
+    const next = nextBuild(profile);
     const header = h(
       "div",
       { class: "vila__topo" },
-      h(
-        "div",
-        { class: "vila__progresso" },
-        h("strong", {}, `${percent}% sustentável`),
-        progressBar(
-          progress,
-          "Progresso da vila",
-          `${percent}% sustentável, ${profile.vila.length} de ${VILLAGE_UPGRADES.length} obras`,
-        ),
-      ),
+      this.heading,
       h(
         "div",
         { class: "vila__resumo" },
-        starsRow(totalStars(profile), 3 * BIOME_ORDER.length),
-        h("span", { class: "vila__pontos" }, `${profile.pontos.toLocaleString("pt-BR")} pontos`),
+        h(
+          "span",
+          { role: "img", "aria-label": `${stars} de ${total} estrelas` },
+          icon(STAR_PATH, "estrela estrela--ganha"),
+          `${stars}/${total}`,
+        ),
+        h("span", {}, `${profile.pontos.toLocaleString("pt-BR")} pontos`),
       ),
       resourceChips(profile.recursos),
     );
-
-    const body = this.selected === null ? this.grid() : this.detail(this.selected);
-    const nav = h(
-      "nav",
-      { class: "menu__acoes menu__acoes--nav", "aria-label": "Aonde ir" },
-      menuButton("Voar", () => this.host.go("mapa"), { kind: "primario", foco: "voar", className: "botao--grande" }),
-      menuButton("Hangar", () => this.host.go("hangar"), { foco: "hangar" }),
-      menuButton("Piloto", () => this.host.go("piloto"), { foco: "piloto" }),
-      menuButton("Opções", () => this.host.go("opcoes"), { foco: "opcoes" }),
-      menuButton("Trocar de piloto", () => this.host.go("perfis"), { foco: "perfis" }),
-    );
-    const tip = TIPS[profile.voos % TIPS.length] ?? "";
-    this.content.replaceChildren(
+    const plaza = h(
+      "div",
+      { class: "vila__praca" },
       header,
-      this.scene(profile, progress, percent),
-      body,
-      nav,
-      h("p", { class: "menu__dica" }, tip),
+      this.scene(profile, progress, percent, this.selected ?? next),
+      this.navigation(),
+      h("p", { class: "menu__dica" }, TIPS[profile.voos % TIPS.length] ?? ""),
     );
+    const book = h(
+      "section",
+      { class: "obras-secao", "aria-label": "Melhorias da vila" },
+      h("h3", {}, "Obras da vila", h("span", {}, count)),
+      h(
+        "div",
+        { class: "vila__progresso" },
+        progressBar(progress, "Progresso da vila", `${percent}% sustentável, ${count} obras`),
+        h("strong", {}, `${percent}% sustentável`),
+      ),
+      this.selected === null ? this.list(next) : this.detail(this.selected),
+    );
+    this.content.replaceChildren(plaza, book);
   }
 
-  /** Pintura da vila com as obras prontas, o fantasma "?" da obra em foco e os moradores por cima. */
-  private scene(profile: Profile, progress: number, percent: number): HTMLElement {
+  private navigation(): HTMLElement {
+    const fly = menuButton("Voar", () => this.host.go("mapa"), {
+      kind: "primario",
+      foco: "voar",
+      className: "botao--grande",
+    });
+    fly.prepend(icon("M1 10 23 2l-7 20-5-7 8-10L8 13Zm8 5 2 2-3 3Z", "vila__aviao"));
+    const nav = h("nav", { class: "vila__destinos", "aria-label": "Aonde ir" }, fly);
+    for (const [screen, label, path] of DESTINATIONS) {
+      const button = menuButton(label, () => this.host.go(screen), { foco: screen });
+      button.prepend(icon(path, "vila__icone"));
+      nav.append(button);
+    }
+    return nav;
+  }
+
+  private scene(profile: Profile, progress: number, percent: number, highlight: VillageUpgrade | null): HTMLElement {
     const recent = new Set<string>();
     if (this.drawn !== null) for (const key of profile.vila) if (!this.drawn.has(key)) recent.add(key);
     this.drawn = new Set(profile.vila);
@@ -98,85 +124,79 @@ export class VillageView extends MenuView {
     const layer = obrasLayer({
       vila: profile.vila,
       pedidos: profile.pedidosVila,
-      highlight: this.selected ?? nextBuild(profile)?.key ?? null,
+      highlight: highlight?.key ?? null,
       recent,
     });
     const stage = h("div", { class: "vila__cena recorte" }, painted, layer);
-    // se a pintura falhar, o desenho de reserva já traz as obras: as camadas saem para não duplicar
+    // O desenho de reserva já traz as obras.
     painted.addEventListener("error", () => layer.remove(), { capture: true, once: true });
     return stage;
   }
 
-  private grid(): HTMLElement {
+  private list(next: VillageUpgrade | null): HTMLElement {
     const profile = this.host.profile;
     const list = h("ul", { class: "obras" });
-    const next = nextBuild(profile);
     for (const upgrade of VILLAGE_UPGRADES) {
       const owned = profile.vila.includes(upgrade.key);
-      const request =
-        profile.pedidosVila[upgrade.key] === "concluida" || owned
-          ? "Pedido atendido!"
-          : (VILLAGE_REQUESTS[upgrade.key] ?? "A vila pede ajuda!");
       const affordable = !owned && canAfford(profile.recursos, upgrade.cost);
+      const status = owned ? "Pronta" : affordable ? "Materiais prontos" : "Ver materiais";
+      const mark = owned ? "✓" : affordable ? "+" : next === upgrade ? "?" : "›";
       const button = h(
         "button",
         {
-          class: owned ? "obra-card obra-card--pronta" : affordable ? "obra-card obra-card--pode" : "obra-card",
+          class: "obra-card",
           type: "button",
           disabled: owned,
           "data-obra": upgrade.key,
           "data-foco": `obra-${upgrade.key}`,
-          // sem aria-label: o nome lido é o texto do cartão (obra, pedido e custo ou "Pronta"), como se vê (WCAG 2.5.3)
+          "aria-label": `${upgrade.name}, ${status}`,
+          title: status,
         },
-        upgradeBadge(upgrade.key, owned),
+        upgradePicture(upgrade.key, owned),
         h("strong", { class: "obra-card__nome" }, upgrade.name),
-        h("span", { class: "obra-card__pedido" }, request),
-        owned ? h("span", { class: "obra-card__estado" }, "Pronta") : resourceChips(profile.recursos, upgrade.cost),
+        h("span", { class: "obra-card__estado", "aria-hidden": "true" }, mark),
       );
-      if (next?.key === upgrade.key) button.classList.add("obra-card--proxima");
+      if (next === upgrade) button.classList.add("obra-card--proxima");
+      if (owned) button.classList.add("obra-card--pronta");
+      if (affordable) button.classList.add("obra-card--pode");
       button.addEventListener("click", () => {
-        this.selected = upgrade.key;
+        this.selected = upgrade;
         this.refresh();
+        const detail = this.content.querySelector<HTMLElement>(".obra-detalhe");
+        detail?.focus({ preventScroll: true });
+        detail?.scrollIntoView({ block: "nearest" });
       });
       list.append(h("li", {}, button));
     }
-    return h("section", { class: "obras-secao", "aria-label": "Melhorias da vila" }, list);
+    return list;
   }
 
-  private detail(key: string): HTMLElement {
+  private detail(upgrade: VillageUpgrade): HTMLElement {
     const profile = this.host.profile;
-    const upgrade = VILLAGE_UPGRADES.find((u) => u.key === key) as VillageUpgrade;
     const lacking = missing(profile.recursos, upgrade.cost);
     const can = Object.keys(lacking).length === 0;
-    const lackText = Object.entries(lacking)
-      .map(([k, n]) => `${n} de ${(WASTE_NAMES[k] ?? k).toLowerCase()}`)
-      .join(", ");
     return h(
       "section",
-      { class: "obra-detalhe", "aria-label": upgrade.name },
-      upgradeBadge(upgrade.key, false),
+      { class: "obra-detalhe", "aria-label": upgrade.name, tabindex: -1 },
+      upgradePicture(upgrade.key, false),
+      h("h4", {}, upgrade.name),
+      h("p", { class: "obra-detalhe__pedido" }, `“${VILLAGE_REQUESTS[upgrade.key]}”`),
+      h("p", {}, upgrade.description),
+      h("strong", {}, "Materiais necessários"),
+      resourceChips(profile.recursos, upgrade.cost),
+      can
+        ? h("p", { class: "menu__ok" }, "Tudo pronto para construir!")
+        : h("p", { class: "menu__aviso" }, `Faltam ${missingText(lacking, WASTE_NAMES)}. Voe para coletar mais.`),
       h(
         "div",
-        { class: "obra-detalhe__texto" },
-        h("h3", {}, upgrade.name),
-        h("p", { class: "obra-detalhe__pedido" }, VILLAGE_REQUESTS[upgrade.key] ?? ""),
-        h("p", {}, upgrade.description),
-        h("h4", {}, "Materiais necessários"),
-        resourceChips(profile.recursos, upgrade.cost),
-        can
-          ? h("p", { class: "menu__ok" }, "Tudo pronto para construir!")
-          : h("p", { class: "menu__aviso" }, `Faltam ${lackText}. Faça outro voo para coletar mais.`),
-        h(
-          "div",
-          { class: "menu__acoes" },
-          menuButton("Construir", () => this.build(upgrade), {
-            kind: "primario",
-            foco: "construir",
-            disabled: !can,
-            silent: true,
-          }),
-          menuButton("Voltar à lista", () => this.back(), { foco: "lista" }),
-        ),
+        { class: "menu__acoes" },
+        menuButton("Construir", () => this.build(upgrade), {
+          kind: "primario",
+          foco: "construir",
+          disabled: !can,
+          silent: true,
+        }),
+        menuButton("Voltar à lista", () => this.back(), { foco: "lista" }),
       ),
     );
   }
@@ -185,14 +205,15 @@ export class VillageView extends MenuView {
     const result = buyVillageUpgrade(this.host.profile, upgrade.key);
     if (!result.ok) {
       this.host.notify(failureMessage(result), "aviso");
-      this.selected = null;
-      this.refresh();
+      this.back();
       return;
     }
     this.host.sfx(SCREEN_SFX.compra);
     this.host.save();
-    this.host.notify(`${upgrade.name} pronta! A vila ganhou uma nova obra.`, "ok");
+    this.host.notify(`Obra ${upgrade.name} pronta! ${upgrade.description}`, "ok");
     this.selected = null;
     this.refresh();
+    this.el.scrollTop = 0;
+    this.content.querySelector<HTMLButtonElement>('[data-foco="voar"]')?.focus({ preventScroll: true });
   }
 }

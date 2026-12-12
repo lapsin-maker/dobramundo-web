@@ -9,7 +9,6 @@ import type { PresenceMode } from "../input/presence";
 import { SyntheticPoseSource } from "../input/syntheticPose";
 import type { CameraSource } from "../input/webcam";
 import type { FlightRun } from "../rules";
-import { PLAYER_Z } from "../rules/config";
 import { applyRun } from "../rules/settlement";
 import { CONTROL_SEGMENTS, record as recordOf } from "../save/profile";
 import type { Profile } from "../save/profile";
@@ -779,7 +778,7 @@ export class Game implements MenuHost {
     this.session = new FlightSession(screen, this.params.semente, this.hub, {
       biomeKey: this.biomeKey,
       mode: setup.mode,
-      run: { ...setup.options, intro: false, focus: false, spawnEnabled: false, sessionLimitS: 0, exploration: false },
+      run: { ...setup.options, intro: false, spawnEnabled: false, sessionLimitS: 0, exploration: false },
       onStep: () => this.rehearsalStep(),
     });
     prepareRehearsalRun(this.session.run);
@@ -996,19 +995,20 @@ export class Game implements MenuHost {
     }
     this.updateDwell(dt);
     this.syncMusic();
+    if (this.state === "inicio" || this.state === "menu" || this.state === "preparacao") return;
     view.render(this.session.run, this.state === "pausa" ? 0 : dt);
     if (this.state === "treino") this.updateRehearsalCue(view);
   }
 
-  /** Anel e setas do ensaio na posição projetada do avião e do alvo (vale a câmera deste quadro). */
+  /** Só a seta de coleta aponta para um objeto. As demais indicam a direção da manobra. */
   private updateRehearsalCue(view: SceneView): void {
     const rehearsal = this.rehearsal;
     if (rehearsal === null) return;
-    const player = this.session.run.player;
-    const plane = view.worldToScreen(player.x, player.y, PLAYER_Z);
-    const trial = rehearsal.trial;
-    const target = trial === null ? null : view.worldToScreen(trial.x, trial.y, trial.z);
-    this.tutorialView.setCue(plane === null ? null : { kind: rehearsal.step.kind, plane, target });
+    const plane = view.planeToScreen();
+    const kind = rehearsal.step.kind;
+    const trial = kind === "collect" ? rehearsal.trial : null;
+    const target = plane && trial ? view.worldToScreen(trial.x, trial.y, trial.z) : null;
+    this.tutorialView.setCue(plane === null ? null : { kind, plane, target });
   }
 
   /** Lê a câmera e reage: erro, calibração, pausa por ausência, retomada e miniatura. */

@@ -6,11 +6,11 @@ Uso (com o venv do jogo Python, que tem pygame; Pillow e numpy vem do ambiente):
 A pasta padrao e ../dobramundo (ao lado deste repositorio web). Reaproveita helpers de
 tools/exportar_piloto_voo.py. Gera em public/art/menu/piloto/, para cada pose:
 - base RGBA (lossy 90) e mascaras de pele (R) e roupa (G), lossless;
-- cabelo tras e frente por estilo, em cinza (tingido no runtime pela cor do cabelo);
-- olhos por cor (um arquivo por valor, cor fixa), oculos por estilo, aparelho auditivo e
-  acessorios que mudam o desenho do menu (lenco e abafador nao sao desenhados);
+- cabelo atrás e à frente por estilo, em cinza (tingido no jogo);
+- íris por cor, óculos por estilo, aparelho auditivo e acessórios, inclusive lenço e abafador;
 - cadeira (front_seated) e andador (front_standing) como camadas do canvas com padding.
-E piloto_menu.json com tamanhos, chaves de cor, ordem de blit, deslocamentos e fallbacks.
+O cabelo e os detalhes têm 64 px de margem de cada lado e 112 px acima da base.
+O piloto_menu.json registra tamanhos, chaves de cor, ordem de desenho e deslocamentos.
 
 Nao altera nenhum arquivo do repositorio Python.
 """
@@ -21,7 +21,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Dict
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 
@@ -30,12 +30,15 @@ import pygame
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cabelos_piloto
+import detalhes_piloto
 from exportar_piloto_voo import (  # noqa: E402  (reaproveita helpers do voo)
     carregar_motor,
     mascaras_pele_roupa,
     padding_mobilidade,
     para_pil,
     reduzir_para_base,
+    registrar_camadas,
     salvar_webp,
     tabela_cores,
 )
@@ -48,41 +51,6 @@ MOBILIDADE_DA_POSE = {"front_standing": "andador", "front_seated": "cadeira"}
 PELE_SEM_ESCOLHA = (243, 230, 210)
 ROUPA_FALLBACK = (239, 226, 194)
 COR_CABELO_FALLBACK = (105, 76, 58)
-OLHOS_FALLBACK = (78, 64, 52)
-
-
-def camada_diferenca(pintado, tamanho, pose: str, look_sem: dict, look_com: dict) -> Dict[str, Optional[Image.Image]]:
-    """Pixels que a peca acrescenta ao desenho sem a peca (visao menu, padding 0)."""
-    seated = pose.endswith("seated")
-    sem = pintado._painted_overlays(tamanho, pose, look_sem, PELE_SEM_ESCOLHA, seated, "menu", 0, None, None, None)
-    com = pintado._painted_overlays(tamanho, pose, look_com, PELE_SEM_ESCOLHA, seated, "menu", 0, None, None, None)
-    saida: Dict[str, Optional[Image.Image]] = {}
-    for lado, antes, depois in zip(("tras", "frente"), sem, com):
-        a = np.array(para_pil(antes))
-        b = np.array(para_pil(depois))
-        mudou = np.any(a != b, axis=2)
-        if not mudou.any():
-            saida[lado] = None
-            continue
-        recorte = b.copy()
-        recorte[~mudou] = 0
-        saida[lado] = Image.fromarray(recorte, "RGBA")
-    return saida
-
-
-def camadas_cabelo(pintado, sprites: dict, pose: str, estilo: str, tamanho, conteudo):
-    """Cabelo tras e frente da pose, em cinza e no tamanho da base (sem padding)."""
-    look = dict(conteudo.DEFAULT_PILOT)
-    look["cabelo"] = estilo
-    original = pintado._tint_hair
-    pintado._tint_hair = lambda fonte, cor: pygame.transform.grayscale(fonte)
-    try:
-        tras3, frente3 = pintado._hair_layers(sprites, pose, look, tamanho, 0)
-    finally:
-        pintado._tint_hair = original
-    tras = reduzir_para_base(tras3, tamanho) if tras3 is not None else None
-    frente = reduzir_para_base(frente3, tamanho) if frente3 is not None else None
-    return tras, frente
 
 
 def camada_mobilidade(pintado, sprites: dict, pose: str, tipo: str, tamanho, conteudo):
@@ -126,65 +94,37 @@ def main() -> None:
     SAIDA.mkdir(parents=True, exist_ok=True)
     arquivos: Dict[str, int] = {}
 
-    base_look = dict(conteudo.DEFAULT_PILOT)
-    base_look.update(cabelo="sem_escolha", olhos="sem_escolha", oculos="nenhum", aparelho="nao", acessorio="nenhum")
-
     poses_manifesto: Dict[str, dict] = {}
     for pose in POSES:
-        fonte = motor.sprites[pose]
-        tamanho = fonte.get_size()
-        largura, altura = tamanho
+        base = para_pil(motor.sprites[pose])
+        nome_base = f"piloto_{pose}_base.webp"
+        nome_mascaras = f"piloto_{pose}_mascaras.webp"
+        mascaras = sem_jeans(mascaras_pele_roupa(motor.palette[pose][2], motor.palette[pose][3]), base)
+        arquivos[nome_base] = salvar_webp(base, SAIDA / nome_base)
+        arquivos[nome_mascaras] = salvar_webp(mascaras, SAIDA / nome_mascaras, lossless=True)
+        poses_manifesto[pose] = {
+            "largura": base.width, "altura": base.height, "base": nome_base, "mascaras": nome_mascaras
+        }
+
+    cabelos_piloto.gerar(origem / "assets" / "watercolor", menu=SAIDA, voo=None)
+    detalhes_piloto.gerar(SAIDA)
+    for pose, entrada in poses_manifesto.items():
         pref = f"piloto_{pose}"
-        entrada: Dict[str, object] = {"largura": largura, "altura": altura}
+        entrada["cabelo"] = registrar_camadas(SAIDA, arquivos, f"{pref}_cabelo", pintado.HAIR_ORDER, com_tras=("longo",))
+        entrada["olhos"] = registrar_camadas(SAIDA, arquivos, f"{pref}_olhos", (o.key for o in conteudo.EYE_COLORS))
+        entrada["oculos"] = registrar_camadas(
+            SAIDA, arquivos, f"{pref}_oculos", (o.key for o in conteudo.GLASSES if o.key != "nenhum")
+        )
+        entrada["aparelho"] = registrar_camadas(
+            SAIDA, arquivos, f"{pref}_aparelho", (o.key for o in conteudo.HEARING_AID if o.key == "sim")
+        )
+        entrada["acessorios"] = registrar_camadas(
+            SAIDA, arquivos, f"{pref}_acessorio", (o.key for o in conteudo.ACCESSORIES if o.key != "nenhum")
+        )
+        entrada["pecas_sem_efeito_no_menu"] = []
 
-        nome = f"{pref}_base.webp"
-        arquivos[nome] = salvar_webp(para_pil(fonte), SAIDA / nome)
-        entrada["base"] = nome
-        nome = f"{pref}_mascaras.webp"
-        mascaras = sem_jeans(mascaras_pele_roupa(motor.palette[pose][2], motor.palette[pose][3]), para_pil(fonte))
-        arquivos[nome] = salvar_webp(mascaras, SAIDA / nome, lossless=True)
-        entrada["mascaras"] = nome
-
-        cabelos: Dict[str, dict] = {}
-        for estilo in pintado.HAIR_ORDER:
-            tras, frente = camadas_cabelo(pintado, motor.hair_sprites, pose, estilo, tamanho, conteudo)
-            ent: Dict[str, Optional[str]] = {"tras": None, "frente": None}
-            for lado, cam in (("tras", tras), ("frente", frente)):
-                if cam is None:
-                    continue
-                nome = f"{pref}_cabelo_{estilo}_{lado}.webp"
-                arquivos[nome] = salvar_webp(para_pil(cam), SAIDA / nome)
-                ent[lado] = nome
-            cabelos[estilo] = ent
-        entrada["cabelo"] = cabelos
-
-        def exportar_grupo(campo: str, opcoes, chave_look: str, rotulo: str) -> Tuple[Dict[str, dict], list]:
-            grupo: Dict[str, dict] = {}
-            sem_efeito: list = []
-            for o in opcoes:
-                look = dict(base_look)
-                look[chave_look] = o.key
-                dif = camada_diferenca(pintado, tamanho, pose, base_look, look)
-                ent: Dict[str, Optional[str]] = {"tras": None, "frente": None}
-                for lado, cam in dif.items():
-                    if cam is None:
-                        continue
-                    nome = f"{pref}_{rotulo}_{o.key}_{lado}.webp"
-                    arquivos[nome] = salvar_webp(cam, SAIDA / nome, lossless=True)
-                    ent[lado] = nome
-                if ent["tras"] is None and ent["frente"] is None:
-                    sem_efeito.append(o.key)
-                else:
-                    grupo[o.key] = ent
-            return grupo, sem_efeito
-
-        entrada["olhos"], _ = exportar_grupo("olhos", [o for o in conteudo.EYE_COLORS], "olhos", "olhos")
-        entrada["oculos"], _ = exportar_grupo("oculos", [o for o in conteudo.GLASSES if o.key != "nenhum"], "oculos", "oculos")
-        entrada["aparelho"], _ = exportar_grupo("aparelho", [o for o in conteudo.HEARING_AID if o.key == "sim"], "aparelho", "aparelho")
-        acess, sem = exportar_grupo("acessorio", [o for o in conteudo.ACCESSORIES if o.key != "nenhum"], "acessorio", "acessorio")
-        entrada["acessorios"] = acess
-        entrada["pecas_sem_efeito_no_menu"] = sem
-
+        tamanho = motor.sprites[pose].get_size()
+        largura, altura = tamanho
         tipo = MOBILIDADE_DA_POSE[pose]
         cam, padding = camada_mobilidade(pintado, motor.mobility_sprites, pose, tipo, tamanho, conteudo)
         nome = f"{pref}_{tipo}.webp"
@@ -195,15 +135,15 @@ def main() -> None:
         entrada["deslocamento_x"] = {"sem_mobilidade": 0, tipo: padding}
         entrada["skin_key"] = list(motor.skin_key)
         entrada["shirt_key"] = list(motor.shirt_key)
-        poses_manifesto[pose] = entrada
 
     manifesto = {
         "visao": "menu",
         "poses": poses_manifesto,
         "ordem_blit": [
-            "1. tras: cabelo_tras e depois mobilidade (ordem atras), no canvas com padding",
-            "2. base recolorida (pele e roupa pelas mascaras) em x = deslocamento_x",
-            "3. frente, nesta ordem, todos em x = deslocamento_x: cabelo_frente, olhos, oculos, aparelho, acessorios",
+            "1. Atrás da base: cabelo_tras e depois mobilidade.",
+            "2. Base recolorida pelas máscaras de pele e roupa, com deslocamento_x em relação à mobilidade.",
+            "3. À frente da base: cabelo_frente, olhos, óculos, aparelho e acessórios, nessa ordem.",
+            "O cabelo e os detalhes têm 64 px de margem de cada lado e 112 px acima da base.",
         ],
         "campos_por_pose": {
             "cadeira": ["front_seated"],
@@ -220,14 +160,14 @@ def main() -> None:
             "pele_sem_escolha": list(PELE_SEM_ESCOLHA),
             "roupa_desconhecida": list(ROUPA_FALLBACK),
             "cor_cabelo_sem_escolha": list(COR_CABELO_FALLBACK),
-            "olhos_sem_escolha": "sem camada de olhos (o desenho usa papel)",
+            "olhos_sem_escolha": "olhos originais da base, sem camada de íris",
             "cabelo_sem_escolha": "sem camadas de cabelo",
         },
         "dependencias": {
             "pele": "so a recoloracao da base, pelas mascaras R",
             "roupa": "so a recoloracao da base, pelas mascaras G",
             "cor_cabelo": "tingimento dos arquivos de cabelo (tras e frente), cinza * round(c*255/max(c))/255",
-            "olhos": "cor fixa por valor (um arquivo por olhos); nao depende de pele nem de cabelo",
+            "olhos": "uma camada de íris por cor e pose, independente da pele e do cabelo",
             "oculos": "cor fixa por estilo",
             "aparelho_e_acessorios": "cor fixa; posicao depende so da pose",
         },

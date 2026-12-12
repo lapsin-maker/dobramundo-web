@@ -11,7 +11,6 @@ import {
   NearestFilter,
   OctahedronGeometry,
   RedFormat,
-  RingGeometry,
   SphereGeometry,
   TorusGeometry,
 } from "three";
@@ -110,10 +109,6 @@ export function unitBox(): BufferGeometry {
 /** Disco deitado no chão (sombras). */
 export function groundDisc(): BufferGeometry {
   return new CircleGeometry(1, 20).rotateX(-Math.PI / 2);
-}
-/** Anel virado para a câmera (respingo de coleta). */
-export function splashRing(): BufferGeometry {
-  return new RingGeometry(0.72, 1, 20);
 }
 
 // ------------------------------------------------------- margens (cores por vértice)

@@ -1,3 +1,5 @@
+/** Testes isolados do momento de foco arquivado. */
+
 import { describe, expect, it } from "vitest";
 import type { ObstacleSpec } from "../content";
 import * as C from "./config";
@@ -15,7 +17,7 @@ interface FakeRun extends FocusRun {
   entities: Entity[];
 }
 
-/** Voo mínimo (a classe FlightRun fica para outra etapa): só o que o momento de foco lê. */
+/** Voo mínimo: só o que o momento de foco lê. */
 function fakeRun(entities: Entity[]): FakeRun {
   const events: [string, unknown][] = [];
   return {
@@ -57,12 +59,12 @@ describe("momento de foco", () => {
     expect(run.events).toContainEqual(["foco", "up"]);
   });
 
-  it("movimento para cima acerta e o obstáculo não bate", () => {
+  it("movimento para cima marca o desvio e guia o avião até o obstáculo passar", () => {
     const { run, focus, entity } = threat();
     focus.update(run, DT, [0, 0], HERE);
     focus.update(run, DT, [0, 0.5], HERE);
     expect(focus.state).toBe("success");
-    expect(entity.dodged).toBe(true);
+    expect(focus.dodged.has(entity)).toBe(true);
     expect(run.score).toBe(C.FOCUS_POINTS);
     expect(run.events).toContainEqual(["foco_ok", "up"]);
     expect(focus.guiding).toBe(true);
@@ -74,7 +76,6 @@ describe("momento de foco", () => {
       frames++;
     }
     expect(focus.guiding).toBe(false);
-    expect(entity.hit).toBe(false);
     expect(focus.successes).toBe(1);
   });
 

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PLANE_KEYS } from "../content";
-import { menuPilotRecipe, pilotMount } from "./paintedPlaneArt";
+import { composePilot, menuPilotRecipe, pilotMount } from "./paintedPlaneArt";
 import type { MenuPilotManifest } from "./paintedPlaneArt";
 
 const art = new URL("../../public/art/", import.meta.url);
@@ -45,11 +45,34 @@ describe("piloto de frente e avião do hangar em aquarela", () => {
     expect(recipe.front[0]?.tint).toEqual(manifest.cores.cor_cabelo.ruivo);
   });
 
-  it("andador fica com a pose em pé; lenço não desenha nada no menu", () => {
-    const recipe = menuPilotRecipe(manifest, { andador: "sim", acessorio: "lenco" });
-    expect(recipe.base).toBe(`menu/piloto/${manifest.poses.front_standing.base}`);
-    expect(recipe.padding).toBe(manifest.poses.front_standing.mobilidade.andador?.padding);
-    expect(recipe.front).toEqual([]);
+  it.each(["lenco", "abafador"])("%s aparece tanto com andador quanto com cadeira", (acessorio) => {
+    for (const device of ["andador", "cadeira"]) {
+      const recipe = menuPilotRecipe(manifest, { [device]: "sim", acessorio });
+      const pose = manifest.poses[device === "andador" ? "front_standing" : "front_seated"];
+      expect(recipe.base).toBe(`menu/piloto/${pose.base}`);
+      expect(recipe.padding).toBe(pose.mobilidade[device]?.padding);
+      expect(recipe.front).toEqual([
+        { file: `menu/piloto/${pose.acessorios[acessorio]?.frente}`, x: recipe.shift, tint: null },
+      ]);
+    }
+  });
+
+  it.each(["bone", "capacete"])("%s cobre o alto do cabelo sem cortar as mechas laterais", (acessorio) => {
+    const recipe = menuPilotRecipe(manifest, { cabelo: "longo", acessorio });
+    const base = { width: 244, height: 150, data: new Uint8ClampedArray(244 * 150 * 4) };
+    const hair = { width: 372, height: 262, data: new Uint8ClampedArray(372 * 262 * 4) };
+    const hat = { ...hair, data: new Uint8ClampedArray(hair.data.length) };
+    base.data[(149 * 244 + 122) * 4 + 3] = 255;
+    hair.data[(42 * 372 + 186) * 4 + 3] = 255;
+    hair.data[(212 * 372 + 90) * 4 + 3] = 255;
+    hat.data[(92 * 372 + 186) * 4 + 3] = 255;
+    const pilot = composePilot(recipe, base, [...recipe.back.map(() => hair), hair, hat]);
+    const alpha = (x: number, y: number): number | undefined =>
+      pilot.data[((pilot.height - 4 - base.height + y) * pilot.width + pilot.width / 2 + x) * 4 + 3];
+    expect(pilot.height).toBe(base.height + 20 + 8);
+    expect(alpha(0, -20)).toBe(255);
+    expect(alpha(-96, 100)).toBe(255);
+    expect(alpha(0, 149)).toBe(255);
   });
 
   it("no hangar o piloto entra com 30% da altura, a 20% do topo", () => {

@@ -2,7 +2,8 @@
 
 import { neighbors, sceneItems } from "../../app/villageScene";
 import type { PercentBox } from "../../app/villageScene";
-import { h } from "../dom";
+import { h, icon, STAR_PATH } from "../dom";
+import { upgradeBadge } from "./art";
 
 function url(name: string): string {
   return `${import.meta.env.BASE_URL}art/vila_obras/${name}.webp`;
@@ -25,6 +26,13 @@ function picture(name: string, className: string, alt: string): HTMLImageElement
   });
 }
 
+/** A mesma ilustração no caderno, no balão do morador e na praça. */
+export function upgradePicture(key: string, owned: boolean): HTMLImageElement {
+  const image = picture(`obra_${key}`, "obra-miniatura", "");
+  image.addEventListener("error", () => image.replaceWith(upgradeBadge(key, owned)), { once: true });
+  return image;
+}
+
 export interface ObrasLayerOptions {
   vila: readonly string[];
   pedidos: Readonly<Record<string, string>>;
@@ -36,7 +44,7 @@ export interface ObrasLayerOptions {
 
 /**
  * Lista posicionada sobre a pintura (o contêiner tem a proporção do quadro de 1100x650). Cada obra é um item de lista
- * com texto alternativo; moradores e balões idem. Não captura cliques: os cartões abaixo continuam sendo o controle.
+ * com texto alternativo; moradores e balões idem. Os botões ficam no caderno, fora da pintura.
  */
 export function obrasLayer(options: ObrasLayerOptions): HTMLElement {
   const list = h("ul", { class: "vila-obras", "aria-label": "Obras e moradores da vila" });
@@ -48,9 +56,13 @@ export function obrasLayer(options: ObrasLayerOptions): HTMLElement {
       "data-estado": ghost ? "fantasma" : "pronta",
     });
     place(li, item.box);
-    if (!ghost && options.recent.has(item.key)) li.classList.add("vila-obra--nova");
     li.append(picture(`obra_${item.key}`, "vila-obra__img", item.label));
-    if (ghost) li.append(h("span", { class: "vila-obra__interrogacao", "aria-hidden": "true" }, "?"));
+    if (ghost) {
+      li.append(h("span", { class: "vila-obra__interrogacao", "aria-hidden": "true" }, "?"));
+    } else if (options.recent.has(item.key)) {
+      li.classList.add("vila-obra--nova");
+      for (let i = 0; i < 3; i++) li.append(icon(STAR_PATH, "vila-obra__brilho"));
+    }
     list.append(li);
   }
   for (const [index, neighbor] of neighbors(options.pedidos).entries()) {

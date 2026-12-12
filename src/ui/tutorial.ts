@@ -1,7 +1,7 @@
 /** Tela do ensaio de voo: painel do passo, setas de apoio, "Muito bem!", botões e pausa (sobre o canvas). */
 
-import { arrowPolygon, cueArrows, insetPolygon, pointsAttr, ringRadius, targetRadius } from "../app/tutorialCue";
-import type { Arrow, ScreenPoint } from "../app/tutorialCue";
+import { arrowPolygon, cueArrows, pointsAttr } from "../app/tutorialCue";
+import type { ScreenPoint } from "../app/tutorialCue";
 import type { PracticeStep, StepKind } from "../app/tutorialModel";
 import { HEART_PATH, h, icon, s, setText } from "./dom";
 
@@ -31,30 +31,6 @@ export interface CueFrame {
 /** No máximo quatro setas ao mesmo tempo (passo "mover"). */
 const MAX_ARROWS = 4;
 
-/** Uma seta do guia: contorno escuro por baixo e miolo claro por cima (como no Python). */
-class ArrowShape {
-  readonly el: SVGElement;
-  private readonly outline: SVGElement;
-  private readonly fill: SVGElement;
-
-  constructor() {
-    this.outline = s("polygon", { class: "treino__guia-borda" });
-    this.fill = s("polygon", { class: "treino__guia-miolo" });
-    this.el = s("g", { class: "treino__guia-seta" }, this.outline, this.fill);
-    this.el.setAttribute("visibility", "hidden");
-  }
-
-  set(arrow: Arrow | null): void {
-    if (arrow === null) {
-      this.el.setAttribute("visibility", "hidden");
-      return;
-    }
-    this.outline.setAttribute("points", pointsAttr(arrowPolygon(arrow)));
-    this.fill.setAttribute("points", pointsAttr(insetPolygon(arrow)));
-    this.el.removeAttribute("visibility");
-  }
-}
-
 export class TutorialView {
   readonly el: HTMLElement;
   private readonly counter: HTMLElement;
@@ -64,9 +40,9 @@ export class TutorialView {
   private readonly cue: HTMLElement;
   private readonly success: HTMLElement;
   private readonly guide: SVGElement;
-  private readonly ring: SVGElement;
-  private readonly targetRing: SVGElement;
-  private readonly arrows: ArrowShape[] = [];
+  private readonly arrows = Array.from({ length: MAX_ARROWS }, () =>
+    s("polygon", { class: "treino__guia-seta", visibility: "hidden" }),
+  );
   private cueHidden = false;
   private readonly actions: HTMLElement;
   private readonly pause: HTMLElement;
@@ -80,31 +56,27 @@ export class TutorialView {
     this.hint = h("p", { class: "treino__dica" });
     this.glyph = h("span", { class: "treino__icone", "aria-hidden": "true" });
     this.cue = h("div", { class: "treino__seta", "aria-hidden": "true" });
-    this.ring = s("circle", { class: "treino__guia-anel", visibility: "hidden" });
-    this.targetRing = s("circle", { class: "treino__guia-alvo", visibility: "hidden" });
-    for (let i = 0; i < MAX_ARROWS; i++) this.arrows.push(new ArrowShape());
     // Camada de apoio sobre a cena: segue o avião a cada quadro; o texto do passo já é anunciado no painel.
     this.guide = s(
       "svg",
       { class: "treino__guia", "aria-hidden": "true", focusable: "false", hidden: true },
-      this.targetRing,
-      this.ring,
-      ...this.arrows.map((a) => a.el),
+      ...this.arrows,
     );
     this.success = h("div", { class: "treino__sucesso", role: "status", "aria-live": "polite", hidden: true });
 
     const lives = h("div", { class: "treino__vidas cartao", role: "img", "aria-label": "Treino: sem perder vidas" });
-    for (let i = 0; i < 3; i++) lives.append(icon(HEART_PATH, "treino__coracao"));
+    lives.append(icon(HEART_PATH, "treino__coracao"), "Sem perder vidas");
 
     const painel = h(
       "div",
       { class: "treino__painel cartao" },
+      h("div", { class: "treino__linha" }, this.counter, lives),
       this.glyph,
-      h("div", { class: "treino__texto" }, this.counter, this.title, this.hint),
+      h("div", { class: "treino__texto", "aria-live": "polite", "aria-atomic": "true" }, this.title, this.hint),
     );
 
     this.back = button("Voltar ao mapa", handlers.onBack, "sec", "mapa");
-    const next = button("Seguir", handlers.onNext, "sec", "avancar");
+    const next = button("Seguir", handlers.onNext, "primario", "avancar");
     const skip = button("Pular treino", handlers.onSkip, "sec", "pular");
     this.actions = h("div", { class: "treino__acoes" }, this.back, next, skip);
 
@@ -113,7 +85,7 @@ export class TutorialView {
     this.pause = h(
       "div",
       {
-        class: "tela treino__pausa",
+        class: "tela treino__pausa voo-pausa",
         role: "dialog",
         "aria-modal": "true",
         "aria-labelledby": "treino-pausa",
@@ -131,11 +103,9 @@ export class TutorialView {
     this.el = h(
       "div",
       { class: "treino", "data-tela": "treino", hidden: true },
-      painel,
-      lives,
       this.guide,
       this.cue,
-      this.success,
+      h("div", { class: "treino__cabecalho" }, painel, this.success),
       this.actions,
       this.pause,
     );
@@ -154,33 +124,24 @@ export class TutorialView {
     setText(this.leave, backLabel);
   }
 
-  /**
-   * Posiciona o anel, as setas e o destaque do alvo (chamar a cada quadro, depois de desenhar a cena).
-   * Com null (projeção indisponível) volta ao balão fixo.
-   */
+  /** Posiciona as setas a cada quadro. Sem projeção do avião, volta ao balão fixo. */
   setCue(frame: CueFrame | null): void {
-    const live = frame !== null && !this.cueHidden;
-    this.guide.toggleAttribute("hidden", !live);
+    this.guide.toggleAttribute("hidden", this.cueHidden || frame === null);
     this.cue.hidden = this.cueHidden || frame !== null;
     if (frame === null || this.cueHidden) return;
-    const { plane, target } = frame;
-    this.ring.setAttribute("cx", plane.x.toFixed(1));
-    this.ring.setAttribute("cy", plane.y.toFixed(1));
-    this.ring.setAttribute("r", ringRadius(plane.scale, plane.ui).toFixed(1));
-    this.ring.removeAttribute("visibility");
-    if (target === null) {
-      this.targetRing.setAttribute("visibility", "hidden");
-    } else {
-      this.targetRing.setAttribute("cx", target.x.toFixed(1));
-      this.targetRing.setAttribute("cy", target.y.toFixed(1));
-      this.targetRing.setAttribute("r", targetRadius(target.scale, target.ui).toFixed(1));
-      this.targetRing.removeAttribute("visibility");
-    }
-    const arrows = cueArrows(frame.kind, plane, target);
-    this.arrows.forEach((shape, i) => shape.set(arrows[i] ?? null));
+    const arrows = cueArrows(frame.kind, frame.plane, frame.target);
+    this.arrows.forEach((shape, i) => {
+      const arrow = arrows[i];
+      if (arrow === undefined) {
+        shape.setAttribute("visibility", "hidden");
+      } else {
+        shape.setAttribute("points", pointsAttr(arrowPolygon(arrow)));
+        shape.removeAttribute("visibility");
+      }
+    });
   }
 
-  /** "Muito bem!" enquanto o passo cumprido é reconhecido (as setas e o anel somem). */
+  /** As setas somem enquanto o "Muito bem!" aparece. */
   setSuccess(on: boolean): void {
     this.success.hidden = !on;
     this.cueHidden = on;

@@ -16,16 +16,6 @@ export const LESSONS: Readonly<Record<string, readonly [string, string]>> = {
   tower: ["Desvie para o lado!", "Vá para a esquerda ou para a direita."],
 };
 
-/** Momento de foco: a seta pede um movimento enquanto o tempo anda devagar. */
-export const FOCUS_PROMPTS: Readonly<Record<string, string>> = {
-  up: "SUBA!",
-  down: "DESÇA!",
-  left: "PARA A ESQUERDA!",
-  right: "PARA A DIREITA!",
-};
-export const FOCUS_SUCCESS = "Boa!";
-export const FOCUS_MISS = "Quase!";
-
 export const UI = {
   decolar: "Decolar",
   continuar: "Continuar",
@@ -85,7 +75,6 @@ export const BIOME_FACTS: Readonly<Record<string, readonly string[]>> = {
 /** Dicas de apoio (rodapé da vila). */
 export const TIPS = [
   "Colete os resíduos coloridos e desvie dos obstáculos.",
-  "Quando o tempo ficar lento, siga a seta com um movimento só.",
   "Os obstáculos podem ser evitados por cima, por baixo ou ao lado.",
   "Escudo, ímã e reparo ajudam você no voo. Pegue-os quando puder.",
   "Peças do avião ajudam a conquistar as três estrelas da fase.",

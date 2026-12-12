@@ -5,7 +5,7 @@ import type { ObstacleSpec } from "../content";
 import { CAMERA_HEIGHT, PLAYER_Z } from "../rules/config";
 import { patternBackground, patternImageUrl } from "../ui/menus/art";
 import { PAINTED_OBSTACLE_HEIGHT, itemExtent, paintedObstacleSpan } from "./paintedEntities";
-import { pilotMount, pilotRecipe, placed, planePattern } from "./paintedPlaneArt";
+import { composePilot, pilotMount, pilotRecipe, planePattern } from "./paintedPlaneArt";
 import type { PilotManifest } from "./paintedPlaneArt";
 import { paintedPlaneSize, planeShadow } from "./planeActor";
 
@@ -95,10 +95,31 @@ describe("avião em aquarela com piloto", () => {
     expect(planePattern("nao_existe")).toBeNull();
   });
 
-  it("uma camada desloca para dentro do quadro mais largo", () => {
-    const layer = { width: 2, height: 1, data: new Uint8ClampedArray([1, 2, 3, 4, 5, 6, 7, 8]) };
-    expect(Array.from(placed(layer, 4, 1))).toEqual([0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0]);
-    expect(placed(layer, 2, 0)).toBe(layer.data);
+  it("o cabelo acima da cabeça não desloca a cadeira, o aparelho nem o corte do voo", () => {
+    const recipe = pilotRecipe(manifest, { cadeira: "sim", cabelo: "longo", aparelho: "sim" });
+    const { largura: w, altura: h, altura_corte: cut } = manifest;
+    const layer = (width: number, height: number) => ({
+      width,
+      height,
+      data: new Uint8ClampedArray(width * height * 4),
+    });
+    const base = layer(w, h);
+    const chair = layer(w + recipe.padding * 2, h);
+    const hair = layer(w + 128, h + 112);
+    const aid = layer(w, h);
+    base.data[((cut - 1) * w + w / 2) * 4 + 3] = 255;
+    chair.data[3] = 255;
+    hair.data[(72 * hair.width + 64 + w / 2) * 4 + 3] = 255;
+    aid.data[(20 * w + 5) * 4 + 3] = 255;
+    const pilot = composePilot(recipe, base, [chair, hair, aid]);
+    const alpha = (x: number, y: number): number | undefined =>
+      pilot.data[((pilot.height - cut + y) * pilot.width + pilot.width / 2 + x) * 4 + 3];
+    expect(pilot.width).toBe(chair.width + 8);
+    expect(pilot.height).toBe(cut + 40 + 4);
+    expect(alpha(-chair.width / 2, 0)).toBe(255);
+    expect(alpha(0, -40)).toBe(255);
+    expect(alpha(5 - w / 2, 20)).toBe(255);
+    expect(alpha(0, cut - 1)).toBe(255);
   });
 });
 

@@ -121,6 +121,7 @@ export abstract class MenuView {
     this.el.hidden = !visible;
     if (visible && !was) {
       this.render();
+      this.el.scrollTop = 0;
       this.heading.focus({ preventScroll: true });
       preloadAfter(this.name);
     }

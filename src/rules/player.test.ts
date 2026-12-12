@@ -47,13 +47,6 @@ describe("Player", () => {
     expect(player.y).toBeCloseTo(90);
   });
 
-  it("exact vai direto ao ponto e guarda a velocidade implícita", () => {
-    const player = new Player();
-    player.update(0.1, 0, 0, [100, 80], true);
-    expect([player.x, player.y]).toEqual([100, 80]);
-    expect(player.vx).toBeCloseTo(1000);
-  });
-
   it("controle por velocidade respeita os limites da pista e da altitude", () => {
     const player = new Player();
     for (let i = 0; i < 5 * C.FPS; i++) player.update(DT, 1, 1);
