@@ -76,8 +76,10 @@ export interface PilotRecipe {
   shift: number;
   back: PilotLayer[];
   front: PilotLayer[];
-  /** Linhas de cima que ficam (o voo mostra só os 66% de cima); null = todas. */
+  /** Linhas da base que ficam (o voo mostra só os 66% de cima); null = todas. */
   cut: number | null;
+  /** Sob o boné ou capacete, os penteados presos saem pelos lados em vez de passar sob a aba. */
+  hatFit?: { drop: number } | { brim: number; center: number };
 }
 
 function pick(table: Table, key: string | undefined): Rgb | null {
@@ -155,6 +157,8 @@ export function menuPilotRecipe(manifest: MenuPilotManifest, look: Look): PilotR
   const back: PilotLayer[] = [];
   const front: PilotLayer[] = [];
   const style = pose.cabelo[look.cabelo ?? UNSELECTED];
+  const hat = look.acessorio === "bone" || look.acessorio === "capacete";
+  const drop = look.cabelo === "puffs" ? 17 : look.cabelo === "chiquinhas" ? 7 : 0;
   if (style?.tras) back.push({ file: dir + style.tras, x: shift, tint: tint.hair });
   if (mobility !== undefined) {
     (mobility.ordem === "atras" ? back : front).push({ file: dir + mobility.camada, x: 0, tint: null });
@@ -181,6 +185,7 @@ export function menuPilotRecipe(manifest: MenuPilotManifest, look: Look): PilotR
     back,
     front,
     cut: null,
+    ...(hat ? { hatFit: drop ? { drop } : seated ? { brim: 35, center: 98 } : { brim: 37, center: 120 } } : {}),
   };
 }
 
@@ -231,15 +236,94 @@ function toCanvas(p: Pixels): HTMLCanvasElement {
   return canvas;
 }
 
-/** Desloca uma camada para dentro de um quadro mais largo (o piloto com cadeira ou andador). */
-export function placed(p: Pixels, width: number, x: number): Uint8ClampedArray {
-  if (p.width === width && x === 0) return p.data;
-  const out = new Uint8ClampedArray(width * p.height * 4);
-  for (let y = 0; y < p.height; y++) {
-    const row = p.data.subarray(y * p.width * 4, (y + 1) * p.width * 4);
-    out.set(row.subarray(0, Math.max(0, Math.min(p.width, width - x)) * 4), (y * width + x) * 4);
+interface PilotStrip {
+  x: number;
+  y: number;
+  width: number;
+  data: Uint8ClampedArray;
+  /** Primeiro e último pixel (exclusivo) visíveis em cada linha. */
+  spans: Uint16Array;
+}
+
+/** As camadas vêm na ordem da receita (atrás, depois à frente). A base já está recolorida. */
+export function composePilot(recipe: PilotRecipe, base: Pixels, layers: readonly Pixels[]): Pixels {
+  const strips: PilotStrip[] = [];
+  const center = recipe.padding + base.width / 2;
+  const cut = recipe.cut ?? base.height;
+  let top = cut;
+  let bottom = 0;
+  let radius = 0;
+
+  const add = (art: Pixels, shift: number, tint: Rgb | null): void => {
+    // Só as peças da cabeça têm sobra no alto e nas laterais. A mobilidade já inclui a própria folga.
+    const fit = tint === null ? undefined : recipe.hatFit;
+    const y = base.height - art.height + (fit && "drop" in fit ? fit.drop : 0);
+    const x = shift - (art.height > base.height ? (art.width - base.width) / 2 : 0);
+    const hat = fit && "brim" in fit ? fit : null;
+    const spans = new Uint16Array((cut - y) * 2);
+    let first = cut;
+    let last = y;
+    for (let row = hat?.brim ?? y; row < cut; row++) {
+      const offset = (row - y) * art.width;
+      let left = 0;
+      let right = art.width;
+      if (hat) {
+        const half = 65 + Math.round((row - hat.brim) * 0.65);
+        left = Math.max(0, shift + hat.center - x - half);
+        right = Math.min(right, shift + hat.center - x + half);
+      }
+      while (left < right && !art.data[(offset + left) * 4 + 3]) left++;
+      if (left === right) continue;
+      while (!art.data[(offset + right - 1) * 4 + 3]) right--;
+      const i = (row - y) * 2;
+      spans[i] = left;
+      spans[i + 1] = right;
+      first = Math.min(first, row);
+      last = row + 1;
+      radius = Math.max(radius, center - (x + left), x + right - center);
+    }
+    if (first >= last) return;
+    top = Math.min(top, first);
+    bottom = Math.max(bottom, last);
+    const start = first - y;
+    const end = last - y;
+    const data = art.data.subarray(start * art.width * 4, end * art.width * 4);
+    strips.push({
+      x,
+      y: first,
+      width: art.width,
+      data: tint === null ? data : tintHair(data, tint),
+      spans: spans.subarray(start * 2, end * 2),
+    });
+  };
+
+  const draw = (layer: PilotLayer, art: Pixels | undefined): void => {
+    if (art) add(art, layer.x, layer.tint);
+  };
+  recipe.back.forEach((layer, i) => draw(layer, layers[i]));
+  add(base, recipe.shift, null);
+  recipe.front.forEach((layer, i) => draw(layer, layers[recipe.back.length + i]));
+
+  // A simetria mantém o corpo no mesmo eixo mesmo com um acessório de um lado só.
+  const margin = 4;
+  const width = (radius + margin) * 2;
+  top -= margin;
+  const height = (recipe.cut ?? bottom + margin) - top;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (const strip of strips) {
+    const x = strip.x + width / 2 - center;
+    for (let i = 0; i < strip.spans.length; i += 2) {
+      const left = strip.spans[i] ?? 0;
+      const right = strip.spans[i + 1] ?? 0;
+      if (left === right) continue;
+      const row = i / 2;
+      const src = (row * strip.width + left) * 4;
+      const dst = ((strip.y - top + row) * width + x + left) * 4;
+      const length = (right - left) * 4;
+      blitOver(data.subarray(dst, dst + length), strip.data.subarray(src, src + length));
+    }
   }
-  return out;
+  return { width, height, data };
 }
 
 export class PaintedPlaneArt {
@@ -325,19 +409,7 @@ export class PaintedPlaneArt {
       recipe.skinKey,
       recipe.shirtKey,
     );
-    const width = base.width + 2 * recipe.padding;
-    const height = base.height;
-    const out = new Uint8ClampedArray(width * height * 4);
-    const draw = (layer: PilotLayer, art: Pixels | undefined): void => {
-      if (art === undefined) return;
-      const data = layer.tint === null ? art.data : tintHair(art.data, layer.tint);
-      blitOver(out, placed({ ...art, data }, width, layer.x));
-    };
-    recipe.back.forEach((layer, i) => draw(layer, layers[i]));
-    blitOver(out, placed({ width: base.width, height, data: body }, width, recipe.shift));
-    recipe.front.forEach((layer, i) => draw(layer, layers[recipe.back.length + i]));
-    const cut = recipe.cut === null ? height : Math.min(height, recipe.cut);
-    return { width, height: cut, data: out.subarray(0, width * cut * 4) };
+    return composePilot(recipe, { width: base.width, height: base.height, data: body }, layers);
   }
 
   /**

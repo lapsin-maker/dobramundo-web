@@ -61,21 +61,24 @@ test("o ensaio vem antes da primeira decolagem e os cinco passos se cumprem com 
   expect(await treino(page)).toMatchObject({ passo: "move", indice: 0, total: 5, depois: "voo", pausado: false });
   await expect(page.getByRole("heading", { name: "Mova o avião" })).toBeVisible();
   await expect(page.getByText("Treino · 1/5")).toBeVisible();
-  // As setas e o anel seguem o avião (camada escondida dos leitores de tela); o balão fixo só é reserva.
   const guia = page.locator(".treino__guia");
   await expect(guia).toHaveAttribute("aria-hidden", "true");
-  await expect(guia.locator(".treino__guia-anel")).toBeVisible();
-  await expect(guia.locator(".treino__guia-seta:not([visibility])")).toHaveCount(4);
-  await expect(page.locator(".treino__seta")).toBeHidden();
   await expect(page.getByRole("img", { name: "Treino: sem perder vidas" })).toBeVisible();
 
-  const teclas = ["ArrowRight", "ArrowRight", "ArrowUp", "ArrowDown", "ArrowRight"];
-  const passos = ["move", "collect", "up", "down", "side"];
-  const titulos = ["Mova o avião", "Pegue o papel", "Passe por cima", "Passe por baixo", "Desvie para o lado"];
-  for (let i = 0; i < passos.length; i++) {
-    expect((await treino(page))?.passo).toBe(passos[i]);
-    await expect(page.getByRole("heading", { name: titulos[i] ?? "" })).toBeVisible();
-    await cumprir(page, teclas[i] ?? "ArrowRight");
+  const passos = [
+    { passo: "move", titulo: "Mova o avião", setas: 4, tecla: "ArrowRight" },
+    { passo: "collect", titulo: "Pegue o papel", setas: 1, tecla: "ArrowRight" },
+    { passo: "up", titulo: "Passe por cima", setas: 1, tecla: "ArrowUp" },
+    { passo: "down", titulo: "Passe por baixo", setas: 1, tecla: "ArrowDown" },
+    { passo: "side", titulo: "Desvie para o lado", setas: 2, tecla: "ArrowRight" },
+  ];
+  for (const [i, { passo, titulo, setas, tecla }] of passos.entries()) {
+    expect((await treino(page))?.passo).toBe(passo);
+    await expect(page.getByRole("heading", { name: titulo })).toBeVisible();
+    await expect(guia.locator(".treino__guia-seta:visible")).toHaveCount(setas);
+    await expect(guia.locator("circle")).toHaveCount(0);
+    await expect(page.locator(".treino__seta")).toBeHidden();
+    await cumprir(page, tecla);
     if (i === passos.length - 1) break;
     // "Muito bem!" dura 0,65 s de relógio: numa máquina lenta ele pode sumir antes da conferência, então
     // vale ver o aviso ou o passo já avançado.

@@ -160,7 +160,7 @@ type ThreatGroup = [number, number, Entity[]];
 /** Agrupa janelas de colisão sobrepostas sem reordenar a pista por outro critério. */
 function routeThreatGroups(entities: readonly Entity[]): ThreatGroup[] {
   const threats = entities.filter(
-    (e) => e.spec !== null && !e.collected && !e.hit && !e.dodged && e.z - C.PLAYER_Z >= -ROUTE_Z_HALF,
+    (e) => e.spec !== null && !e.collected && !e.hit && e.z - C.PLAYER_Z >= -ROUTE_Z_HALF,
   );
   const intervals: ThreatGroup[] = threats.map((e): ThreatGroup => {
     return [e.z - C.PLAYER_Z - ROUTE_Z_HALF, e.z - C.PLAYER_Z + ROUTE_Z_HALF, [e]];
@@ -459,7 +459,7 @@ export class RoutePlanner {
 
   /** Acrescenta um perigo futuro sem descartar o corredor já validado. */
   tryAdd(entity: Entity, entityGlobalZ: number): boolean {
-    if (entity.spec === null || entity.collected || entity.hit || entity.dodged) return true;
+    if (entity.spec === null || entity.collected || entity.hit) return true;
     const start = entityGlobalZ - this.basePlayerGlobal - ROUTE_Z_HALF;
     const end = entityGlobalZ - this.basePlayerGlobal + ROUTE_Z_HALF;
     if (end < 0.0) return true;

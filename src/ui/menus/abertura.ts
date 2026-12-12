@@ -1,19 +1,20 @@
 /** Abertura curta em quatro páginas: manual por padrão, automática se o supervisor ligar. Sempre pulável. */
 
-import { PAGE_DURATIONS } from "../../content";
+import { LAUNCH_CAPTION_S, PAGE_DURATIONS } from "../../content";
 import { h, s, setText } from "../dom";
 import { STORY_ART, artImage, preload } from "./aquarela";
+import { pilotPortrait } from "./art";
+import { paintedPilot } from "./paintedArt";
 import { FOLD_STEPS, INTRO_CAPTIONS } from "../texts";
 import { MenuView, menuButton } from "./base";
 import type { MenuHost } from "./base";
 
 const LAST = PAGE_DURATIONS.length - 1;
-/** Quanto a legenda "Ela lança o avião ao céu." dura antes de dar lugar à última (segundos). */
-const LAUNCH_CAPTION_S = 2.4;
+const FOLD_STEP_S = 1.4;
 
 /** Cena de cada página: cidade poluída, jornal, dobradura e lançamento. */
 function illustration(page: number): SVGSVGElement {
-  const svg = s("svg", { viewBox: "0 0 400 220", class: "abertura__cena", "aria-hidden": "true" }) as SVGSVGElement;
+  const svg = s("svg", { viewBox: "0 0 400 220", "aria-hidden": "true" }) as SVGSVGElement;
   const ink = { stroke: "#22323a", "stroke-width": 3, "stroke-linejoin": "round" } as const;
   const add = (...nodes: SVGElement[]): void => svg.append(...nodes);
   add(s("rect", { width: 400, height: 220, fill: page === 3 ? "#8fd0f0" : "#b9b3a2" }));
@@ -62,8 +63,13 @@ function illustration(page: number): SVGSVGElement {
 export class IntroView extends MenuView {
   private page = 0;
   private time = 0;
-  private caption: HTMLElement | null = null;
-  private fold: HTMLElement | null = null;
+  private readonly scene = h("div", { class: "abertura__cena" });
+  private readonly caption = h("span", { class: "abertura__legenda" });
+  private readonly number = h("span", { class: "abertura__pagina" });
+  private readonly foldText = h("span");
+  private readonly fold = h("p", { class: "abertura__passo" }, this.foldText);
+  private readonly previous = menuButton("Anterior", () => this.go(-1), { foco: "anterior" });
+  private readonly next = menuButton("Próxima", () => this.go(1), { kind: "primario", foco: "proxima" });
 
   constructor(host: MenuHost) {
     super(host, "abertura", "Era uma vez", null);
@@ -90,27 +96,42 @@ export class IntroView extends MenuView {
     return INTRO_CAPTIONS[this.page] ?? "";
   }
 
-  private foldText(): string {
-    return FOLD_STEPS[Math.min(FOLD_STEPS.length - 1, Math.floor(this.time / 1.4))] ?? "";
-  }
-
   protected render(): void {
-    this.caption = h("p", { class: "abertura__legenda", role: "status", "aria-live": "polite" }, this.captionText());
-    this.fold = h("p", { class: "abertura__passo", hidden: this.page !== 2 }, this.foldText());
+    this.showPage();
     this.content.replaceChildren(
-      h("div", { class: "abertura" }, this.picture(), this.caption, this.fold),
-      h("p", { class: "abertura__pagina", "aria-hidden": "true" }, `${this.page + 1} / ${PAGE_DURATIONS.length}`),
+      h(
+        "figure",
+        { class: "abertura" },
+        this.scene,
+        h("figcaption", { role: "status", "aria-atomic": "true" }, this.number, this.caption),
+      ),
       h(
         "div",
         { class: "menu__acoes" },
-        menuButton("Anterior", () => this.go(-1), { foco: "anterior", disabled: this.page === 0 }),
-        menuButton(this.page === LAST ? "Começar!" : "Próxima", () => this.go(1), {
-          kind: "primario",
-          foco: "proxima",
-        }),
+        this.previous,
+        this.next,
         menuButton("Pular", () => this.host.finishIntro(), { foco: "pular" }),
       ),
     );
+  }
+
+  private showPage(): void {
+    this.scene.replaceChildren(this.picture());
+    if (this.page === 2) {
+      this.showFold(0);
+      this.scene.append(this.fold);
+    }
+    setText(this.caption, this.captionText());
+    setText(this.number, `Página ${this.page + 1} de ${PAGE_DURATIONS.length}`);
+    setText(this.next, this.page === LAST ? "Começar!" : "Próxima");
+    const transferFocus = this.page === 0 && document.activeElement === this.previous;
+    this.previous.disabled = this.page === 0;
+    if (transferFocus) this.next.focus({ preventScroll: true });
+  }
+
+  private showFold(step: number): void {
+    this.fold.dataset["dobra"] = String(step);
+    setText(this.foldText, FOLD_STEPS[step] ?? "");
   }
 
   /** Página pintada; se a imagem não chegar, o desenho simples de reserva ocupa o lugar. */
@@ -128,6 +149,10 @@ export class IntroView extends MenuView {
     const img = artImage(name, "abertura__pintura");
     img.addEventListener("error", () => frame.replaceChildren(illustration(this.page)), { once: true });
     frame.append(img);
+    if (this.page === 1 || this.page === LAST) {
+      const look = this.host.profile.piloto;
+      frame.append(paintedPilot(look, h("div", { class: "abertura__piloto" }, pilotPortrait(look))));
+    }
     const next = STORY_ART[this.page + 1];
     if (next !== undefined) preload([next]);
     return frame;
@@ -140,14 +165,20 @@ export class IntroView extends MenuView {
     }
     this.page = Math.max(0, Math.min(LAST, this.page + step));
     this.time = 0;
-    this.refresh();
+    this.showPage();
   }
 
   override update(dt: number): void {
     if (!this.shown) return;
+    const before = this.time;
     this.time += dt;
-    if (this.caption !== null) setText(this.caption, this.captionText());
-    if (this.fold !== null && this.page === 2) setText(this.fold, this.foldText());
+    if (this.page === LAST && before <= LAUNCH_CAPTION_S && this.time > LAUNCH_CAPTION_S) {
+      setText(this.caption, this.captionText());
+    }
+    if (this.page === 2 && before < (FOLD_STEPS.length - 1) * FOLD_STEP_S) {
+      const step = Math.floor(this.time / FOLD_STEP_S);
+      if (step !== Math.floor(before / FOLD_STEP_S)) this.showFold(Math.min(step, FOLD_STEPS.length - 1));
+    }
     if (!this.host.profile.opcoes.aberturaAutomatica) return;
     if (this.time >= (PAGE_DURATIONS[this.page] ?? 4)) this.go(1);
   }

@@ -1,5 +1,6 @@
 /** Hangar: aviões, cores, padrões (loja com pontos) e peças (melhorias com recursos). */
 
+import "./oficina.css";
 import {
   buyPart,
   chooseColor,
@@ -7,7 +8,6 @@ import {
   choosePlane,
   failureMessage,
   partCost,
-  patternOwned,
   patternPrice,
 } from "../../app/economy";
 import {
@@ -22,24 +22,29 @@ import {
 import { SCREEN_SFX } from "../../audio/events";
 import { planeColor, planePattern } from "../../save/profile";
 import { h } from "../dom";
+import { artUrl } from "./aquarela";
 import { paperColor, patternBackground, planePreview } from "./art";
 import { paintedPlane } from "./paintedArt";
 import { MenuView, menuButton, resourceChips } from "./base";
 import type { MenuHost } from "./base";
+import { workshopTabs } from "./piloto";
 
-type Tab = "modelo" | "cor" | "padrao" | "pecas";
-const TABS: readonly (readonly [Tab, string])[] = [
-  ["modelo", "Aviões"],
-  ["cor", "Cores"],
-  ["padrao", "Padrões"],
-  ["pecas", "Peças"],
-];
+const TABS = [
+  { field: "modelo", label: "Aviões" },
+  { field: "cor", label: "Cores" },
+  { field: "padrao", label: "Padrões" },
+  { field: "pecas", label: "Peças" },
+] as const;
+type Tab = (typeof TABS)[number]["field"];
+const PATTERNS_PER_PAGE = 9;
 
 export class HangarView extends MenuView {
   private tab: Tab = "modelo";
 
   constructor(host: MenuHost) {
     super(host, "hangar", "Hangar de papel", "vila", true);
+    this.el.classList.add("oficina");
+    this.el.style.setProperty("--oficina-cena", `url("${artUrl("fundo_caatinga")}")`);
   }
 
   override get editor(): boolean {
@@ -47,60 +52,63 @@ export class HangarView extends MenuView {
   }
 
   protected render(): void {
+    const choices = workshopTabs(this.heading.id, TABS, this.tab, ({ field }) => {
+      this.tab = field;
+      const profile = this.host.profile;
+      const plane = profile.aviao;
+      if (field === "pecas") return this.parts();
+      if (field === "padrao") return this.patterns(planePattern(profile, plane));
+      const models = field === "modelo";
+      return h(
+        "div",
+        { class: "hangar__folha" },
+        models ? this.models(plane) : this.colors(planeColor(profile, plane)),
+        h(
+          "p",
+          { class: "oficina__dica hangar__nota" },
+          models ? "Todos os aviões têm o mesmo controle." : "Ao escolher uma cor, o papel volta a ser liso.",
+        ),
+      );
+    });
+    this.content.replaceChildren(
+      h("div", { class: "editor editor--hangar" }, this.preview(), choices),
+      h(
+        "div",
+        { class: "menu__acoes" },
+        menuButton("Voltar", () => this.back(), { kind: "primario", foco: "voltar" }),
+      ),
+    );
+  }
+
+  private preview(): HTMLElement {
     const profile = this.host.profile;
     const plane = profile.aviao;
     const color = planeColor(profile, plane);
     const pattern = planePattern(profile, plane);
     const modelName = PLANE_MODELS.find(([key]) => key === plane)?.[1] ?? plane;
-    const paint = pattern !== "liso" ? patternLabel(pattern) : colorLabel(color);
-
-    const preview = h(
+    const paint = pattern === "liso" ? colorLabel(color) : `${colorLabel(color)} · ${patternLabel(pattern)}`;
+    return h(
       "div",
       { class: "hangar__previa" },
-      paintedPlane({ model: plane, color, pattern }, profile.piloto, planePreview(plane, color, pattern)),
-      h("strong", { class: "hangar__nome" }, modelName),
-      h("span", { class: "hangar__tinta" }, paint),
-      h("span", { class: "hangar__nota" }, "A forma muda; o controle é o mesmo."),
-      h(
-        "span",
-        { class: "hangar__carteira", "data-pontos": String(profile.pontos) },
-        `${profile.pontos.toLocaleString("pt-BR")} pontos`,
-      ),
-    );
-
-    const tabs = h("div", { class: "abas", role: "tablist", "aria-label": "O que mudar" });
-    for (const [key, label] of TABS) {
-      const on = key === this.tab;
-      const tab = h(
-        "button",
-        {
-          class: on ? "aba aba--ativa" : "aba",
-          type: "button",
-          role: "tab",
-          "aria-selected": String(on),
-          "data-foco": `aba-${key}`,
-        },
-        label,
-      );
-      tab.addEventListener("click", () => {
-        this.tab = key;
-        this.refresh();
-      });
-      tabs.append(tab);
-    }
-
-    let panel: HTMLElement;
-    if (this.tab === "modelo") panel = this.models(plane);
-    else if (this.tab === "cor") panel = this.colors(color);
-    else if (this.tab === "padrao") panel = this.patterns(pattern);
-    else panel = this.parts();
-
-    this.content.replaceChildren(
-      h("div", { class: "editor editor--hangar" }, preview, h("div", { class: "editor__escolhas" }, tabs, panel)),
       h(
         "div",
-        { class: "menu__acoes" },
-        menuButton("Voltar", () => this.host.go("vila"), { kind: "primario", foco: "voltar" }),
+        { class: "oficina__arte" },
+        h(
+          "div",
+          { class: "hangar__dobradura" },
+          paintedPlane({ model: plane, color, pattern }, profile.piloto, planePreview(plane, color, pattern)),
+        ),
+      ),
+      h(
+        "div",
+        { class: "hangar__legenda" },
+        h("strong", { class: "hangar__nome" }, modelName),
+        h("span", { class: "hangar__tinta" }, paint),
+        h(
+          "span",
+          { class: "hangar__carteira", "data-pontos": String(profile.pontos) },
+          `${profile.pontos.toLocaleString("pt-BR")} ${profile.pontos === 1 ? "ponto" : "pontos"}`,
+        ),
       ),
     );
   }
@@ -110,6 +118,10 @@ export class HangarView extends MenuView {
     const grid = h("div", { class: "cartoes cartoes--avioes", role: "group", "aria-label": "Aviões" });
     for (const [key, label] of PLANE_MODELS) {
       const on = key === current;
+      const color = planeColor(profile, key);
+      const pattern = planePattern(profile, key);
+      const mini = planePreview(key, color, pattern, "aviao aviao--mini");
+      mini.setAttribute("aria-hidden", "true");
       const button = h(
         "button",
         {
@@ -119,16 +131,12 @@ export class HangarView extends MenuView {
           "data-foco": `aviao-${key}`,
           "data-sem-som": "",
         },
-        paintedPlane(
-          { model: key, color: planeColor(profile, key), pattern: planePattern(profile, key) },
-          null,
-          planePreview(key, planeColor(profile, key), planePattern(profile, key), "aviao aviao--mini"),
-        ),
+        paintedPlane({ model: key, color, pattern }, null, mini),
         h("span", {}, label),
       );
       button.addEventListener("click", () => {
         choosePlane(profile, key);
-        this.picked();
+        this.picked(button);
       });
       grid.append(button);
     }
@@ -156,7 +164,7 @@ export class HangarView extends MenuView {
       );
       button.addEventListener("click", () => {
         chooseColor(profile, key);
-        this.picked();
+        this.picked(button);
       });
       grid.append(button);
     }
@@ -166,33 +174,61 @@ export class HangarView extends MenuView {
   private patterns(current: string): HTMLElement {
     const profile = this.host.profile;
     const grid = h("div", { class: "cartoes cartoes--padroes", role: "group", "aria-label": "Padrões" });
-    for (const [key, label] of PLANE_PATTERNS) {
-      const on = key === current;
-      const price = patternPrice(profile, key);
-      const swatch = h("span", { class: "amostra amostra--padrao", "aria-hidden": "true" });
-      const bg = patternBackground(key);
-      swatch.style.background = `${bg === "none" ? "" : `${bg}, `}#f7f1e3`;
-      const tag = patternOwned(profile, key)
-        ? ""
-        : h("span", { class: "etiqueta-preco", "data-preco": String(price) }, `${price.toLocaleString("pt-BR")} pts`);
-      const button = h(
-        "button",
-        {
-          class: on ? "cartao-opcao cartao-opcao--escolhido" : "cartao-opcao",
-          type: "button",
-          "aria-pressed": String(on),
-          "aria-label": price > 0 ? `${label}, ${price} pontos` : label,
-          "data-foco": `padrao-${key}`,
-          "data-sem-som": "",
-        },
-        swatch,
-        h("span", {}, label),
-        tag,
-      );
-      button.addEventListener("click", () => this.pickPattern(key));
-      grid.append(button);
-    }
-    return grid;
+    const pages = Math.ceil(PLANE_PATTERNS.length / PATTERNS_PER_PAGE);
+    const paper = paperColor(planeColor(profile, profile.aviao));
+    const counter = h("span", { class: "hangar__pagina", "aria-live": "polite", "aria-atomic": "true" });
+    let page = Math.floor(PLANE_PATTERNS.findIndex(([key]) => key === current) / PATTERNS_PER_PAGE);
+    const display = (step: number): void => {
+      page = (page + step + pages) % pages;
+      counter.textContent = `${page + 1} de ${pages}`;
+      grid.replaceChildren();
+      const start = page * PATTERNS_PER_PAGE;
+      for (const [key, label] of PLANE_PATTERNS.slice(start, start + PATTERNS_PER_PAGE)) {
+        const on = key === current;
+        const price = patternPrice(profile, key);
+        const swatch = h("span", { class: "amostra amostra--padrao", "aria-hidden": "true" });
+        const bg = patternBackground(key);
+        swatch.style.background = bg === "none" ? paper : `${bg}, ${paper}`;
+        const tag =
+          price > 0
+            ? h(
+                "span",
+                { class: "etiqueta-preco", "data-preco": String(price) },
+                `${price.toLocaleString("pt-BR")} pts`,
+              )
+            : h("span", { class: "hangar__livre" }, on ? "Em uso" : "Usar");
+        const button = h(
+          "button",
+          {
+            class: on ? "cartao-opcao cartao-opcao--escolhido" : "cartao-opcao",
+            type: "button",
+            "aria-pressed": String(on),
+            "aria-label": price > 0 ? `${label}, ${price} pontos` : label,
+            "data-foco": `padrao-${key}`,
+            "data-sem-som": "",
+          },
+          swatch,
+          h("span", {}, label),
+          tag,
+        );
+        button.addEventListener("click", () => this.pickPattern(key));
+        grid.append(button);
+      }
+    };
+    display(0);
+    return h(
+      "div",
+      { class: "hangar__folha" },
+      h("p", { class: "oficina__dica" }, "Escolha um padrão com preço para comprar e usar."),
+      grid,
+      h(
+        "div",
+        { class: "hangar__paginas" },
+        menuButton("Anterior", () => display(-1), { foco: "padroes-anterior" }),
+        counter,
+        menuButton("Próxima", () => display(1), { foco: "padroes-proxima" }),
+      ),
+    );
   }
 
   private parts(): HTMLElement {
@@ -202,44 +238,47 @@ export class HangarView extends MenuView {
       const level = profile.pecas[part.key] ?? 0;
       const cost = partCost(profile, part.key);
       const maxed = level >= MAX_PART_LEVEL || cost === null;
-      list.append(
-        h(
-          "li",
-          { class: "peca", "data-peca": part.key },
-          h(
-            "div",
-            { class: "peca__texto" },
-            h("strong", {}, part.name),
-            h("span", {}, part.description),
-            h("span", { class: "peca__nivel" }, `Nível ${level} / ${MAX_PART_LEVEL}`),
-          ),
-          maxed ? h("span", { class: "peca__max" }, "Completa!") : resourceChips(profile.recursos, cost),
-          maxed
-            ? ""
-            : menuButton("Instalar", () => this.install(part.key, part.name), {
-                kind: "primario",
-                foco: `peca-${part.key}`,
-                silent: true,
-              }),
-        ),
+      const id = `${this.heading.id}-${part.key}`;
+      const text = h(
+        "div",
+        { class: "peca__texto", id },
+        h("strong", {}, part.name),
+        h("span", { class: "peca__nivel" }, `Nível ${level} / ${MAX_PART_LEVEL}`),
+        h("span", { class: "peca__descricao" }, part.description),
       );
+      const row = h("li", { class: "peca", "data-peca": part.key }, text);
+      if (maxed) {
+        row.append(h("span", { class: "peca__max" }, "Completa!"));
+      } else {
+        const chips = resourceChips(profile.recursos, cost);
+        chips.id = `${id}-custo`;
+        const install = menuButton("Instalar", () => this.install(part.key, part.name), {
+          kind: "primario",
+          foco: `peca-${part.key}`,
+          silent: true,
+        });
+        install.setAttribute("aria-describedby", `${id} ${chips.id}`);
+        row.append(chips, install);
+      }
+      list.append(row);
     }
     return h(
       "section",
       { class: "pecas-secao", "aria-label": "Peças do avião" },
+      h("p", { class: "oficina__dica" }, "As peças ajudam a ganhar a 3ª estrela. Materiais: quanto você tem / custo."),
       list,
-      h(
-        "p",
-        { class: "menu__dica" },
-        "Peças ajudam a conquistar a 3ª estrela; o controle é confortável desde o primeiro voo.",
-      ),
     );
   }
 
-  private picked(): void {
+  private picked(button: HTMLButtonElement): void {
     this.host.sfx(SCREEN_SFX.selecao);
     this.host.save();
-    this.refresh();
+    const previous = this.content.querySelector(".cartao-opcao--escolhido");
+    previous?.classList.remove("cartao-opcao--escolhido");
+    previous?.setAttribute("aria-pressed", "false");
+    button.classList.add("cartao-opcao--escolhido");
+    button.setAttribute("aria-pressed", "true");
+    this.content.querySelector(".hangar__previa")?.replaceWith(this.preview());
   }
 
   private pickPattern(key: string): void {

@@ -46,7 +46,7 @@ describe("banners por evento", () => {
     expect(bannerFor("mission_expired", null, ctx)?.tone).toBe("calmo");
     expect(bannerFor("session_end", 120, ctx)?.title).toBe("Tempo combinado");
     expect(bannerFor("exploration_continue", 1, ctx)?.title).toBe("Vamos continuar");
-    for (const name of ["hit", "collect", "powerup", "game_over", "foco", "foco_ok", "shield_end"]) {
+    for (const name of ["hit", "collect", "powerup", "game_over", "shield_end"]) {
       expect(bannerFor(name, null, ctx)).toBeNull();
     }
   });
@@ -79,7 +79,6 @@ describe("modelo do HUD", () => {
     expect(hud.marks.map((m) => Math.round(m.at))).toEqual([33, 67, 100]);
     expect(hud.marks.every((m) => !m.earned)).toBe(true);
     expect(hud.comboText).toBeNull();
-    expect(hud.focus).toBeNull();
     expect(hud.stageName).toBe("Cidade industrial");
   });
 
@@ -102,18 +101,11 @@ describe("modelo do HUD", () => {
     expect(hudModel(normal).comboText).toBeNull();
   });
 
-  it("mostra a meta atual com o progresso e o momento de foco", () => {
+  it("mostra a meta atual com o progresso", () => {
     const run = new FlightRun(amazonia, "normal", { seed: 1 });
     run.missions.current = new Mission("coletar", 2, "papel");
     run.missions.progress = 1;
     expect(hudModel(run).mission).toBe("Colete 2 de papel (1/2)");
-    run.focus.state = "pending";
-    run.focus.direction = "left";
-    expect(hudModel(run).focus).toMatchObject({ text: "PARA A ESQUERDA!", state: "pending" });
-    run.focus.state = "success";
-    expect(hudModel(run).focus?.text).toBe("Boa!");
-    run.focus.state = "miss";
-    expect(hudModel(run).focus?.text).toBe("Quase!");
   });
 
   it("limita vidas e porcentagem", () => {

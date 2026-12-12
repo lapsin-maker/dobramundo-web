@@ -1,0 +1,495 @@
+/* Do mapa ao voo, a mesma aquarela identifica o destino. */
+.menu:is([data-tela="mapa"], [data-tela="preparacao"]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: safe center;
+  gap: clamp(0.75rem, 3vh, 1.75rem);
+  --linha-viagem: #56767a;
+  --folha-viagem: #fffbef;
+}
+
+.menu[data-tela="mapa"] .menu__conteudo {
+  width: min(100%, 76rem);
+}
+
+.menu[data-tela="preparacao"] .menu__conteudo {
+  width: min(100%, 67rem);
+  gap: clamp(1rem, 3.5vh, 2rem);
+}
+
+:is(.mapa, .preparo) .bioma__viagem {
+  display: block;
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 480 / 284;
+  object-fit: cover;
+  object-position: center 36%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:is(.mapa, [data-tela="preparacao"]) .viagem__voltar {
+  min-height: 48px;
+  padding: 0.4rem 1rem;
+  font-size: 1.125rem;
+}
+
+/* Atlas e cartões-postais */
+[data-tela="mapa"] .mapa {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr);
+  grid-template-areas: "atlas cidades" "voltar voltar";
+  align-items: center;
+  gap: clamp(1rem, 2vw, 2rem);
+}
+
+.mapa .mapa__figura {
+  grid-area: atlas;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.mapa .mapa-svg__cidade {
+  font-size: 26px;
+  fill: var(--tinta);
+  stroke-width: 6px;
+}
+
+.mapa .mapa__figura p {
+  margin: 0;
+  max-width: 21rem;
+  font-size: 1rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.mapa .viagem__voltar {
+  grid-area: voltar;
+  justify-self: center;
+}
+
+.mapa .biomas {
+  grid-area: cidades;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.875rem, 1.6vw, 1.5rem);
+}
+
+.mapa .biomas .bioma,
+[data-tela="preparacao"] .preparo {
+  background: var(--textura-papel, none), var(--folha-viagem);
+  border: 1px solid #c5bba5;
+  border-radius: 1rem 1.4rem 1.1rem 1.5rem;
+  box-shadow:
+    0 3px 0 #c9bfa9,
+    0 9px 18px rgb(45 61 71 / 10%);
+}
+
+.mapa .biomas .bioma {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.8rem;
+  padding: 0.6rem;
+}
+
+.mapa .bioma .bioma__voar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0 0 0.75rem;
+  border-radius: 0.7rem 1rem 0.7rem 1rem;
+  overflow: hidden;
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  line-height: 1.15;
+}
+
+.mapa .bioma__legenda {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0 0.5rem 0.5rem;
+  line-height: 1.3;
+}
+
+.mapa .bioma__titulo,
+.mapa .bioma__cidade {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 0.4rem;
+}
+
+.mapa .bioma h3 {
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
+}
+
+.mapa .estrelas {
+  gap: 0;
+}
+
+.mapa .estrela {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+.mapa .bioma__cidade,
+.mapa .bioma__dica,
+.mapa .peca-req {
+  font-size: 1rem;
+}
+
+.mapa .barra--menu {
+  height: 0.625rem;
+  margin: 0;
+  border: 1px solid var(--linha-viagem);
+  max-width: none;
+}
+
+.mapa .barra__cheio {
+  background: var(--azul);
+}
+
+.mapa .bioma__dica {
+  padding-top: 0.6rem;
+  margin-top: 0.45rem;
+  border-top: 1px dashed var(--linha-viagem);
+}
+
+.mapa .biomas__pecas {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.mapa .peca-req {
+  border: none;
+  padding: 0;
+  background: none;
+}
+
+.mapa .peca-req--ok strong {
+  color: var(--azul-escuro);
+}
+
+/* Preparação: destino e ritmo à esquerda, controle à direita. */
+[data-tela="preparacao"] .preparo {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-areas: "destino controle" "ritmo controle";
+  align-items: center;
+  gap: 1rem clamp(1.25rem, 3vw, 2.25rem);
+  padding: clamp(1rem, 2.3vw, 1.75rem);
+  font-size: 1.0625rem;
+  text-align: center;
+}
+
+.preparo p {
+  margin: 0;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.preparo .preparo__destino {
+  grid-area: destino;
+  display: grid;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.preparo .preparo__destino .bioma__viagem {
+  max-height: 30vh;
+  border-radius: 0.65rem 1rem 0.7rem 1.1rem;
+}
+
+.preparo__destino strong {
+  font:
+    600 clamp(1.2rem, 1.95vw, 1.45rem) / 1.2 "Fredoka",
+    system-ui,
+    sans-serif;
+}
+
+.preparo .preparo__desafio {
+  margin-top: 0.45rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--azul-escuro);
+}
+
+.preparo__ritmo {
+  grid-area: ritmo;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.preparo__ritmo p {
+  grid-column: 1 / -1;
+}
+
+.preparo__controle {
+  grid-area: controle;
+  display: grid;
+  gap: 1rem;
+}
+
+.preparo .controle {
+  justify-items: stretch;
+  padding: 0;
+  gap: 0.85rem;
+  background: none;
+}
+
+.preparo .controle__titulo {
+  color: var(--tinta);
+  font-size: 1.35rem;
+}
+
+.preparo .controle .controle__titulo {
+  font-size: clamp(1.45rem, 2.4vw, 1.8rem);
+}
+
+.preparo .controle__opcoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.preparo .controle .controle__opcoes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.preparo .controle__opcoes > :is(:first-child[data-controle], .preparo__camera) {
+  grid-column: 1 / -1;
+}
+
+.preparo .preparo__camera {
+  margin-top: 0.3rem;
+  font-weight: 800;
+}
+
+.preparo .botao--opcao {
+  position: relative;
+  min-height: 48px;
+  padding: 0.4rem 0.3rem;
+  gap: 0.35rem;
+  border-radius: 0.85rem;
+  border: 2px solid var(--linha-viagem);
+  color: var(--tinta);
+  font-size: 1.125rem;
+  line-height: 1.15;
+  background: var(--folha-viagem);
+  box-shadow: none;
+}
+
+.preparo .botao--opcao:hover {
+  background: var(--menta);
+}
+
+.preparo .botao--opcao[aria-pressed="true"] {
+  background: var(--azul-escuro);
+  color: white;
+  border-color: var(--azul-escuro);
+}
+
+.preparo .botao--opcao[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0.35rem;
+  top: 0.25rem;
+  width: 0.28rem;
+  height: 0.58rem;
+  border: solid var(--ouro);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
+[data-tela="preparacao"] .viagem__icone {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.preparo [data-controle]:not(:first-child) {
+  flex-direction: column;
+  padding-block: 0.6rem;
+}
+
+.preparo [data-controle="mao_esquerda"] .viagem__icone {
+  transform: scaleX(-1);
+}
+
+[data-tela="preparacao"] .menu__acoes {
+  align-items: center;
+  gap: 0.9rem;
+}
+
+[data-tela="preparacao"] .menu__acoes .botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 48px;
+}
+
+[data-tela="preparacao"] .menu__acoes .botao--sec {
+  padding: 0.4rem 1rem;
+  font-size: 1.125rem;
+}
+
+[data-tela="preparacao"] .menu__acoes .preparo__decolar {
+  min-height: 64px;
+  padding-inline: clamp(2rem, 5vw, 4rem);
+  font-size: 1.75rem;
+}
+
+[data-tela="preparacao"] .preparo__decolar .viagem__icone {
+  width: 1.1em;
+  height: 1.1em;
+  stroke: var(--ouro);
+}
+
+@media (max-width: 58rem) {
+  [data-tela="mapa"] .mapa {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cidades" "voltar" "atlas";
+    max-width: 48rem;
+  }
+
+  .mapa .mapa__figura {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    justify-self: center;
+    max-width: 37rem;
+  }
+
+  .preparo .controle .controle__opcoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .preparo [data-controle]:not(:first-child) {
+    flex-direction: row;
+    padding-block: 0.25rem;
+  }
+
+  .preparo .botao--opcao {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 43rem) {
+  .menu:is([data-tela="mapa"], [data-tela="preparacao"]) {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  [data-tela="preparacao"] .preparo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "destino" "ritmo" "controle";
+    gap: 0.8rem;
+    padding: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .preparo .preparo__destino {
+    grid-template-columns: 36% 1fr;
+    text-align: left;
+  }
+
+  .preparo__destino strong {
+    display: block;
+  }
+
+  .preparo__ritmo,
+  .preparo .controle,
+  .preparo__controle,
+  .preparo .controle__opcoes {
+    gap: 0.5rem;
+  }
+
+  .preparo .controle__titulo {
+    font-size: 1.125rem;
+  }
+
+  .preparo .controle .controle__titulo {
+    font-size: 1.3rem;
+  }
+
+  [data-tela="preparacao"] .menu__acoes {
+    gap: 0.65rem;
+  }
+
+  [data-tela="preparacao"] .menu__acoes .preparo__decolar {
+    width: 100%;
+    min-height: 54px;
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 37rem) {
+  .mapa .biomas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mapa .biomas .bioma {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem;
+  }
+
+  .mapa .bioma .bioma__voar {
+    flex: 0 0 43%;
+    font-size: 1.125rem;
+    text-wrap: balance;
+  }
+
+  .mapa .bioma__legenda {
+    flex: 1;
+    padding: 0.2rem 0;
+    gap: 0.2rem;
+    line-height: 1.2;
+  }
+
+  .mapa .bioma__dica {
+    padding-top: 0.35rem;
+    margin-top: 0.2rem;
+  }
+
+  .mapa .estrela {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .mapa .mapa__figura {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 20rem;
+  }
+}
+
+.alto-contraste .menu:is([data-tela="mapa"], [data-tela="preparacao"]) {
+  --folha-viagem: white;
+  --linha-viagem: black;
+}
+
+.alto-contraste .mapa .biomas .bioma,
+.alto-contraste [data-tela="preparacao"] .preparo,
+.alto-contraste .preparo .botao--opcao {
+  border: 4px solid black;
+  box-shadow: none;
+}
+
+.alto-contraste .preparo .botao--opcao:hover:not([aria-pressed="true"]) {
+  background: #e6e6e6;
+}

@@ -53,13 +53,11 @@ describe("montagem do voo", () => {
     profile.modo = "dificil";
     profile.pecas["leme"] = 2;
     profile.estrelas[BIOME_KEY] = 1;
-    profile.opcoes.momentoFoco = true;
     profile.opcoes.modoExploracao = true;
     profile.opcoes.limiteVooS = 120;
     const { mode, options } = flightSetup(profile, BIOME_KEY, 9);
     expect(mode).toBe("dificil");
     expect(options.parts).toMatchObject({ leme: 2 });
-    expect(options.focus).toBe(true);
     expect(options.exploration).toBe(true);
     expect(options.sessionLimitS).toBe(120);
     expect(options.startingStars).toBe(1);

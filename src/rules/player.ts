@@ -42,15 +42,12 @@ export class Player {
   // ----------------------------------------------------------------- voo
   /**
    * Velocidade (ix: -1 esquerda .. 1 direita; iy: -1 descer .. 1 subir) ou, com target,
-   * posição: (x, y) do mundo até onde o avião vai suavemente (exact: vai direto, no
-   * desvio guiado do momento de foco).
+   * posição: (x, y) do mundo até onde o avião vai suavemente.
    */
-  update(dt: number, ix: number, iy: number, target: Point | null = null, exact = false): void {
+  update(dt: number, ix: number, iy: number, target: Point | null = null): void {
     const stats = this.stats;
     const response = 1.0 - Math.exp(-C.FLIGHT_RESPONSE * stats.response * dt);
-    if (target !== null && exact) {
-      this.place(dt, target);
-    } else if (target !== null) {
+    if (target !== null) {
       this.steerTo(dt, target);
     } else {
       const cx = clamp(ix, -1.0, 1.0);
@@ -87,15 +84,6 @@ export class Player {
     this.y += dy;
     this.vx = dx / dt;
     this.vy = dy / dt;
-  }
-
-  place(dt: number, point: Point): void {
-    if (dt > 0) {
-      this.vx = (point[0] - this.x) / dt;
-      this.vy = (point[1] - this.y) / dt;
-    }
-    this.x = point[0];
-    this.y = point[1];
   }
 
   /** Comando corporal (-1..1, 0 na postura calibrada) -> ponto da pista (x, altura). */

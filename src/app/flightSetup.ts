@@ -62,7 +62,6 @@ export function flightSetup(profile: Profile, biomeKey: string, seed: number | n
       parts: profile.pecas,
       maneuvers: MANEUVERS,
       intro: wantsIntro(profile, biomeKey, mode),
-      focus: o.momentoFoco,
       seed: flightSeed,
       communityChallenge: community,
       missionPreferredWaste: community ? challengeWaste(profile) : null,

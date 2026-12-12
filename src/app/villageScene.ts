@@ -10,14 +10,13 @@ import { VILLAGE_REQUESTS, VILLAGE_SLOTS } from "./village";
 /** Quadro lógico da vila na versão Python (largura x altura, em pixels). */
 export const VILLAGE_FRAME = { width: 1100, height: 650 } as const;
 
-/** Moradores com pedido na cena: no máximo três (village.py, _draw_village_neighbors). */
-export const MAX_NEIGHBORS = 3;
-/** Onde cada morador pisa (centro x, base y), na ordem em que aparecem (VILLAGE_NEIGHBOR_POSITIONS). */
-export const NEIGHBOR_POSITIONS: readonly (readonly [number, number])[] = [
+/** Onde cada morador pisa (centro x, base y), na ordem dos desenhos morador_<índice>_<pose>. */
+export const NEIGHBOR_POSITIONS = [
   [280, 516],
-  [835, 516],
-  [960, 516],
-];
+  [555, 545],
+  [822, 535],
+] as const;
+export const MAX_NEIGHBORS = NEIGHBOR_POSITIONS.length;
 /** Caixa do morador (largura, altura) e do balão de pedido, em pixels do quadro lógico. */
 export const RESIDENT_SIZE = { width: 68, height: 90 } as const;
 export const BUBBLE_SIZE = { width: 48, height: 42, above: 132 } as const;
@@ -106,8 +105,8 @@ export interface Neighbor {
   /** Obra do pedido. */
   key: string;
   state: NeighborState;
-  /** Qual dos dois moradores do atlas (0 ou 1) e a pose. */
-  person: 0 | 1;
+  /** Cada morador permanece na sua posição, mesmo quando o pedido muda. */
+  person: 0 | 1 | 2;
   pose: "pedido" | "feliz";
   resident: PercentBox;
   bubble: PercentBox;
@@ -126,12 +125,13 @@ export function neighbors(requests: Readonly<Record<string, string>>): Neighbor[
   const open = states.filter((s) => s.state === "solicitada").slice(0, MAX_NEIGHBORS);
   const done = states.filter((s) => s.state === "concluida").slice(0, MAX_NEIGHBORS - open.length);
   return [...open, ...done].map(({ upgrade, state }, index) => {
-    const [px, py] = NEIGHBOR_POSITIONS[index] ?? [280, 516];
+    const person = index as Neighbor["person"];
+    const [px, py] = NEIGHBOR_POSITIONS[person];
     const request = VILLAGE_REQUESTS[upgrade.key] ?? "A vila pede ajuda!";
     return {
       key: upgrade.key,
       state,
-      person: (index % 2) as 0 | 1,
+      person,
       pose: state === "solicitada" ? "pedido" : "feliz",
       resident: toPercent({
         x: px - RESIDENT_SIZE.width / 2,

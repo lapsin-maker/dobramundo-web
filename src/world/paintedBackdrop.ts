@@ -2,13 +2,25 @@
  * Paisagem pintada do voo, como na versão Python: a aquarela do bioma no estágio atual cobre o
  * fundo da tela (céu, cidade e margens distantes), e o chão e as margens próximas são desenhados
  * por cima. Entre estágios, a pintura nova chega primeiro pelo alto e desce até o avião
- * (`backdropBandAlpha`). Desenhada num quadro de tela cheia, antes de tudo e sem profundidade.
+ * (`backdropBandAlpha`). O quadro termina na neblina do chão e não escreve profundidade.
  */
 
-import { LinearFilter, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2 } from "three";
+import {
+  LinearFilter,
+  Mesh,
+  PlaneGeometry,
+  ShaderMaterial,
+  SRGBColorSpace,
+  TextureLoader,
+  Uniform,
+  UniformsLib,
+  UniformsUtils,
+  Vector2,
+} from "three";
 import type { Texture } from "three";
-import { HEIGHT, HORIZON_Y, WIDTH } from "../rules/config";
+import { CAMERA_HEIGHT, FOG_END, HEIGHT, HORIZON_Y, WIDTH } from "../rules/config";
 import { clamp } from "../rules/util";
+import { CAMERA_FAR } from "./coords";
 import type { CameraSetup } from "./coords";
 import { paintedStageMix } from "./paintedRoute";
 
@@ -19,16 +31,24 @@ export const PAINTING_HEIGHT = HEIGHT;
 const MAX_SHIFT = 14;
 
 const VERTEX = /* glsl */ `
+uniform vec2 skyLimit;
 varying vec2 vUv;
 void main() {
-  vUv = uv;
-  gl_Position = vec4(position.xy, 0.0, 1.0);
+  // O restante da tela já é coberto pelo chão.
+  vUv = vec2(uv.x, 1.0 - (1.0 - uv.y) * skyLimit.x);
+  gl_Position = vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
 }
 `;
 
 const FRAGMENT = /* glsl */ `
 uniform sampler2D tA;
 uniform sampler2D tB;
+uniform sampler2D tBreeze;
+uniform bool hasBreeze;
+uniform float drift;
+uniform float stage;
+uniform vec2 skyLimit;
+uniform vec3 fogColor;
 uniform float progress;
 uniform vec2 screen;
 uniform float horizon;
@@ -43,11 +63,19 @@ void main() {
   float px = (sx - screen.x * 0.5) / k + painting.x * 0.5 + shift;
   float py = (sy - horizon) / k + refHorizon;
   vec2 uv = vec2(clamp(px / painting.x, 0.0, 1.0), clamp(1.0 - py / painting.y, 0.0, 1.0));
-  vec4 a = texture2D(tA, uv);
-  vec4 b = texture2D(tB, uv);
+  vec3 sky = texture2D(tA, uv).rgb;
   float band = clamp(progress * 1.5 - (py / painting.y) * 0.5, 0.0, 1.0);
-  gl_FragColor = vec4(mix(a.rgb, b.rgb, band), 1.0);
+  if (progress > 0.0) sky = mix(sky, texture2D(tB, uv).rgb, band);
+  if (hasBreeze) {
+    // Duas faixas de 1132 × 272: da fumaça das chaminés à volta das aves.
+    vec2 wind = vec2((px + drift) / painting.x, (1.0 - clamp(py / 272.0, 0.0, 1.0)) * 0.5);
+    vec4 veil = mix(texture2D(tBreeze, wind + vec2(0.0, 0.5)), texture2D(tBreeze, wind), (stage + band) * 0.5);
+    sky = mix(sky, veil.rgb, veil.a);
+  }
+  gl_FragColor = vec4(sky, 1.0);
   #include <colorspace_fragment>
+  // Mesma cor do chão distante, no mesmo espaço de cor de <fog_fragment>.
+  gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, smoothstep(0.0, 28.0, (skyLimit.y - sy) / k));
 }
 `;
 
@@ -65,9 +93,27 @@ export function backdropScale(setup: CameraSetup): number {
 export class PaintedBackdrop {
   readonly mesh: Mesh;
   private readonly material: ShaderMaterial;
+  private readonly uniforms = {
+    ...UniformsUtils.clone(UniformsLib.fog),
+    tA: new Uniform<Texture | null>(null),
+    tB: new Uniform<Texture | null>(null),
+    tBreeze: new Uniform<Texture | null>(null),
+    hasBreeze: { value: false },
+    drift: { value: 0 },
+    stage: { value: 0 },
+    skyLimit: { value: new Vector2() },
+    progress: { value: 0 },
+    screen: { value: new Vector2(WIDTH, HEIGHT) },
+    horizon: { value: HORIZON_Y },
+    k: { value: 1 },
+    shift: { value: 0 },
+    painting: { value: new Vector2(PAINTING_WIDTH, PAINTING_HEIGHT) },
+    refHorizon: { value: HORIZON_Y },
+  };
   private readonly textures = new Map<string, Texture>();
   private readonly pending = new Map<string, Promise<void>>();
   private readonly failed = new Set<string>();
+  private disposed = false;
 
   constructor(
     private readonly baseUrl: string = `${import.meta.env.BASE_URL}art/voo/`,
@@ -78,17 +124,8 @@ export class PaintedBackdrop {
       fragmentShader: FRAGMENT,
       depthTest: false,
       depthWrite: false,
-      uniforms: {
-        tA: { value: null },
-        tB: { value: null },
-        progress: { value: 0 },
-        screen: { value: new Vector2(WIDTH, HEIGHT) },
-        horizon: { value: HORIZON_Y },
-        k: { value: 1 },
-        shift: { value: 0 },
-        painting: { value: new Vector2(PAINTING_WIDTH, PAINTING_HEIGHT) },
-        refHorizon: { value: HORIZON_Y },
-      },
+      fog: true,
+      uniforms: this.uniforms,
     });
     this.mesh = new Mesh(new PlaneGeometry(2, 2), this.material);
     this.mesh.frustumCulled = false;
@@ -98,7 +135,9 @@ export class PaintedBackdrop {
 
   /** Carrega as três pinturas do bioma; nunca rejeita (sem elas, o voo fica no céu desenhado). */
   ensure(biome: string): Promise<void> {
-    return Promise.all([0, 1, 2].map((stage) => this.one(`fundo_${biome}_${stage}`))).then(() => undefined);
+    const paintings = [0, 1, 2].map((stage) => this.one(`fundo_${biome}_${stage}`));
+    paintings.push(this.one(`fundo_${biome}_brisa`));
+    return Promise.all(paintings).then(() => undefined);
   }
 
   ready(biome: string): boolean {
@@ -111,6 +150,10 @@ export class PaintedBackdrop {
     if (running !== undefined) return running;
     const job = this.loader(`${this.baseUrl}${name}.webp`)
       .then((texture) => {
+        if (this.disposed) {
+          texture.dispose();
+          return;
+        }
         texture.colorSpace = SRGBColorSpace;
         texture.minFilter = LinearFilter;
         texture.magFilter = LinearFilter;
@@ -120,7 +163,7 @@ export class PaintedBackdrop {
       })
       .catch((error: unknown) => {
         this.failed.add(name);
-        console.warn(`Pintura ${name} não carregou; o voo usa o céu desenhado.`, error);
+        console.warn(`Pintura ${name} não carregou.`, error);
       })
       .finally(() => this.pending.delete(name));
     this.pending.set(name, job);
@@ -136,14 +179,23 @@ export class PaintedBackdrop {
       this.mesh.visible = false;
       return false;
     }
-    const u = this.material.uniforms;
-    (u.tA as { value: Texture }).value = ta;
-    (u.tB as { value: Texture }).value = tb;
-    (u.progress as { value: number }).value = a === b ? 0 : progress;
-    (u.screen as { value: Vector2 }).value.set(setup.width, setup.height);
-    (u.horizon as { value: number }).value = setup.horizonPx;
-    (u.k as { value: number }).value = backdropScale(setup);
-    (u.shift as { value: number }).value = backdropShift(camX, distance, reduced);
+    const u = this.uniforms;
+    u.tA.value = ta;
+    u.tB.value = tb;
+    const breeze = this.textures.get(`fundo_${biome}_brisa`);
+    u.tBreeze.value = breeze ?? null;
+    u.hasBreeze.value = breeze !== undefined;
+    u.drift.value = reduced ? 0 : Math.sin(distance / 2300) * 9;
+    u.stage.value = a;
+    u.progress.value = a === b ? 0 : progress;
+    const ground = CAMERA_HEIGHT * setup.focalPx;
+    u.skyLimit.value.set((setup.horizonPx + ground / FOG_END) / setup.height, setup.horizonPx + ground / CAMERA_FAR);
+    // A linha d'água de Manaus está mais baixa na ilustração do que a ponte do São Francisco.
+    u.refHorizon.value = biome === "amazonia" ? 237 : HORIZON_Y;
+    u.screen.value.set(setup.width, setup.height);
+    u.horizon.value = setup.horizonPx;
+    u.k.value = backdropScale(setup);
+    u.shift.value = backdropShift(camX, distance, reduced);
     this.mesh.visible = true;
     return true;
   }
@@ -153,6 +205,7 @@ export class PaintedBackdrop {
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const texture of this.textures.values()) texture.dispose();
     this.textures.clear();
     this.mesh.geometry.dispose();

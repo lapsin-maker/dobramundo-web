@@ -19,7 +19,7 @@ export interface ResultModel {
   restorationText: string;
   scoreText: string;
   cells: ResultCell[];
-  /** Linhas curtas de detalhe: duração, batidas, momentos de foco, modos. */
+  /** Linhas curtas de detalhe: duração, batidas, modos. */
   details: string[];
   /** Estrelas conquistadas pela primeira vez neste voo. */
   newStars: number;
@@ -71,8 +71,6 @@ export function resultModel(run: ResultSource, extra: ResultExtra | null = null)
   const details: string[] = [`Tempo de voo ${formatDuration(num(s["duracao_s"]))}`];
   const hits = num(s["batidas"]);
   details.push(hits === 1 ? "1 batida" : `${hits} batidas`);
-  const focusTotal = num(s["foco_total"]);
-  if (focusTotal > 0) details.push(`Momentos de foco: ${num(s["foco_acertos"])} de ${focusTotal}`);
   if (num(s["exploracao"])) details.push("Explorar");
   if (num(s["assistencia_previsivel"])) details.push("Com apoio");
   const limit = num(s["limite_s"]);

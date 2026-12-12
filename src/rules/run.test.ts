@@ -1,6 +1,6 @@
 /**
  * Regras do voo: colisão por tipo de obstáculo, coleta, combo, power-ups, vidas, estrelas,
- * metas, momento de foco, abertura didática, semente e sessão.
+ * metas, abertura didática, semente e sessão.
  */
 
 import { describe, expect, it } from "vitest";
@@ -8,7 +8,6 @@ import { BIOMES, RESOURCES_PER_WASTE, WASTE_KEYS } from "../content";
 import type { Biome, ObstacleSpec } from "../content";
 import * as C from "./config";
 import { Entity, entityHitbox } from "./entities";
-import { chooseEscape } from "./focus";
 import { Mission } from "./missions";
 import { Player } from "./player";
 import { createRng } from "./rng";
@@ -359,125 +358,35 @@ describe("metas no voo", () => {
   });
 });
 
-// ------------------------------------------------------- momento de foco
-const SEED = 7;
-
-/** Voo da Amazônia (normal) com um único obstáculo baixo na faixa 0, a 0,5 s de batida. */
-function threatRun(top: number | null = null, focus = true): { run: FlightRun; entity: Entity } {
-  const run = new FlightRun(amazonia, "normal", { seed: SEED, focus });
-  run.world.entities.length = 0;
-  run.world.spawnPattern = () => {};
-  run.focus.cooldown = 0.0;
-  let spec = amazonia.industrialObstacles.low[0] as ObstacleSpec;
-  if (top !== null) spec = { ...spec, yMax: top };
-  // tempo até a frente do obstáculo tocar a caixa do avião = (z - 16 - (PLAYER_Z + 27)) / speed
-  const z = C.PLAYER_Z + 27.0 + 16.0 + 0.5 * run.speed;
-  const entity = new Entity(z, 0, "low", 0.0, spec.sprite, spec);
-  run.world.entities.push(entity);
-  return { run, entity };
-}
-
-describe("momento de foco no voo", () => {
-  it("abre com seta e tempo lento", () => {
-    const { run } = threatRun();
-    run.update(DT, 0, 0, [0.0, 0.0]);
-    expect(run.focus.state).toBe("pending");
-    expect(run.focus.timeScale).toBe(C.FOCUS_SLOW);
-    expect(run.takeEvents()).toContainEqual(["foco", "up"]);
-  });
-
-  it("movimento para cima acerta e o obstáculo não bate", () => {
-    const { run, entity } = threatRun();
-    run.update(DT, 0, 0, [0.0, 0.0]);
-    const score = run.score;
-    run.update(DT, 0, 0, [0.0, 0.5]);
-    expect(run.focus.state).toBe("success");
-    expect(entity.dodged).toBe(true);
-    expect(run.score).toBe(score + C.FOCUS_POINTS);
-    expect(run.takeEvents()).toContainEqual(["foco_ok", "up"]);
-    for (let i = 0; i < 6 * C.FPS; i++) {
-      // o obstáculo passa pelo avião no desvio guiado
-      run.update(DT, 0, 0, [0.0, 0.5]);
-      if (!run.world.entities.includes(entity)) break;
+// ---------------------------------------------------- voo em tempo real
+describe("voo em rota de colisão", () => {
+  it.each([0, 0.35])("não desacelera nem desvia pelo jogador (comando vertical %f)", (iy) => {
+    const run = makeRun("amazonia", "normal");
+    place(run, 0, C.REST_ALTITUDE);
+    const entity = obstacle(run, "low", C.PLAYER_Z + 0.75 * run.speed);
+    entity.lesson = "low";
+    const [, altitude] = Player.commandTarget(0, iy);
+    let expectedZ = entity.z;
+    for (let frame = 0; frame < 0.6 * C.FPS; frame++) {
+      expectedZ -= run.speed * DT;
+      run.update(DT, 0, 0, [0, frame === 0 ? 0 : iy]);
     }
-    expect(run.world.entities.includes(entity)).toBe(false);
-    expect(run.lives).toBe(C.MAX_LIVES);
-    expect(entity.hit).toBe(false);
-  });
-
-  it("sem movimento a janela acaba em tempo real", () => {
-    const { run } = threatRun();
-    run.update(DT, 0, 0, [0.0, 0.0]);
-    let frames = 0;
-    while (run.focus.state === "pending" && frames < 10 * C.FPS) {
-      run.update(DT, 0, 0, [0.0, 0.0]);
-      frames += 1;
-    }
-    expect(Math.abs(frames - (C.FOCUS_WINDOW_S["normal"] as number) * C.FPS)).toBeLessThanOrEqual(2);
-    expect(run.takeEvents()).toContainEqual(["foco_quase", "up"]);
-    expect(run.focus.misses).toBe(1);
-    expect(run.focus.successes).toBe(0);
-  });
-
-  it("a inclinação antes do momento não conta", () => {
-    // topo em 115: com o comando em (0, 0,5) o corpo já cruza a caixa do obstáculo, então
-    // o momento abre, mas a posição parada não é movimento novo
-    const { run } = threatRun(115.0);
-    run.update(DT, 0, 0, [0.0, 0.5]);
-    expect(run.focus.state).toBe("pending");
-    expect(run.focus.direction).toBe("up");
-    for (let i = 0; i < 10 * C.FPS; i++) {
-      if (run.focus.state !== "pending") break;
-      run.update(DT, 0, 0, [0.0, 0.5]);
-    }
-    expect(run.focus.state).toBe("miss");
-    expect(run.focus.successes).toBe(0);
-  });
-
-  it("voo sem foco nunca abre o momento", () => {
-    const { run } = threatRun(null, false);
-    expect(run.focus.enabled).toBe(false);
-    for (let i = 0; i < 2 * C.FPS; i++) run.update(DT, 0, 0, [0.0, 0.0]);
-    expect(run.focus.state).toBeNull();
-    expect(run.focus.total).toBe(0);
+    expect(entity.z).toBeCloseTo(expectedZ, 6);
+    expect(run.player.x).toBe(0);
+    expect(run.player.y).toBeLessThanOrEqual(altitude);
+    expect(entity.hit).toBe(true);
+    expect(run.lives).toBe(run.maxLives - 1);
+    expect(run.score).toBe(0);
     expect(run.takeEvents().some(([name]) => name.startsWith("foco"))).toBe(false);
   });
 });
 
-describe("escape do momento de foco", () => {
-  function towerAt(lane: number, width: number | null = null): Entity {
-    let spec = amazonia.industrialObstacles.tower[2] as ObstacleSpec; // AM_ChamineTermeletrica, largura 62
-    if (width !== null) spec = { ...spec, width };
-    return new Entity(300.0, lane, "tower", 0.0, spec.sprite, spec);
-  }
-
-  it.each([
-    [-50.0, "left"],
-    [50.0, "right"],
-  ])("a torre escapa para o lado em que o avião está (x %f)", (startX, direction) => {
-    const chosen = chooseEscape(towerAt(0), new Player().hitbox(), [startX, 60.0]);
-    expect(chosen?.[0]).toBe(direction);
-  });
-
-  it("a torre perto da borda escolhe o outro lado", () => {
-    // obstáculo na faixa da borda direita: pelo lado direito já não cabe, vai pela esquerda
-    const chosen = chooseEscape(towerAt(1), new Player().hitbox(), [200.0, 60.0]);
-    expect(chosen?.[0]).toBe("left");
-    const x = (chosen as [string, readonly [number, number]])[1][0];
-    expect(x).toBeGreaterThanOrEqual(-C.MAX_PLAYER_X);
-    expect(x).toBeLessThanOrEqual(C.MAX_PLAYER_X);
-  });
-
-  it("a torre larga sem lado livre devolve null", () => {
-    const entity = towerAt(0, 2 * C.MAX_PLAYER_X); // bloqueia a largura útil inteira
-    expect(chooseEscape(entity, new Player().hitbox(), [200.0, 60.0])).toBeNull();
-  });
-});
-
 // ---------------------------------------------------- abertura didática
+const SEED = 7;
+
 describe("abertura didática", () => {
   it("apresenta uma coisa por vez e nada antes da hora", () => {
-    const run = new FlightRun(amazonia, "normal", { seed: SEED, intro: true, focus: false });
+    const run = new FlightRun(amazonia, "normal", { seed: SEED, intro: true });
     run.invincible = true;
     const lessons: unknown[] = [];
     for (let i = 0; i < 30 * C.FPS; i++) {
@@ -498,7 +407,7 @@ describe("abertura didática", () => {
   });
 
   it("sem abertura não há legendas de lição", () => {
-    const run = new FlightRun(amazonia, "normal", { seed: SEED, intro: false, focus: false });
+    const run = new FlightRun(amazonia, "normal", { seed: SEED, intro: false });
     run.invincible = true;
     const lessons: string[] = [];
     for (let i = 0; i < 30 * C.FPS; i++) {
@@ -526,7 +435,7 @@ describe("medida de movimento e resumo", () => {
 
   it("o resumo do voo tem as chaves do histórico", () => {
     const summary = makeRun("amazonia", "normal").summary();
-    for (const key of ["fase", "modo", "foco_acertos", "foco_total", "movimento_s", "alcances", "semente"]) {
+    for (const key of ["fase", "modo", "movimento_s", "alcances", "semente"]) {
       expect(summary).toHaveProperty(key);
     }
     expect(summary["fase"]).toBe("amazonia");
@@ -646,7 +555,7 @@ describe("progressão entre voos", () => {
 
 // ----------------------------------------------------- semente e sessão
 function sessionRun(options: ConstructorParameters<typeof FlightRun>[2] = {}): FlightRun {
-  return new FlightRun(amazonia, "normal", { intro: false, focus: false, ...options });
+  return new FlightRun(amazonia, "normal", { intro: false, ...options });
 }
 
 describe("semente e sessão", () => {
@@ -666,7 +575,6 @@ describe("semente e sessão", () => {
     const caatinga = new FlightRun(BIOMES["caatinga"] as Biome, "normal", {
       seed,
       intro: false,
-      focus: false,
       communityChallenge: true,
     });
     expect(amazon.world.challengeTheme?.key).toBe("encontro_das_aguas");

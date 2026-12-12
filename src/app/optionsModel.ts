@@ -21,7 +21,6 @@ export type BooleanOption =
   | "telaCheia"
   | "inverterVertical"
   | "inverterHorizontal"
-  | "momentoFoco"
   | "efeitosFortes"
   | "reduzirMovimento"
   | "modoExploracao"

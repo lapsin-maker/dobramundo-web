@@ -11,13 +11,6 @@ export const COLLECT_SFX: Readonly<Record<string, string>> = {
   vidro: "sfx_coleta_vidro",
 };
 
-/** Avisos do momento de foco (desvio): evento do voo → efeito. */
-export const FOCUS_SFX: Readonly<Record<string, string>> = {
-  foco: "sfx_desvio_alerta",
-  foco_ok: "sfx_desvio_ok",
-  foco_quase: "sfx_desvio_quase",
-};
-
 /** Eventos do voo com som próprio; os demais (lesson, mission_expired, session_end...) só têm aviso visual. */
 const FLIGHT_SFX: Readonly<Record<string, string>> = {
   powerup: "sfx_powerup",
@@ -28,7 +21,6 @@ const FLIGHT_SFX: Readonly<Record<string, string>> = {
   mission: "sfx_compra",
   complete: "sfx_fim_fase",
   game_over: "sfx_game_over",
-  ...FOCUS_SFX,
 };
 
 /** Efeitos das telas (seleção, compra, decolagem, tique de foco no menu), para quem integra. */

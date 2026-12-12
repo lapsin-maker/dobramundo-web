@@ -45,6 +45,8 @@ export function groundOffset(distance: number): number {
 export class PaintedGround {
   private readonly textures = new Map<GroundName, Texture>();
   private loading: Promise<void> | null = null;
+  private ground: GroundSet | null = null;
+  private disposed = false;
 
   constructor(
     private readonly anisotropy: number = 1,
@@ -56,8 +58,12 @@ export class PaintedGround {
   ensure(): Promise<void> {
     this.loading ??= Promise.all(
       NAMES.map((name) =>
-        this.loader(`${this.baseUrl}chao_${name}.webp`)
+        this.load(name)
           .then((texture) => {
+            if (this.disposed) {
+              texture.dispose();
+              return;
+            }
             texture.colorSpace = SRGBColorSpace;
             texture.anisotropy = this.anisotropy;
             texture.minFilter = LinearMipmapLinearFilter;
@@ -73,20 +79,30 @@ export class PaintedGround {
     return this.loading;
   }
 
+  private load(name: GroundName): Promise<Texture> {
+    const original = `${this.baseUrl}chao_${name}.webp`;
+    if (name !== "solo") return this.loader(original);
+    // A camada de poeira e cascalho já está sobre a aquarela, sem outro passe ou textura na GPU.
+    return this.loader(`${this.baseUrl}atmosfera_barro.webp`).catch(() => this.loader(original));
+  }
+
   /** O conjunto completo, ou null enquanto falta alguma textura. */
   set(): GroundSet | null {
+    if (this.ground !== null) return this.ground;
     const negro = this.textures.get("negro");
     const solimoes = this.textures.get("solimoes");
     const solo = this.textures.get("solo");
     const verde = this.textures.get("verde");
     if (negro === undefined || solimoes === undefined || solo === undefined || verde === undefined) return null;
-    return { negro, solimoes, solo, verde };
+    this.ground = { negro, solimoes, solo, verde };
+    return this.ground;
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const texture of this.textures.values()) texture.dispose();
     this.textures.clear();
-    this.loading = null;
+    this.ground = null;
   }
 }
 
@@ -118,8 +134,19 @@ void main() {
   // mesma curva da emenda do Python (painted_route.py), em unidades do mundo
   float s = travelled - vWorld.z;
   float seam = sin(s / 1100.0) * 45.0 + sin(s / 140.0) * 18.0 + sin(s / 170.0) * 32.0 + sin(s / 53.0) * 10.0;
+  uv.x += seam * 0.00085;
+  vec3 negro = texture2D(tNegro, uv).rgb;
+  vec3 solimoes = texture2D(tSolimoes, uv).rgb;
   float t = smoothstep(seam - 10.0, seam + 10.0, vWorld.x);
-  gl_FragColor = vec4(mix(texture2D(tNegro, uv).rgb, texture2D(tSolimoes, uv).rgb, t), 1.0);
+  vec3 water = mix(negro, solimoes, t);
+
+  // A luz do sol se quebra nas pinceladas claras do Solimões. A textura já tem mipmaps:
+  // o brilho perde detalhe à distância junto com as ondas, sem ruído temporal.
+  float reflection = vWorld.x - cameraPosition.x + 0.52 * vWorld.z + 85.0 * (solimoes.g - 0.56);
+  float beam = 1.0 - smoothstep(0.0, 47.0 - 0.095 * vWorld.z, abs(reflection));
+  float glint = smoothstep(0.55, 0.84, solimoes.g) * beam * t;
+  water = mix(water, vec3(1.0, 0.93, 0.68), glint * 0.66);
+  gl_FragColor = vec4(water, 1.0);
   #include <colorspace_fragment>
   #include <fog_fragment>
 }

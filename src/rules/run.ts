@@ -19,8 +19,6 @@ import {
 import type { Biome, ManeuverRow } from "../content";
 import * as C from "./config";
 import { Beam, Entity, FloatingText, entityHitbox } from "./entities";
-import { FocusMoment, intendedPoint } from "./focus";
-import type { FocusRun } from "./focus";
 import { BONUS_POINTS, BONUS_RESOURCES, BONUS_RESTORATION, MissionTracker } from "./missions";
 import type { Mission } from "./missions";
 import { Player } from "./player";
@@ -53,7 +51,6 @@ export interface FlightRunOptions {
   /** Gerador injetado: só serve para derivar a semente (não avança o estado dele). */
   rng?: Rng | null;
   intro?: boolean;
-  focus?: boolean;
   seed?: number | null;
   sessionLimitS?: number;
   exploration?: boolean;
@@ -77,7 +74,7 @@ function mixSeed(state: number): number {
   return h >>> 0;
 }
 
-export class FlightRun implements FocusRun {
+export class FlightRun {
   biome: Biome;
   mode: string;
   parts: Record<string, number>;
@@ -86,7 +83,6 @@ export class FlightRun implements FocusRun {
   intro: boolean;
   world: World;
   communityChallenge: boolean;
-  focus: FocusMoment;
   missionPreferredWaste: string | null;
   missions: MissionTracker;
   player: Player;
@@ -160,7 +156,6 @@ export class FlightRun implements FocusRun {
       spawnEnabled: options.spawnEnabled ?? true,
     });
     this.communityChallenge = this.world.challengeTheme !== null;
-    this.focus = new FocusMoment(mode, options.focus ?? true);
     const preferred = options.missionPreferredWaste ?? null;
     this.missionPreferredWaste =
       preferred !== null && WASTE_KEYS.includes(preferred) && this.communityChallenge ? preferred : null;
@@ -337,7 +332,7 @@ export class FlightRun implements FocusRun {
    */
   update(dt: number, ix = 0.0, iy = 0.0, target: Point | null = null): void {
     if (this.finished) return;
-    let realDt = Math.min(dt, C.MAX_DT);
+    dt = Math.min(dt, C.MAX_DT);
     if (this.sessionLimitS) {
       const remaining = Math.max(0.0, this.sessionLimitS - this.flightTime);
       if (remaining <= 1e-9) {
@@ -347,15 +342,10 @@ export class FlightRun implements FocusRun {
         this.emit("session_end", this.flightTime);
         return;
       }
-      realDt = Math.min(realDt, remaining);
+      dt = Math.min(dt, remaining);
     }
-    this.flightTime += realDt;
-    this.addActiveRecovery(realDt);
-    const player = this.player;
-    const aim = target === null ? null : Player.commandTarget(target[0], target[1]);
-    const command: Point = target !== null ? target : [ix, iy];
-    this.focus.update(this, realDt, command, intendedPoint(player, aim));
-    dt = realDt * this.focus.timeScale; // tempo do mundo (lento no momento de foco)
+    this.flightTime += dt;
+    this.addActiveRecovery(dt);
     const hadShield = this.shieldTimer > 0;
     this.shieldTimer = Math.max(0.0, this.shieldTimer - dt);
     if (hadShield && this.shieldTimer === 0) this.emit("shield_end");
@@ -363,9 +353,8 @@ export class FlightRun implements FocusRun {
     this.invulnerableTimer = Math.max(0.0, this.invulnerableTimer - dt);
     this.hitFlashTimer = Math.max(0.0, this.hitFlashTimer - dt);
     this.updateCombo(dt);
-    const guide = this.focus.guidePoint();
-    if (guide !== null) player.update(dt, 0.0, 0.0, guide, true);
-    else player.update(dt, ix, iy, aim);
+    const aim = target === null ? null : Player.commandTarget(target[0], target[1]);
+    this.player.update(dt, ix, iy, aim);
     this.world.advance(dt, this.speed * dt);
     this.announceLessons();
     this.checkCollisions();
@@ -471,8 +460,6 @@ export class FlightRun implements FocusRun {
       recurso_vidro: res["vidro"] ?? 0,
       pausas: this.pauseCount,
       pausa_s: round1(this.pauseDurationS),
-      foco_acertos: this.focus.successes,
-      foco_total: this.focus.total,
       duracao_s: round1(this.flightTime),
       corpo_s: round1(this.bodyTime),
       movimento_s: round1(this.activeTime),
@@ -519,7 +506,7 @@ export class FlightRun implements FocusRun {
         if (overlaps || reaches) this.collectWaste(entity);
       } else if ((POWERUP_KINDS as readonly string[]).includes(entity.kind)) {
         if (overlaps) this.collectPowerup(entity);
-      } else if (overlaps && !entity.dodged) {
+      } else if (overlaps) {
         entity.hit = true;
         this.takeHit();
         if (this.gameOver) break;

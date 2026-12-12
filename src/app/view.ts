@@ -13,6 +13,8 @@ export interface SceneView {
    * (`project` de engine/sprites.py); null se fora do quadro ou atrás da câmera.
    */
   worldToScreen(x: number, y: number, z: number): ScreenPoint | null;
+  /** Centro do avião desenhado no último quadro, inclusive ao inclinar junto à água. */
+  planeToScreen(): ScreenPoint | null;
   setQuality(level: SceneQuality): void;
   /** Bioma, avião e piloto do perfil e acessibilidade; só refaz o que mudou. */
   configure(config: SceneConfig): void;

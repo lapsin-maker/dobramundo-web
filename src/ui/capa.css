@@ -1,0 +1,203 @@
+#capa {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  overflow: hidden auto;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(0.75rem, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at center, #fff9de, #daf3ed 52%, #9cd7f2);
+  color: #0c3551;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.capa .capa__fundo {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 0;
+  width: max(100%, 160dvh);
+  height: 100%;
+  pointer-events: none;
+}
+
+.alto-contraste .capa__fundo {
+  display: none;
+}
+
+.capa__miolo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: auto;
+  max-width: 100%;
+  flex: none;
+}
+
+.capa__titulo {
+  width: min(90vw, 72dvh, 50rem);
+  max-width: 100%;
+  margin: 0;
+}
+
+.capa .capa__logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+  filter: drop-shadow(0 2px 1px #fff5dc);
+}
+
+.capa__aviao {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.capa .capa__lema {
+  max-width: min(90vw, 82dvh);
+  margin: clamp(0.6rem, 2.2dvh, 1.5rem) 0 clamp(1.4rem, 4.5dvh, 3rem);
+  padding: 0;
+  background: none;
+  color: inherit;
+  font:
+    500 clamp(1.25rem, 3.65dvh, 2.125rem) / 1.18 "Fredoka",
+    system-ui,
+    sans-serif;
+  text-wrap: balance;
+  text-shadow: 0 1px 3px #fff9de;
+}
+
+.capa .capa__jogar {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.42em;
+  min-width: min(6.6em, 82vw);
+  min-height: max(48px, 2.1em);
+  padding: 0.25em 1em 0.32em;
+  border: 3px solid #08384a;
+  border-radius: 2em;
+  background: linear-gradient(#087b76, #006662);
+  color: #fff;
+  box-shadow:
+    inset 0 3px 0 #ffffff47,
+    0 0.14em 0 #063d4a,
+    0 0.08em 0 0.17em #fff8e3,
+    0 0.24em 0.32em #6a3d264d;
+  font:
+    600 clamp(1.875rem, 5dvh, 2.75rem) / 1.1 "Fredoka",
+    system-ui,
+    sans-serif;
+  touch-action: manipulation;
+}
+
+.capa__jogar svg {
+  width: 0.82em;
+  fill: #ffcf52;
+  filter: drop-shadow(0 2px 0 #003b44);
+}
+
+.capa .capa__jogar:enabled:hover {
+  background: #005c5d;
+}
+
+.capa .capa__jogar:enabled:active {
+  box-shadow:
+    inset 0 3px 4px #052e4666,
+    0 0 0 0.14em #fff8e3;
+}
+
+.capa .capa__jogar:focus-visible,
+.capa .capa__jogar.botao--alvo {
+  outline: 4px solid #072d48;
+  outline-offset: 8px;
+}
+
+.capa .capa__versao {
+  display: grid;
+  align-items: end;
+  margin: 0;
+  min-height: 19dvh;
+  font-size: 0.875rem;
+  font-weight: 900;
+  opacity: 1;
+  color: inherit;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #fff6dd;
+  text-shadow: 0 0 5px #fff6dd;
+}
+
+.capa .capa__erro {
+  max-width: 36rem;
+  margin: 1.5rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: #fff;
+  color: #8a1c14;
+  font-weight: 800;
+}
+
+.alto-contraste #capa {
+  background: #fff;
+  color: #000;
+}
+
+.alto-contraste .capa__versao {
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+.alto-contraste .capa .capa__jogar,
+.alto-contraste .capa .capa__jogar:enabled:hover {
+  background: #000;
+  color: #fff;
+  border-color: #000;
+}
+
+@media (max-width: 600px) {
+  .capa .capa__lema {
+    max-width: min(85vw, 16em);
+    font-size: clamp(1.25rem, 5.8vw, 1.625rem);
+  }
+}
+
+@media (max-height: 550px) {
+  .capa__titulo {
+    width: min(86vw, 62dvh);
+  }
+
+  .capa .capa__lema {
+    max-width: 90vw;
+    font-size: clamp(1rem, 4.75dvh, 1.25rem);
+    margin: 1.5dvh 0 3.5dvh;
+  }
+
+  .capa .capa__jogar {
+    font-size: clamp(1.35rem, 5.5dvh, 1.75rem);
+  }
+
+  .capa .capa__versao {
+    min-height: max(2.25rem, 15dvh);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduzir-movimento) .capa .capa__jogar {
+    transition: transform 120ms ease-out;
+  }
+
+  html:not(.reduzir-movimento) .capa__jogar:enabled:hover {
+    transform: translateY(-2px);
+  }
+
+  html:not(.reduzir-movimento) .capa__jogar:enabled:active {
+    transform: translateY(4px);
+  }
+}

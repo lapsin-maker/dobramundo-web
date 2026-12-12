@@ -203,7 +203,6 @@ export class OptionsView extends MenuView {
       this.toggle("Alto contraste", "altoContraste", "Cores fortes e contornos grossos"),
       this.toggle("Efeitos fortes", "efeitosFortes", "Clarão e tremor na batida"),
       this.toggle("Reduzir movimento", "reduzirMovimento", "Menos animação nas telas"),
-      this.toggle("Momento de foco", "momentoFoco", "Câmera lenta com uma seta no voo"),
       this.toggle("Abertura automática", "aberturaAutomatica"),
       h(
         "div",

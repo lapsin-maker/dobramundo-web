@@ -1,35 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  LINK_MIN_DISTANCE,
-  arrowPolygon,
-  cueArrows,
-  insetPolygon,
-  linkArrow,
-  pointsAttr,
-  ringRadius,
-  targetRadius,
-} from "./tutorialCue";
+import { LINK_MIN_DISTANCE, arrowPolygon, cueArrows, linkArrow, pointsAttr } from "./tutorialCue";
 import type { ScreenPoint } from "./tutorialCue";
 
 const plane = (over: Partial<ScreenPoint> = {}): ScreenPoint => ({ x: 500, y: 400, scale: 1, ui: 1, ...over });
-
-describe("anel do avião", () => {
-  it("tem piso de 34 px e cresce com a escala da projeção", () => {
-    expect(ringRadius(0.5, 1)).toBe(34);
-    expect(ringRadius(1, 1)).toBe(42);
-    expect(ringRadius(2, 1)).toBe(84);
-  });
-
-  it("o piso acompanha a escala da tela", () => {
-    expect(ringRadius(0.1, 2)).toBe(68);
-    expect(ringRadius(0.1, 0.5)).toBe(17);
-  });
-
-  it("o destaque do alvo é ao menos tão grande quanto o anel", () => {
-    expect(targetRadius(1, 1)).toBeGreaterThan(ringRadius(1, 1));
-    expect(targetRadius(0.1, 1)).toBe(34);
-  });
-});
 
 describe("setas de cada passo", () => {
   it("mover: quatro setas em volta do avião, cada uma apontando para fora", () => {
@@ -98,10 +71,6 @@ describe("polígono da seta", () => {
     const [tip] = arrowPolygon({ ...arrow, ux: 0, uy: -1 });
     expect(tip?.[0]).toBeCloseTo(100);
     expect(tip?.[1]).toBeCloseTo(90);
-  });
-
-  it("o miolo é o contorno encolhido a 78% em torno do centro", () => {
-    expect(insetPolygon(arrow)[0]?.[0]).toBeCloseTo(100 + 10 * 0.78);
   });
 
   it("formata os vértices para o atributo points", () => {

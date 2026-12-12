@@ -86,6 +86,9 @@ export class FlightView {
   private pixelRatio = 1;
   private quality: Quality = "alta";
   private access: AccessibilityLook = DEFAULT_ACCESSIBILITY;
+  private readonly motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private readonly motionChanged = (): void => this.applyFlags();
+  private reduced = false;
   private contrast: ContrastLook = contrastLook(false, 1);
   private time = 0;
   private camX = 0;
@@ -142,6 +145,7 @@ export class FlightView {
     const h = canvas.clientHeight || canvas.height || 650;
     this.setup = cameraSetup(w, h);
     this.resize(w, h, window.devicePixelRatio || 1);
+    this.motionQuery.addEventListener("change", this.motionChanged);
     this.applyFlags();
     this.requestModels();
   }
@@ -181,6 +185,7 @@ export class FlightView {
     const key = JSON.stringify([config.plane, config.pilot]);
     if (key === this.planeArtKey) return;
     this.planeArtKey = key;
+    this.plane.setPaintedSprite(null);
     const art = this.planeArt
       .compose(config.plane, config.pilot)
       .then((canvas) => {
@@ -218,11 +223,12 @@ export class FlightView {
   /** Aplica o que depende da qualidade e das opções de acessibilidade. */
   private applyFlags(): void {
     const low = this.quality === "baixa";
-    const reduced = this.access.reduzirMovimento;
+    const reduced = this.access.reduzirMovimento || this.motionQuery.matches;
+    this.reduced = reduced;
     const postOn = this.postActive();
     // com o passe a lápis ligado o contorno vem dele; sem ele, o casco invertido dos objetos pequenos
-    this.entities.setOutlinesVisible(!postOn && !low);
-    this.entities.setReducedMotion(reduced);
+    this.entities.setOutlinesVisible(!postOn && (!low || this.contrast.enabled));
+    this.entities.setEffects(low || reduced, this.access.efeitosFortes);
     this.entities.setContrast(this.contrast);
     const painted = this.painted;
     this.sky.group.visible = !painted;
@@ -297,8 +303,7 @@ export class FlightView {
     applyCamera(this.camera, this.setup, this.camX);
 
     if (this.painted) {
-      const reduced = this.access.reduzirMovimento;
-      this.backdrop.update(this.setup, this.biome.key, world.visual, this.camX, world.distance, reduced);
+      this.backdrop.update(this.setup, this.biome.key, world.visual, this.camX, world.distance, this.reduced);
       this.paintedBanks.update(
         this.biome.key,
         world.distance,
@@ -313,13 +318,14 @@ export class FlightView {
     this.skyCutouts.update(
       p,
       this.camX,
-      this.access.reduzirMovimento ? 0 : this.time,
+      this.reduced ? 0 : this.time,
       world.solarShare(),
       world.challengeTheme?.decorations,
     );
     this.fauna.update(world);
-    this.entities.update(run, this.time);
-    this.plane.update(run, this.time);
+    // O relógio da pista também para no ensaio pausado.
+    this.entities.update(run, world.elapsed);
+    this.plane.update(run, world.elapsed);
     if (this.post !== null && this.postActive()) {
       this.post.render(this.scene, this.camera);
     } else {
@@ -344,6 +350,14 @@ export class FlightView {
     return { x: point.x, y: point.y };
   }
 
+  /** Centro e escala do avião desenhado, incluindo a manobra e a aproximação junto à água. */
+  planeToScreen(): ScreenPoint | null {
+    const { position, scale } = this.plane.group;
+    const point = this.worldToScreen(position.x, position.y, -position.z);
+    if (point !== null) point.scale *= scale.x;
+    return point;
+  }
+
   /** Ponto do mundo na tela (relativo ao canvas) e a escala da projeção; null se fora do quadro. */
   worldToScreen(x: number, y: number, z: number): ScreenPoint | null {
     if (z <= 0) return null;
@@ -365,6 +379,7 @@ export class FlightView {
 
   dispose(): void {
     this.disposed = true;
+    this.motionQuery.removeEventListener("change", this.motionChanged);
     this.backdrop.dispose();
     this.paintedBanks.dispose();
     this.paintedGround.dispose();

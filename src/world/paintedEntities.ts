@@ -65,13 +65,16 @@ interface Art {
   pool: InstancePool;
   material: MeshBasicMaterial;
   outline: MeshBasicMaterial;
-  aspect: number;
+  width: number;
+  height: number;
 }
 
 export class PaintedEntities {
   readonly group = new Group();
   private readonly geometry = new PlaneGeometry(1, 1);
   private readonly arts = new Map<string, Art>();
+  private readonly names = this.artNames();
+  private disposed = false;
   private readonly outlineColor = new Color(0x1d2a4a);
   private readonly white = new Color(1, 1, 1);
   private loading: Promise<void> | null = null;
@@ -85,16 +88,16 @@ export class PaintedEntities {
 
   /** Carrega os 13 desenhos (7 itens e 6 obstáculos); nunca rejeita. */
   ensure(): Promise<void> {
-    this.loading ??= Promise.all(this.names().map((name) => this.one(name))).then(() => undefined);
+    this.loading ??= Promise.all(this.names.map((name) => this.one(name))).then(() => undefined);
     return this.loading;
   }
 
   /** Todos os desenhos chegaram (sem algum, os objetos ficam nos modelos 3D). */
   ready(): boolean {
-    return this.names().every((name) => this.arts.has(name));
+    return this.arts.size === this.names.length;
   }
 
-  private names(): string[] {
+  private artNames(): string[] {
     const names = PAINTED_ITEMS.map(itemArtName);
     for (const kind of OBSTACLE_KINDS) for (const solar of [false, true]) names.push(obstacleArtName(kind, solar));
     return names;
@@ -103,6 +106,10 @@ export class PaintedEntities {
   private one(name: string): Promise<void> {
     return this.loader(`${this.baseUrl}${name}.webp`)
       .then((texture) => {
+        if (this.disposed) {
+          texture.dispose();
+          return;
+        }
         texture.colorSpace = SRGBColorSpace;
         texture.anisotropy = this.anisotropy;
         texture.minFilter = LinearMipmapLinearFilter;
@@ -110,7 +117,13 @@ export class PaintedEntities {
         texture.generateMipmaps = true;
         texture.needsUpdate = true;
         const image = texture.image as { width: number; height: number };
-        const material = new MeshBasicMaterial({ map: texture, side: DoubleSide, alphaToCoverage: true, fog: true });
+        const material = new MeshBasicMaterial({
+          map: texture,
+          side: DoubleSide,
+          alphaToCoverage: true,
+          alphaTest: 0.2,
+          fog: true,
+        });
         const outline = new MeshBasicMaterial({
           map: texture,
           color: this.outlineColor,
@@ -122,7 +135,8 @@ export class PaintedEntities {
           polygonOffsetUnits: 2,
         });
         const pool = new InstancePool(this.geometry, material, POOL_SIZE, outline, OUTLINE_SCALE);
-        this.arts.set(name, { pool, material, outline, aspect: image.width / Math.max(1, image.height) });
+        const extent = itemExtent(image.width / Math.max(1, image.height), 1);
+        this.arts.set(name, { pool, material, outline, ...extent });
         this.group.add(pool.mesh);
         if (pool.outline !== null) this.group.add(pool.outline);
       })
@@ -148,8 +162,7 @@ export class PaintedEntities {
   addItem(item: PaintedItem, x: number, y: number, z: number, size: number, roll = 0): void {
     const art = this.arts.get(itemArtName(item));
     if (art === undefined) return;
-    const { width, height } = itemExtent(art.aspect, size);
-    art.pool.add(x, y, z, width, height, 1, this.white, 0, 0, roll);
+    art.pool.add(x, y, z, art.width * size, art.height * size, 1, this.white, 0, 0, roll);
   }
 
   /** Obstáculo esticado sobre a caixa de colisão (largura da regra, altura de `paintedObstacleSpan`). */
@@ -168,6 +181,8 @@ export class PaintedEntities {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.group.clear();
     for (const art of this.arts.values()) {
       art.pool.dispose();
       art.material.map?.dispose();

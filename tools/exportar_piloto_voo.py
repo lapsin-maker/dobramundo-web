@@ -6,8 +6,8 @@ Uso (com o venv do jogo Python, que tem pygame; Pillow e numpy vem do ambiente):
 A pasta padrao e ../dobramundo (ao lado deste repositorio web). Gera em public/art/voo/piloto/:
 - piloto_base.webp: base pintada RGBA da pose back_seated, sem recolorir.
 - piloto_mascaras.webp: lossless; R = 255 onde e pele, G = 255 onde e roupa, B = 0, A = 255.
-- piloto_cabelo_{estilo}_tras.webp e _frente.webp: arte de cabelo em tons de cinza, no
-  tamanho da base, sem tingimento (o tingimento e feito no runtime). Camada None vira null.
+- piloto_cabelo_{estilo}_frente.webp: cabelo de costas em cinza, tingido no jogo.
+  A camada tem 64 px de margem de cada lado e 112 px acima da base.
 - piloto_aparelho_{tras|frente}.webp e piloto_acessorio_{chave}_{tras|frente}.webp, somente
   quando a peca muda o desenho do voo. No voo, os acessorios nao aparecem (so o aparelho).
 - piloto.json: medidas, cores de referencia, corte do voo, tabelas de cores e fallbacks.
@@ -21,13 +21,15 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Dict, Iterable, Optional, Tuple
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 
 import numpy as np
 import pygame
 from PIL import Image
+
+import cabelos_piloto
 
 RAIZ = Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / "public" / "art" / "voo" / "piloto"
@@ -80,20 +82,19 @@ def mascaras_pele_roupa(pele: pygame.Surface, roupa: pygame.Surface) -> Image.Im
     return Image.fromarray(arranjo, "RGBA")
 
 
-def camadas_cabelo_cinza(pintado, sprites: dict, estilo: str, tamanho, conteudo):
-    """Arte de cabelo do voo, sem tingimento, pelo mesmo _hair_layers do jogo."""
-    look = dict(conteudo.DEFAULT_PILOT)
-    look["cabelo"] = estilo
-    original = pintado._tint_hair
-    # Tingimento neutro: a cor e aplicada depois, no runtime, com a mesma conta de _tint_hair.
-    pintado._tint_hair = lambda fonte, cor: pygame.transform.grayscale(fonte)
-    try:
-        tras3, frente3 = pintado._hair_layers(sprites, POSE, look, tamanho, 0)
-    finally:
-        pintado._tint_hair = original
-    tras = reduzir_para_base(tras3, tamanho) if tras3 is not None else None
-    frente = reduzir_para_base(frente3, tamanho) if frente3 is not None else None
-    return tras, frente
+def registrar_camadas(
+    pasta: Path, arquivos: Dict[str, int], prefixo: str, chaves: Iterable[str], *, com_tras: tuple[str, ...] = ()
+) -> Dict[str, Dict[str, Optional[str]]]:
+    """Registra apenas as peças da exportação atual, sem varrer arquivos antigos da pasta."""
+    grupo = {}
+    for chave in chaves:
+        frente = f"{prefixo}_{chave}_frente.webp"
+        tras = f"{prefixo}_{chave}_tras.webp" if chave in com_tras else None
+        arquivos[frente] = (pasta / frente).stat().st_size
+        if tras is not None:
+            arquivos[tras] = (pasta / tras).stat().st_size
+        grupo[chave] = {"tras": tras, "frente": frente}
+    return grupo
 
 
 def camada_diferenca(pintado, tamanho, look_sem: dict, look_com: dict) -> Dict[str, Optional[Image.Image]]:
@@ -156,17 +157,8 @@ def main() -> None:
         mascaras_pele_roupa(pele_mask, roupa_mask), SAIDA / "piloto_mascaras.webp", lossless=True
     )
 
-    cabelos: Dict[str, Dict[str, Optional[str]]] = {}
-    for estilo in pintado.HAIR_ORDER:
-        tras, frente = camadas_cabelo_cinza(pintado, motor.hair_sprites, estilo, tamanho, conteudo)
-        entrada: Dict[str, Optional[str]] = {"tras": None, "frente": None}
-        for lado, camada in (("tras", tras), ("frente", frente)):
-            if camada is None:
-                continue
-            nome = f"piloto_cabelo_{estilo}_{lado}.webp"
-            arquivos[nome] = salvar_webp(para_pil(camada), SAIDA / nome)
-            entrada[lado] = nome
-        cabelos[estilo] = entrada
+    cabelos_piloto.gerar(origem / "assets" / "watercolor", menu=None, voo=SAIDA)
+    cabelos = registrar_camadas(SAIDA, arquivos, "piloto_cabelo", pintado.HAIR_ORDER)
 
     look_base = dict(conteudo.DEFAULT_PILOT)
     look_base["cabelo"] = "sem_escolha"

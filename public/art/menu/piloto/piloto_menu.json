@@ -8,15 +8,15 @@
       "mascaras": "piloto_front_standing_mascaras.webp",
       "cabelo": {
         "curto": {
-          "tras": "piloto_front_standing_cabelo_curto_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_curto_frente.webp"
         },
         "cacheado": {
-          "tras": "piloto_front_standing_cabelo_cacheado_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_cacheado_frente.webp"
         },
         "crespo": {
-          "tras": "piloto_front_standing_cabelo_crespo_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_crespo_frente.webp"
         },
         "longo": {
@@ -24,35 +24,35 @@
           "frente": "piloto_front_standing_cabelo_longo_frente.webp"
         },
         "trancas": {
-          "tras": "piloto_front_standing_cabelo_trancas_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_trancas_frente.webp"
         },
         "coque": {
-          "tras": "piloto_front_standing_cabelo_coque_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_coque_frente.webp"
         },
         "franja": {
-          "tras": "piloto_front_standing_cabelo_franja_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_franja_frente.webp"
         },
         "chiquinhas": {
-          "tras": "piloto_front_standing_cabelo_chiquinhas_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_chiquinhas_frente.webp"
         },
         "puffs": {
-          "tras": "piloto_front_standing_cabelo_puffs_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_puffs_frente.webp"
         },
         "moicano": {
-          "tras": "piloto_front_standing_cabelo_moicano_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_moicano_frente.webp"
         },
         "hijab": {
-          "tras": "piloto_front_standing_cabelo_hijab_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_hijab_frente.webp"
         },
         "raspado": {
-          "tras": "piloto_front_standing_cabelo_raspado_tras.webp",
+          "tras": null,
           "frente": "piloto_front_standing_cabelo_raspado_frente.webp"
         }
       },
@@ -107,6 +107,14 @@
           "tras": null,
           "frente": "piloto_front_standing_acessorio_bone_frente.webp"
         },
+        "lenco": {
+          "tras": null,
+          "frente": "piloto_front_standing_acessorio_lenco_frente.webp"
+        },
+        "abafador": {
+          "tras": null,
+          "frente": "piloto_front_standing_acessorio_abafador_frente.webp"
+        },
         "capacete": {
           "tras": null,
           "frente": "piloto_front_standing_acessorio_capacete_frente.webp"
@@ -124,10 +132,7 @@
           "frente": "piloto_front_standing_acessorio_coroa_frente.webp"
         }
       },
-      "pecas_sem_efeito_no_menu": [
-        "lenco",
-        "abafador"
-      ],
+      "pecas_sem_efeito_no_menu": [],
       "mobilidade": {
         "andador": {
           "padding": 73,
@@ -159,15 +164,15 @@
       "mascaras": "piloto_front_seated_mascaras.webp",
       "cabelo": {
         "curto": {
-          "tras": "piloto_front_seated_cabelo_curto_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_curto_frente.webp"
         },
         "cacheado": {
-          "tras": "piloto_front_seated_cabelo_cacheado_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_cacheado_frente.webp"
         },
         "crespo": {
-          "tras": "piloto_front_seated_cabelo_crespo_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_crespo_frente.webp"
         },
         "longo": {
@@ -175,35 +180,35 @@
           "frente": "piloto_front_seated_cabelo_longo_frente.webp"
         },
         "trancas": {
-          "tras": "piloto_front_seated_cabelo_trancas_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_trancas_frente.webp"
         },
         "coque": {
-          "tras": "piloto_front_seated_cabelo_coque_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_coque_frente.webp"
         },
         "franja": {
-          "tras": "piloto_front_seated_cabelo_franja_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_franja_frente.webp"
         },
         "chiquinhas": {
-          "tras": "piloto_front_seated_cabelo_chiquinhas_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_chiquinhas_frente.webp"
         },
         "puffs": {
-          "tras": "piloto_front_seated_cabelo_puffs_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_puffs_frente.webp"
         },
         "moicano": {
-          "tras": "piloto_front_seated_cabelo_moicano_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_moicano_frente.webp"
         },
         "hijab": {
-          "tras": "piloto_front_seated_cabelo_hijab_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_hijab_frente.webp"
         },
         "raspado": {
-          "tras": "piloto_front_seated_cabelo_raspado_tras.webp",
+          "tras": null,
           "frente": "piloto_front_seated_cabelo_raspado_frente.webp"
         }
       },
@@ -258,6 +263,14 @@
           "tras": null,
           "frente": "piloto_front_seated_acessorio_bone_frente.webp"
         },
+        "lenco": {
+          "tras": null,
+          "frente": "piloto_front_seated_acessorio_lenco_frente.webp"
+        },
+        "abafador": {
+          "tras": null,
+          "frente": "piloto_front_seated_acessorio_abafador_frente.webp"
+        },
         "capacete": {
           "tras": null,
           "frente": "piloto_front_seated_acessorio_capacete_frente.webp"
@@ -275,10 +288,7 @@
           "frente": "piloto_front_seated_acessorio_coroa_frente.webp"
         }
       },
-      "pecas_sem_efeito_no_menu": [
-        "lenco",
-        "abafador"
-      ],
+      "pecas_sem_efeito_no_menu": [],
       "mobilidade": {
         "cadeira": {
           "padding": 49,
@@ -305,9 +315,10 @@
     }
   },
   "ordem_blit": [
-    "1. tras: cabelo_tras e depois mobilidade (ordem atras), no canvas com padding",
-    "2. base recolorida (pele e roupa pelas mascaras) em x = deslocamento_x",
-    "3. frente, nesta ordem, todos em x = deslocamento_x: cabelo_frente, olhos, oculos, aparelho, acessorios"
+    "1. Atrás da base: cabelo_tras e depois mobilidade.",
+    "2. Base recolorida pelas máscaras de pele e roupa, com deslocamento_x em relação à mobilidade.",
+    "3. À frente da base: cabelo_frente, olhos, óculos, aparelho e acessórios, nessa ordem.",
+    "O cabelo e os detalhes têm 64 px de margem de cada lado e 112 px acima da base."
   ],
   "campos_por_pose": {
     "cadeira": [
@@ -527,14 +538,14 @@
       76,
       58
     ],
-    "olhos_sem_escolha": "sem camada de olhos (o desenho usa papel)",
+    "olhos_sem_escolha": "olhos originais da base, sem camada de íris",
     "cabelo_sem_escolha": "sem camadas de cabelo"
   },
   "dependencias": {
     "pele": "so a recoloracao da base, pelas mascaras R",
     "roupa": "so a recoloracao da base, pelas mascaras G",
     "cor_cabelo": "tingimento dos arquivos de cabelo (tras e frente), cinza * round(c*255/max(c))/255",
-    "olhos": "cor fixa por valor (um arquivo por olhos); nao depende de pele nem de cabelo",
+    "olhos": "uma camada de íris por cor e pose, independente da pele e do cabelo",
     "oculos": "cor fixa por estilo",
     "aparelho_e_acessorios": "cor fixa; posicao depende so da pose"
   },
@@ -544,37 +555,28 @@
   },
   "pele_e_roupa": "mesma conta da visao flight (tingir_luminancia), com as mascaras da pose",
   "arquivos": [
+    "piloto_front_seated_acessorio_abafador_frente.webp",
     "piloto_front_seated_acessorio_bone_frente.webp",
     "piloto_front_seated_acessorio_capacete_frente.webp",
     "piloto_front_seated_acessorio_coroa_frente.webp",
     "piloto_front_seated_acessorio_flor_frente.webp",
+    "piloto_front_seated_acessorio_lenco_frente.webp",
     "piloto_front_seated_acessorio_tiara_frente.webp",
     "piloto_front_seated_aparelho_sim_frente.webp",
     "piloto_front_seated_base.webp",
     "piloto_front_seated_cabelo_cacheado_frente.webp",
-    "piloto_front_seated_cabelo_cacheado_tras.webp",
     "piloto_front_seated_cabelo_chiquinhas_frente.webp",
-    "piloto_front_seated_cabelo_chiquinhas_tras.webp",
     "piloto_front_seated_cabelo_coque_frente.webp",
-    "piloto_front_seated_cabelo_coque_tras.webp",
     "piloto_front_seated_cabelo_crespo_frente.webp",
-    "piloto_front_seated_cabelo_crespo_tras.webp",
     "piloto_front_seated_cabelo_curto_frente.webp",
-    "piloto_front_seated_cabelo_curto_tras.webp",
     "piloto_front_seated_cabelo_franja_frente.webp",
-    "piloto_front_seated_cabelo_franja_tras.webp",
     "piloto_front_seated_cabelo_hijab_frente.webp",
-    "piloto_front_seated_cabelo_hijab_tras.webp",
     "piloto_front_seated_cabelo_longo_frente.webp",
     "piloto_front_seated_cabelo_longo_tras.webp",
     "piloto_front_seated_cabelo_moicano_frente.webp",
-    "piloto_front_seated_cabelo_moicano_tras.webp",
     "piloto_front_seated_cabelo_puffs_frente.webp",
-    "piloto_front_seated_cabelo_puffs_tras.webp",
     "piloto_front_seated_cabelo_raspado_frente.webp",
-    "piloto_front_seated_cabelo_raspado_tras.webp",
     "piloto_front_seated_cabelo_trancas_frente.webp",
-    "piloto_front_seated_cabelo_trancas_tras.webp",
     "piloto_front_seated_cadeira.webp",
     "piloto_front_seated_mascaras.webp",
     "piloto_front_seated_oculos_quadrado_frente.webp",
@@ -586,38 +588,29 @@
     "piloto_front_seated_olhos_mel_frente.webp",
     "piloto_front_seated_olhos_verdes_frente.webp",
     "piloto_front_seated_olhos_violeta_frente.webp",
+    "piloto_front_standing_acessorio_abafador_frente.webp",
     "piloto_front_standing_acessorio_bone_frente.webp",
     "piloto_front_standing_acessorio_capacete_frente.webp",
     "piloto_front_standing_acessorio_coroa_frente.webp",
     "piloto_front_standing_acessorio_flor_frente.webp",
+    "piloto_front_standing_acessorio_lenco_frente.webp",
     "piloto_front_standing_acessorio_tiara_frente.webp",
     "piloto_front_standing_andador.webp",
     "piloto_front_standing_aparelho_sim_frente.webp",
     "piloto_front_standing_base.webp",
     "piloto_front_standing_cabelo_cacheado_frente.webp",
-    "piloto_front_standing_cabelo_cacheado_tras.webp",
     "piloto_front_standing_cabelo_chiquinhas_frente.webp",
-    "piloto_front_standing_cabelo_chiquinhas_tras.webp",
     "piloto_front_standing_cabelo_coque_frente.webp",
-    "piloto_front_standing_cabelo_coque_tras.webp",
     "piloto_front_standing_cabelo_crespo_frente.webp",
-    "piloto_front_standing_cabelo_crespo_tras.webp",
     "piloto_front_standing_cabelo_curto_frente.webp",
-    "piloto_front_standing_cabelo_curto_tras.webp",
     "piloto_front_standing_cabelo_franja_frente.webp",
-    "piloto_front_standing_cabelo_franja_tras.webp",
     "piloto_front_standing_cabelo_hijab_frente.webp",
-    "piloto_front_standing_cabelo_hijab_tras.webp",
     "piloto_front_standing_cabelo_longo_frente.webp",
     "piloto_front_standing_cabelo_longo_tras.webp",
     "piloto_front_standing_cabelo_moicano_frente.webp",
-    "piloto_front_standing_cabelo_moicano_tras.webp",
     "piloto_front_standing_cabelo_puffs_frente.webp",
-    "piloto_front_standing_cabelo_puffs_tras.webp",
     "piloto_front_standing_cabelo_raspado_frente.webp",
-    "piloto_front_standing_cabelo_raspado_tras.webp",
     "piloto_front_standing_cabelo_trancas_frente.webp",
-    "piloto_front_standing_cabelo_trancas_tras.webp",
     "piloto_front_standing_mascaras.webp",
     "piloto_front_standing_oculos_quadrado_frente.webp",
     "piloto_front_standing_oculos_redondo_frente.webp",
