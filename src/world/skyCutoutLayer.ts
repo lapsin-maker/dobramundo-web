@@ -18,7 +18,7 @@ import {
   isCutout,
   skyCenterPx,
   skyDecorStart,
-  skyWorldPoint,
+  skyWorldPointInto,
 } from "./cutouts";
 import type { LoadedModel, ModelLibrary } from "./modelLibrary";
 import type { ScenePalette } from "./palette";
@@ -43,6 +43,9 @@ interface Item {
   haze: number;
   /** Modelo 3D de lado (barco), em vez de placa com desenho. */
   model: LoadedModel | null;
+  /** Largura e altura em pixels da tela de referência (fixas por item). */
+  refWidth: number;
+  refHeight: number;
 }
 
 export class SkyCutoutLayer {
@@ -53,6 +56,9 @@ export class SkyCutoutLayer {
   private visible = true;
   private builtVersion = -1;
   private builtModels = -1;
+  /** Bioma e quais desenhos/modelos dele estavam disponíveis na última montagem. */
+  private builtKey = "";
+  private readonly centre = { x: 0, y: 0 };
   private readonly tint = new Color();
   private readonly white = new Color(1, 1, 1);
 
@@ -68,9 +74,16 @@ export class SkyCutoutLayer {
 
   setVisible(visible: boolean): void {
     this.visible = visible;
+    this.group.visible = visible;
   }
 
-  /** Refaz as placas quando muda o bioma ou chega desenho novo. */
+  /** Disponibilidade de um nome, como a montagem a lê: 2 = desenho, 1 = modelo, 0 = nenhum. */
+  private availability(name: string): string {
+    if (isCutout(name) && this.library.has(name)) return "2";
+    return this.models?.get(name) === undefined ? "0" : "1";
+  }
+
+  /** Refaz as placas quando muda o bioma ou chega desenho ou modelo que o céu usa. */
   private sync(): void {
     const modelsVersion = this.models?.version ?? 0;
     if (
@@ -82,11 +95,23 @@ export class SkyCutoutLayer {
     this.biomeKey = this.biome.key;
     this.builtVersion = this.library.version;
     this.builtModels = modelsVersion;
+    let key = `${this.biome.key}|${this.availability(this.biome.horizonVehicle[0])}`;
+    for (const d of this.biome.skyDecor) key += this.availability(d.sprite);
+    if (key === this.builtKey) return;
+    this.builtKey = key;
     this.clear();
-    const make = (spec: Omit<Item, "mesh" | "material" | "model">, copies: number, spread: number): void => {
+    const make = (
+      spec: Omit<Item, "mesh" | "material" | "model" | "refWidth" | "refHeight">,
+      copies: number,
+      spread: number,
+    ): void => {
       const cutout = isCutout(spec.name) && this.library.has(spec.name);
       const model = cutout ? undefined : this.models?.get(spec.name);
       if (!cutout && model === undefined) return;
+      // tamanho em pixels da tela de referência
+      const ref = model
+        ? horizonModelExtent((model.box.max.x - model.box.min.x) / model.height, spec.height)
+        : cutoutExtent(spec.name, spec.height);
       for (let k = 0; k < copies; k++) {
         const material = new MeshBasicMaterial({
           map: cutout ? (this.library.get(spec.name) ?? null) : null,
@@ -102,7 +127,15 @@ export class SkyCutoutLayer {
         mesh.renderOrder = RENDER_ORDER;
         mesh.frustumCulled = false;
         this.group.add(mesh);
-        this.items.push({ ...spec, start: spec.start + k * spread, mesh, material, model: model ?? null });
+        this.items.push({
+          ...spec,
+          start: spec.start + k * spread,
+          mesh,
+          material,
+          model: model ?? null,
+          refWidth: ref.width,
+          refHeight: ref.height,
+        });
       }
     };
     const [name, height, speed, parallax] = this.biome.horizonVehicle;
@@ -131,33 +164,31 @@ export class SkyCutoutLayer {
    * do desafio comunitário (o veículo do horizonte aparece mais quando combina com o tema).
    */
   update(p: ScenePalette, camX: number, time: number, solar: number, tags: readonly string[] = []): void {
+    // escondida (grupo invisível): nada a montar; o primeiro quadro visível refaz tudo
+    if (!this.visible) return;
     this.sync();
-    const show = this.visible && solar > 0.01;
+    const show = solar > 0.01;
     const k = SKY_CUTOUT_Z / FOV; // pixel de referência -> mundo, nessa profundidade
     for (const item of this.items) {
       item.mesh.visible = show;
       if (!show) continue;
       const model = item.model;
-      // tamanho em pixels da tela de referência
-      const ref = model
-        ? horizonModelExtent((model.box.max.x - model.box.min.x) / model.height, item.height)
-        : cutoutExtent(item.name, item.height);
-      const px = skyCenterPx(item.start, item.speed, time, camX, item.parallax, ref.width);
+      const px = skyCenterPx(item.start, item.speed, time, camX, item.parallax, item.refWidth);
       const topPx = item.top ?? HORIZON_Y + VEHICLE_DROP_PX - item.height;
-      const centre = skyWorldPoint(camX, px, topPx + item.height / 2, SKY_CUTOUT_Z);
+      const centre = skyWorldPointInto(this.centre, camX, px, topPx + item.height / 2, SKY_CUTOUT_Z);
       if (model) {
         // a base do modelo no pé da placa; o meio do comprimento no centro
-        const s = (ref.height * k) / model.height;
+        const s = (item.refHeight * k) / model.height;
         item.mesh.scale.set(s, s, s);
         const midX = (model.box.min.x + model.box.max.x) / 2;
         item.mesh.position.set(
           centre.x + midX * s,
-          centre.y - (ref.height * k) / 2 - model.box.min.y * s,
+          centre.y - (item.refHeight * k) / 2 - model.box.min.y * s,
           -SKY_CUTOUT_Z,
         );
       } else {
         item.mesh.position.set(centre.x, centre.y, -SKY_CUTOUT_Z);
-        item.mesh.scale.set(ref.width * k, ref.height * k, 1);
+        item.mesh.scale.set(item.refWidth * k, item.refHeight * k, 1);
       }
       item.material.color.copy(this.white).lerp(this.tint.copy(p.skyHorizon), item.haze);
       item.material.opacity = item.top === null ? horizonVehicleAmount(item.name, solar, tags) : solar;
@@ -170,6 +201,7 @@ export class SkyCutoutLayer {
       item.material.dispose(); // a textura é da biblioteca
     }
     this.items = [];
+    this.builtKey = "";
   }
 
   dispose(): void {

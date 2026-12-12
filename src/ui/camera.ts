@@ -52,10 +52,43 @@ const TARGET = "#ffd54f";
 export class CameraPreview {
   readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
+  // Entradas do último desenho: sem mudança nelas, o quadro já está certo.
+  private dirty = true;
+  private lastVideo: HTMLVideoElement | null = null;
+  private lastDrawable = false;
+  private lastLandmarks: readonly Landmark[] | null = null;
+  private lastSegment: Segment | null = null;
+  private lastSegmentVisible = false;
+  private lastWidth = 0;
+  private lastHeight = 0;
+  /** Vídeo com o aviso de quadro novo armado (um só por vez). */
+  private armedVideo: HTMLVideoElement | null = null;
+  private armedHandle = 0;
+  private readonly onVideoFrame = (): void => {
+    this.armedVideo = null;
+    this.dirty = true;
+  };
 
   constructor(width: number, height: number, className: string, label: string) {
     this.canvas = h("canvas", { class: className, width, height, role: "img", "aria-label": label });
     this.ctx = this.canvas.getContext("2d");
+  }
+
+  /** Força o próximo desenho (ex.: ao voltar a aparecer). */
+  invalidate(): void {
+    this.dirty = true;
+  }
+
+  /** Arma um aviso de quadro novo no vídeo atual; desarma o de um vídeo anterior. */
+  private armFrame(video: HTMLVideoElement | null): void {
+    if (this.armedVideo === video) return;
+    if (this.armedVideo !== null) {
+      this.armedVideo.cancelVideoFrameCallback(this.armedHandle);
+      this.armedVideo = null;
+    }
+    if (video === null || typeof video.requestVideoFrameCallback !== "function") return;
+    this.armedVideo = video;
+    this.armedHandle = video.requestVideoFrameCallback(this.onVideoFrame);
   }
 
   draw(
@@ -67,9 +100,47 @@ export class CameraPreview {
     const ctx = this.ctx;
     if (ctx === null) return;
     const { width, height } = this.canvas;
+    const drawable = video !== null && video.readyState >= 2;
+    // Sem a API de quadro novo, cada chamada pode trazer imagem nova.
+    const frameAware = video === null || typeof video.requestVideoFrameCallback === "function";
+    if (
+      !this.dirty &&
+      frameAware &&
+      video === this.lastVideo &&
+      drawable === this.lastDrawable &&
+      landmarks === this.lastLandmarks &&
+      segment === this.lastSegment &&
+      segmentVisible === this.lastSegmentVisible &&
+      width === this.lastWidth &&
+      height === this.lastHeight
+    ) {
+      return;
+    }
+    this.dirty = false;
+    this.lastVideo = video;
+    this.lastDrawable = drawable;
+    this.lastLandmarks = landmarks;
+    this.lastSegment = segment;
+    this.lastSegmentVisible = segmentVisible;
+    this.lastWidth = width;
+    this.lastHeight = height;
+    this.armFrame(video);
+    this.paint(ctx, width, height, video, drawable, landmarks, segment, segmentVisible);
+  }
+
+  private paint(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    video: HTMLVideoElement | null,
+    drawable: boolean,
+    landmarks: readonly Landmark[] | null,
+    segment: Segment | null,
+    segmentVisible: boolean,
+  ): void {
     ctx.fillStyle = "#22323a";
     ctx.fillRect(0, 0, width, height);
-    if (video !== null && video.readyState >= 2) {
+    if (video !== null && drawable) {
       ctx.save();
       ctx.translate(width, 0);
       ctx.scale(-1, 1); // espelho: a direita de quem joga fica à direita da imagem
@@ -77,33 +148,34 @@ export class CameraPreview {
       ctx.restore();
     }
     if (landmarks === null) return;
-    const seen = (i: number): Landmark | null => {
-      const p = landmarks[i];
-      return p !== undefined && (p.visibility ?? 0) >= MIN_VISIBILITY ? p : null;
-    };
     ctx.lineWidth = Math.max(2, width / 100);
     ctx.lineCap = "round";
     ctx.strokeStyle = BONE;
     for (const [a, b] of POSE_CONNECTIONS) {
-      const pa = seen(a);
-      const pb = seen(b);
+      const pa = seen(landmarks, a);
+      const pb = seen(landmarks, b);
       if (pa === null || pb === null) continue;
       ctx.beginPath();
       ctx.moveTo(pa.x * width, pa.y * height);
       ctx.lineTo(pb.x * width, pb.y * height);
       ctx.stroke();
     }
-    const mark = new Set(segment?.landmarks ?? []);
+    const mark = segment?.landmarks;
     for (let i = 0; i < landmarks.length; i++) {
-      const p = seen(i);
+      const p = seen(landmarks, i);
       if (p === null) continue;
-      const target = mark.has(i);
+      const target = mark !== undefined && mark.includes(i);
       ctx.fillStyle = target ? (segmentVisible ? TARGET : "#ef5350") : JOINT;
       ctx.beginPath();
       ctx.arc(p.x * width, p.y * height, (target ? 2.2 : 1.3) * ctx.lineWidth, 0, Math.PI * 2);
       ctx.fill();
     }
   }
+}
+
+function seen(landmarks: readonly Landmark[], i: number): Landmark | null {
+  const p = landmarks[i];
+  return p !== undefined && (p.visibility ?? 0) >= MIN_VISIBILITY ? p : null;
 }
 
 const PRESENCE_TEXT: Readonly<Record<PresenceStatus, string>> = {
@@ -138,6 +210,7 @@ export class CameraMini {
   private setVisible(visible: boolean): void {
     this.visible = visible;
     this.preview.canvas.hidden = !visible;
+    if (visible) this.preview.invalidate();
     this.el.classList.toggle("camera-mini--oculta", !visible);
     setText(this.toggle, visible ? "Esconder câmera" : "Mostrar câmera");
   }
@@ -145,6 +218,7 @@ export class CameraMini {
   /** Mostra ou esconde tudo (a miniatura só existe quando o controle é o corpo). */
   show(on: boolean): void {
     this.el.hidden = !on;
+    if (on) this.preview.invalidate();
   }
 
   update(
@@ -169,6 +243,10 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 export class DwellCursorView {
   readonly el: SVGSVGElement;
   private readonly arc: SVGCircleElement;
+  private hidden = true;
+  private lastX = Number.NaN;
+  private lastY = Number.NaN;
+  private lastProgress = Number.NaN;
 
   constructor() {
     const svg = document.createElementNS(SVG_NS, "svg");
@@ -201,12 +279,26 @@ export class DwellCursorView {
   /** Posição em px da janela (null esconde) e progresso da permanência (0..1). */
   update(pointer: readonly [number, number] | null, progress: number): void {
     if (pointer === null) {
-      this.el.setAttribute("hidden", "");
+      if (!this.hidden) {
+        this.hidden = true;
+        this.el.setAttribute("hidden", "");
+      }
       return;
     }
-    this.el.removeAttribute("hidden");
-    this.el.style.transform = `translate(${pointer[0]}px, ${pointer[1]}px) translate(-50%, -50%)`;
-    this.arc.setAttribute("stroke-dasharray", `${(RING_LENGTH * progress).toFixed(2)} ${RING_LENGTH.toFixed(2)}`);
-    this.el.dataset["progresso"] = progress.toFixed(2);
+    if (this.hidden) {
+      this.hidden = false;
+      this.el.removeAttribute("hidden");
+    }
+    const [x, y] = pointer;
+    if (!Object.is(x, this.lastX) || !Object.is(y, this.lastY)) {
+      this.lastX = x;
+      this.lastY = y;
+      this.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    }
+    if (!Object.is(progress, this.lastProgress)) {
+      this.lastProgress = progress;
+      this.arc.setAttribute("stroke-dasharray", `${(RING_LENGTH * progress).toFixed(2)} ${RING_LENGTH.toFixed(2)}`);
+      this.el.dataset["progresso"] = progress.toFixed(2);
+    }
   }
 }

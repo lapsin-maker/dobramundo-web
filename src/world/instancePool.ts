@@ -1,7 +1,7 @@
 /** Pool de instâncias: uma malha com capacidade fixa; por quadro só se reescrevem as matrizes. */
 
 import { Color, Euler, InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
-import type { BufferGeometry, Material } from "three";
+import type { BufferAttribute, BufferGeometry, Material } from "three";
 
 const position = new Vector3();
 const quaternion = new Quaternion();
@@ -75,14 +75,16 @@ export class InstancePool {
   }
 
   end(): void {
-    this.mesh.count = this.used;
-    this.mesh.visible = this.used > 0; // sem instância, nem chega a pedir o desenho
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
-    if (this.outline !== null) {
-      this.outline.count = this.used;
-      this.outline.instanceMatrix.needsUpdate = true;
-    }
+    const used = this.used;
+    this.mesh.count = used;
+    this.mesh.visible = used > 0; // sem instância, nem chega a pedir o desenho
+    if (this.outline !== null) this.outline.count = used;
+    // nada desenhado: não há o que subir
+    if (used === 0) return;
+    // só o prefixo usado vai para a GPU; malha invisível (ex.: contorno desligado) o three só sobe ao reaparecer
+    flagPrefix(this.mesh.instanceMatrix, used);
+    if (this.mesh.instanceColor) flagPrefix(this.mesh.instanceColor, used);
+    if (this.outline !== null) flagPrefix(this.outline.instanceMatrix, used);
   }
 
   setOutlineVisible(visible: boolean): void {
@@ -93,4 +95,11 @@ export class InstancePool {
     this.mesh.dispose();
     this.outline?.dispose();
   }
+}
+
+/** Marca para envio só as `used` primeiras instâncias; o three limpa as faixas após o envio. */
+function flagPrefix(attr: BufferAttribute, used: number): void {
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0, used * attr.itemSize);
+  attr.needsUpdate = true;
 }

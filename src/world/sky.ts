@@ -183,13 +183,30 @@ export class SkyBackdrop {
   }
 
   update(p: ScenePalette, camX: number, time: number, green: number, solar: number): void {
-    // gradiente: cada linha mistura horizonte e topo
-    SKY_STOPS.forEach(([, k], r) => {
-      this.tmpA.copy(p.skyHorizon).lerp(p.skyTop, k);
-      this.gradientColors.setXYZ(r * 2, this.tmpA.r, this.tmpA.g, this.tmpA.b);
-      this.gradientColors.setXYZ(r * 2 + 1, this.tmpA.r, this.tmpA.g, this.tmpA.b);
-    });
-    this.gradientColors.needsUpdate = true;
+    // gradiente: cada linha mistura horizonte e topo; só reenvia o buffer quando alguma cor mudou
+    const colors = this.gradientColors.array as Float32Array;
+    let changed = false;
+    for (let r = 0; r < SKY_STOPS.length; r++) {
+      const stop = SKY_STOPS[r] as readonly [number, number];
+      this.tmpA.copy(p.skyHorizon).lerp(p.skyTop, stop[1]);
+      const i = r * 6;
+      const cr = Math.fround(this.tmpA.r);
+      const cg = Math.fround(this.tmpA.g);
+      const cb = Math.fround(this.tmpA.b);
+      if (
+        colors[i] !== cr ||
+        colors[i + 1] !== cg ||
+        colors[i + 2] !== cb ||
+        colors[i + 3] !== cr ||
+        colors[i + 4] !== cg ||
+        colors[i + 5] !== cb
+      ) {
+        this.gradientColors.setXYZ(r * 2, this.tmpA.r, this.tmpA.g, this.tmpA.b);
+        this.gradientColors.setXYZ(r * 2 + 1, this.tmpA.r, this.tmpA.g, this.tmpA.b);
+        changed = true;
+      }
+    }
+    if (changed) this.gradientColors.needsUpdate = true;
     this.gradient.position.x = camX;
 
     // sol: um pouco acima do horizonte, à direita

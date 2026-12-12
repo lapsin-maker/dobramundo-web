@@ -122,6 +122,12 @@ export class CalibrationView {
   private readonly status: HTMLElement;
   private readonly fill: HTMLElement;
   private readonly bar: HTMLElement;
+  // Últimos valores escritos: o quadro sem mudança não mexe no DOM.
+  private lastSegment: Segment | null = null;
+  private lastPercent = -1;
+  private lastPhase = "";
+  private lastVisible: boolean | null = null;
+  private lastProgress = Number.NaN;
 
   constructor(onCancel: () => void) {
     this.control = h("p", { class: "calibracao__controle" });
@@ -160,19 +166,38 @@ export class CalibrationView {
 
   show(visible: boolean): void {
     this.el.hidden = !visible;
-    if (visible) this.cancelButton.focus();
+    if (visible) {
+      this.preview.invalidate();
+      this.cancelButton.focus();
+    }
   }
 
   update(model: CalibrationModel): void {
     const { segment, phase, progress } = model;
-    setText(this.control, `Controle: ${segment.label}`);
-    setText(this.hint, segment.hint);
+    const segmentChanged = segment !== this.lastSegment;
+    if (segmentChanged) {
+      this.lastSegment = segment;
+      setText(this.control, `Controle: ${segment.label}`);
+      setText(this.hint, segment.hint);
+    }
     this.preview.draw(model.video, model.landmarks, segment, model.visible);
     const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100);
-    this.fill.style.width = `${percent}%`;
-    this.bar.setAttribute("aria-valuenow", String(percent));
-    this.el.dataset["fase"] = phase;
-    this.el.dataset["visivel"] = String(model.visible);
+    if (percent !== this.lastPercent) {
+      this.lastPercent = percent;
+      this.fill.style.width = `${percent}%`;
+      this.bar.setAttribute("aria-valuenow", String(percent));
+    }
+    const statusChanged =
+      segmentChanged ||
+      phase !== this.lastPhase ||
+      model.visible !== this.lastVisible ||
+      !Object.is(progress, this.lastProgress);
+    if (phase !== this.lastPhase) this.el.dataset["fase"] = phase;
+    if (model.visible !== this.lastVisible) this.el.dataset["visivel"] = String(model.visible);
+    this.lastPhase = phase;
+    this.lastVisible = model.visible;
+    this.lastProgress = progress;
+    if (!statusChanged) return;
     if (phase === "abrindo") {
       setText(this.status, "Abrindo a câmera…");
     } else if (phase === "pronto") {

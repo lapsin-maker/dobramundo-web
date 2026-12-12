@@ -27,7 +27,8 @@ import { PilotView } from "../ui/menus/piloto";
 import { PreparationView } from "../ui/menus/preparacao";
 import { AimPracticeView } from "../ui/menus/treinoMira";
 import { VillageView } from "../ui/menus/vila";
-import { hudModel } from "../ui/hud";
+import { emptyHudModel, hudModel } from "../ui/hud";
+import type { HudModel } from "../ui/hud";
 import { resultModel } from "../ui/result";
 import type { ResultExtra } from "../ui/result";
 import { HudView, PAUSE_HINT, PAUSE_HINT_BODY, PauseView, ResultView } from "../ui/screens";
@@ -152,6 +153,8 @@ export class Game implements MenuHost {
   private readonly cursorView = new DwellCursorView();
   private readonly hub: BodyHub;
   private readonly dwell = new DwellMenu();
+  private readonly hudModels: [HudModel, HudModel] = [emptyHudModel(), emptyHudModel()];
+  private hudFlip = false;
   private readonly governor = new QualityGovernor();
   private readonly toast = h("div", { class: "aviso-global", role: "status", "aria-live": "polite", hidden: true });
   private readonly profilesView: ProfilesView;
@@ -179,7 +182,11 @@ export class Game implements MenuHost {
   private cameraToken = 0;
   private readyFor = 0;
   private mouseMovedAt = Number.NEGATIVE_INFINITY;
-  private dwellButtons: HTMLButtonElement[] = [];
+  private readonly dwellButtons: HTMLButtonElement[] = [];
+  private readonly dwellRects: DwellButton[] = [];
+  /** Texto da pausa por ausência e as entradas que o geraram. */
+  private absenceKey = Number.NaN;
+  private absenceCache = "";
   private dwellTarget: HTMLButtonElement | null = null;
   /** Bioma do voo e da vitrine: o escolhido no mapa (começa na Amazônia). */
   biomeKey: string = BIOME_KEY;
@@ -1072,7 +1079,12 @@ export class Game implements MenuHost {
   private absenceText(): string {
     const body = this.hub.body;
     if (body === null || body.calibrated || !body.visible) return "Volte para a frente da câmera";
-    return `Fique parado para calibrar de novo (${Math.round(body.progress * 100)}%)`;
+    const percent = Math.round(body.progress * 100);
+    if (percent !== this.absenceKey) {
+      this.absenceKey = percent;
+      this.absenceCache = `Fique parado para calibrar de novo (${percent}%)`;
+    }
+    return this.absenceCache;
   }
 
   /** A câmera parou (cabo, permissão retirada): segue com teclado e mouse. */
@@ -1129,18 +1141,28 @@ export class Game implements MenuHost {
       return;
     }
     const seconds = this.dwellSeconds();
-    const buttons: DwellButton[] = [];
-    this.dwellButtons = [];
-    for (const button of scope.querySelectorAll("button")) {
+    // Retângulos lidos a cada quadro (botões se movem nas animações); objetos e chaves reaproveitados.
+    const buttons = this.dwellRects;
+    const elements = this.dwellButtons;
+    let count = 0;
+    for (const button of scope.getElementsByTagName("button")) {
       const rect = button.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue;
-      buttons.push({
-        key: String(this.dwellButtons.length),
-        rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
-        enabled: !button.disabled,
-      });
-      this.dwellButtons.push(button);
+      let entry = buttons[count];
+      if (entry === undefined) {
+        entry = { key: String(count), rect: { x: 0, y: 0, w: 0, h: 0 }, enabled: true };
+        buttons.push(entry);
+      }
+      entry.rect.x = rect.left;
+      entry.rect.y = rect.top;
+      entry.rect.w = rect.width;
+      entry.rect.h = rect.height;
+      entry.enabled = !button.disabled;
+      elements[count] = button;
+      count += 1;
     }
+    buttons.length = count;
+    elements.length = count;
     const hit = this.dwell.update(dt, pointer, buttons, seconds);
     const hover = this.dwell.hover === null ? null : (this.dwellButtons[Number(this.dwell.hover)] ?? null);
     this.setDwellTarget(this.dwell.armed ? hover : null);
@@ -1172,7 +1194,9 @@ export class Game implements MenuHost {
       this.tremor -= dt;
       if (this.tremor <= 0) this.el.canvas.classList.remove("tremor");
     }
-    this.hud.update(hudModel(session.run));
+    // Dois modelos alternados: o HudView compara o novo com o anterior.
+    this.hudFlip = !this.hudFlip;
+    this.hud.update(hudModel(session.run, this.hudFlip ? this.hudModels[0] : this.hudModels[1]));
     this.hud.syncBanners(session.banners.items);
     if (session.run.finished) this.endFlight();
   }

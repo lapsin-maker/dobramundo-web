@@ -121,6 +121,8 @@ export class PencilPost {
   private readonly size = new Vector2();
   private pixelRatio = 1;
   private edgeWidthCss = 1;
+  /** O alvo foi liberado (passe desligado) e ainda não voltou a ser usado. */
+  private released = false;
 
   constructor(
     private readonly renderer: WebGLRenderer,
@@ -177,11 +179,38 @@ export class PencilPost {
     this.uniforms.edgeWidth.value = Math.max(1, this.edgeWidthCss * this.pixelRatio);
   }
 
+  /**
+   * Libera a memória de vídeo do alvo enquanto o passe está desligado; o three refaz o alvo,
+   * com o mesmo tamanho e formato, no próximo uso.
+   */
+  release(): void {
+    if (this.released) return;
+    this.released = true;
+    this.target.dispose();
+  }
+
+  /**
+   * Prepara os programas da cena para o alvo do passe e o do próprio passe para a tela, sem
+   * desenhar nada. Devolve o pedido assíncrono do three (programas prontos para uso).
+   */
+  compile(scene: Scene, camera: Camera): Promise<unknown> {
+    const renderer = this.renderer;
+    const previous = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.target);
+    try {
+      renderer.compile(scene, camera);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+    return renderer.compileAsync(this.scene, this.camera);
+  }
+
   /** Acompanha o tamanho do buffer de desenho do renderizador. */
   sync(): void {
     this.renderer.getDrawingBufferSize(this.size);
     const w = Math.max(1, Math.floor(this.size.x));
     const h = Math.max(1, Math.floor(this.size.y));
+    this.released = false;
     this.pixelRatio = this.renderer.getPixelRatio();
     if (w !== this.target.width || h !== this.target.height) {
       this.target.setSize(w, h);

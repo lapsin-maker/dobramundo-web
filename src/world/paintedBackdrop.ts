@@ -11,7 +11,6 @@ import {
   PlaneGeometry,
   ShaderMaterial,
   SRGBColorSpace,
-  TextureLoader,
   Uniform,
   UniformsLib,
   UniformsUtils,
@@ -22,7 +21,8 @@ import { CAMERA_HEIGHT, FOG_END, HEIGHT, HORIZON_Y, WIDTH } from "../rules/confi
 import { clamp } from "../rules/util";
 import { CAMERA_FAR } from "./coords";
 import type { CameraSetup } from "./coords";
-import { paintedStageMix } from "./paintedRoute";
+import { loadDecodedTexture } from "./paintedGround";
+import { paintedStageMixInto } from "./paintedRoute";
 
 /** Tamanho das pinturas (1132 x 650): 16 px de folga de cada lado para o leve deslize. */
 export const PAINTING_WIDTH = WIDTH + 32;
@@ -114,10 +114,15 @@ export class PaintedBackdrop {
   private readonly pending = new Map<string, Promise<void>>();
   private readonly failed = new Set<string>();
   private disposed = false;
+  private readonly mix: [number, number, number] = [0, 0, 0];
+  /** Nomes das pinturas por bioma (três estágios e a brisa), montados uma vez. */
+  private readonly names = new Map<string, { stages: string[]; breeze: string }>();
+  /** Entradas da última escrita dos uniformes de enquadramento (só mudam com a tela ou o bioma). */
+  private readonly framed = { width: NaN, height: NaN, horizonPx: NaN, focalPx: NaN, biome: "" };
 
   constructor(
     private readonly baseUrl: string = `${import.meta.env.BASE_URL}art/voo/`,
-    private readonly loader: (url: string) => Promise<Texture> = (url) => new TextureLoader().loadAsync(url),
+    private readonly loader: (url: string) => Promise<Texture> = loadDecodedTexture,
   ) {
     this.material = new ShaderMaterial({
       vertexShader: VERTEX,
@@ -133,15 +138,25 @@ export class PaintedBackdrop {
     this.mesh.visible = false;
   }
 
+  private namesFor(biome: string): { stages: string[]; breeze: string } {
+    let names = this.names.get(biome);
+    if (names === undefined) {
+      names = { stages: [0, 1, 2].map((stage) => `fundo_${biome}_${stage}`), breeze: `fundo_${biome}_brisa` };
+      this.names.set(biome, names);
+    }
+    return names;
+  }
+
   /** Carrega as três pinturas do bioma; nunca rejeita (sem elas, o voo fica no céu desenhado). */
   ensure(biome: string): Promise<void> {
-    const paintings = [0, 1, 2].map((stage) => this.one(`fundo_${biome}_${stage}`));
-    paintings.push(this.one(`fundo_${biome}_brisa`));
+    const names = this.namesFor(biome);
+    const paintings = names.stages.map((name) => this.one(name));
+    paintings.push(this.one(names.breeze));
     return Promise.all(paintings).then(() => undefined);
   }
 
   ready(biome: string): boolean {
-    return [0, 1, 2].every((stage) => this.textures.has(`fundo_${biome}_${stage}`));
+    return this.namesFor(biome).stages.every((name) => this.textures.has(name));
   }
 
   private one(name: string): Promise<void> {
@@ -172,9 +187,13 @@ export class PaintedBackdrop {
 
   /** Escolhe as pinturas do estágio e posiciona; devolve false se ainda não há pintura para mostrar. */
   update(setup: CameraSetup, biome: string, visual: number, camX: number, distance: number, reduced: boolean): boolean {
-    const [a, b, progress] = paintedStageMix(visual);
-    const ta = this.textures.get(`fundo_${biome}_${a}`);
-    const tb = this.textures.get(`fundo_${biome}_${b}`);
+    const mix = paintedStageMixInto(visual, this.mix);
+    const a = mix[0];
+    const b = mix[1];
+    const progress = mix[2];
+    const names = this.namesFor(biome);
+    const ta = this.textures.get(names.stages[a] as string);
+    const tb = this.textures.get(names.stages[b] as string);
     if (ta === undefined || tb === undefined) {
       this.mesh.visible = false;
       return false;
@@ -182,19 +201,33 @@ export class PaintedBackdrop {
     const u = this.uniforms;
     u.tA.value = ta;
     u.tB.value = tb;
-    const breeze = this.textures.get(`fundo_${biome}_brisa`);
+    const breeze = this.textures.get(names.breeze);
     u.tBreeze.value = breeze ?? null;
     u.hasBreeze.value = breeze !== undefined;
     u.drift.value = reduced ? 0 : Math.sin(distance / 2300) * 9;
     u.stage.value = a;
     u.progress.value = a === b ? 0 : progress;
-    const ground = CAMERA_HEIGHT * setup.focalPx;
-    u.skyLimit.value.set((setup.horizonPx + ground / FOG_END) / setup.height, setup.horizonPx + ground / CAMERA_FAR);
-    // A linha d'água de Manaus está mais baixa na ilustração do que a ponte do São Francisco.
-    u.refHorizon.value = biome === "amazonia" ? 237 : HORIZON_Y;
-    u.screen.value.set(setup.width, setup.height);
-    u.horizon.value = setup.horizonPx;
-    u.k.value = backdropScale(setup);
+    const framed = this.framed;
+    if (
+      framed.width !== setup.width ||
+      framed.height !== setup.height ||
+      framed.horizonPx !== setup.horizonPx ||
+      framed.focalPx !== setup.focalPx ||
+      framed.biome !== biome
+    ) {
+      framed.width = setup.width;
+      framed.height = setup.height;
+      framed.horizonPx = setup.horizonPx;
+      framed.focalPx = setup.focalPx;
+      framed.biome = biome;
+      const ground = CAMERA_HEIGHT * setup.focalPx;
+      u.skyLimit.value.set((setup.horizonPx + ground / FOG_END) / setup.height, setup.horizonPx + ground / CAMERA_FAR);
+      // A linha d'água de Manaus está mais baixa na ilustração do que a ponte do São Francisco.
+      u.refHorizon.value = biome === "amazonia" ? 237 : HORIZON_Y;
+      u.screen.value.set(setup.width, setup.height);
+      u.horizon.value = setup.horizonPx;
+      u.k.value = backdropScale(setup);
+    }
     u.shift.value = backdropShift(camX, distance, reduced);
     this.mesh.visible = true;
     return true;

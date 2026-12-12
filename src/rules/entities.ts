@@ -7,13 +7,24 @@ import type { Color } from "./util";
 /** Caixa de colisão no mundo 3D (x lateral, y altura, z profundidade). */
 export class Hitbox {
   constructor(
-    readonly xMin: number,
-    readonly xMax: number,
-    readonly yMin: number,
-    readonly yMax: number,
-    readonly zMin: number,
-    readonly zMax: number,
+    public xMin: number,
+    public xMax: number,
+    public yMin: number,
+    public yMax: number,
+    public zMin: number,
+    public zMax: number,
   ) {}
+
+  /** Regrava os limites sem alocar (caixas de rascunho do passo). */
+  set(xMin: number, xMax: number, yMin: number, yMax: number, zMin: number, zMax: number): this {
+    this.xMin = xMin;
+    this.xMax = xMax;
+    this.yMin = yMin;
+    this.yMax = yMax;
+    this.zMin = zMin;
+    this.zMax = zMax;
+    return this;
+  }
 
   intersects(other: Hitbox): boolean {
     return (
@@ -98,11 +109,16 @@ export class FloatingText {
 }
 
 export function entityHitbox(entity: Entity): Hitbox {
+  return entityHitboxInto(entity, new Hitbox(0, 0, 0, 0, 0, 0));
+}
+
+/** Mesma caixa de `entityHitbox`, gravada em `out`. */
+export function entityHitboxInto(entity: Entity, out: Hitbox): Hitbox {
   const x = entity.x;
   const spec = entity.spec;
   if (spec !== null) {
-    return new Hitbox(x - spec.width / 2, x + spec.width / 2, spec.yMin, spec.yMax, entity.z - 16.0, entity.z + 16.0);
+    return out.set(x - spec.width / 2, x + spec.width / 2, spec.yMin, spec.yMax, entity.z - 16.0, entity.z + 16.0);
   }
   const r = entity.kind === "waste" ? 30.0 : 28.0;
-  return new Hitbox(x - r, x + r, entity.y - r, entity.y + r, entity.z - 18.0, entity.z + 18.0);
+  return out.set(x - r, x + r, entity.y - r, entity.y + r, entity.z - 18.0, entity.z + 18.0);
 }

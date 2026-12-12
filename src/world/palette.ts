@@ -60,6 +60,14 @@ export function createPalette(): ScenePalette {
 
 const scratch = new Color();
 
+/** Sol e luz: [na fumaça, no céu limpo]; chão do hemisfério: [poluído, limpo]. */
+const SUN_HAZY: Rgb = [255, 150, 70];
+const SUN_CLEAR: Rgb = [255, 236, 160];
+const LIGHT_HAZY: Rgb = [255, 214, 170];
+const LIGHT_CLEAR: Rgb = [255, 244, 224];
+const HEMI_GROUND_HAZY: Rgb = [90, 80, 70];
+const HEMI_GROUND_CLEAR: Rgb = [150, 140, 100];
+
 /** Tons das silhuetas distantes: [ar poluído, ar limpo] para floresta/mata, cidade e torres solarpunk. */
 export interface FarTheme {
   forest: readonly [Rgb, Rgb];
@@ -153,10 +161,10 @@ export function computePalette(
 
   // sol: apagado e alaranjado na fumaça, amarelo claro no céu limpo
   out.sunStrength = 0.35 + 0.65 * clarity;
-  mixInto(out.sun, [255, 150, 70], [255, 236, 160], clarity);
-  mixInto(out.light, [255, 214, 170], [255, 244, 224], clarity);
+  mixInto(out.sun, SUN_HAZY, SUN_CLEAR, clarity);
+  mixInto(out.light, LIGHT_HAZY, LIGHT_CLEAR, clarity);
   out.hemiSky.copy(out.skyTop).lerp(scratch.set(0xffffff), 0.45);
-  mixInto(out.hemiGround, [90, 80, 70], [150, 140, 100], clarity);
+  mixInto(out.hemiGround, HEMI_GROUND_HAZY, HEMI_GROUND_CLEAR, clarity);
   out.hemiGround.lerp(out.bank, 0.4);
 
   // silhuetas: floresta verde-azulada, cidade cinza, torres solarpunk claras

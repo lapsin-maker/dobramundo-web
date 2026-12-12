@@ -138,12 +138,20 @@ interface StageLists {
   greenMargin: Specs;
   solarMid: Specs;
   solarMargin: Specs;
+  /** O marco do bioma como lista de uma peça. */
+  landmark: Specs;
 }
 
+const NO_TAGS: readonly string[] = [];
 const listCache = new Map<string, StageLists>();
+/** Atalho por identidade (bioma, array de tags), sem montar a chave de texto a cada quadro. */
+const listsByTags = new WeakMap<Biome, WeakMap<readonly string[], StageLists>>();
 
 /** Listas dos três estágios do bioma, já inclinadas pelo tema (calculadas uma vez por bioma e tema). */
-export function stageLists(biome: Biome, tags: readonly string[] = []): StageLists {
+export function stageLists(biome: Biome, tags: readonly string[] = NO_TAGS): StageLists {
+  let byTags = listsByTags.get(biome);
+  const known = byTags?.get(tags);
+  if (known !== undefined) return known;
   const key = `${biome.key}|${tags.join(",")}`;
   let lists = listCache.get(key);
   if (lists === undefined) {
@@ -154,10 +162,33 @@ export function stageLists(biome: Biome, tags: readonly string[] = []): StageLis
       greenMargin: themeSpecs(biome.greenMargin, "green", tags, biome),
       solarMid: themeSpecs([...biome.solarMid, ...SOLAR_EXTRA_MID], "solar", tags, biome),
       solarMargin: themeSpecs([...biome.solarMargin, ...SOLAR_EXTRA_MARGIN], "solar", tags, biome),
+      landmark: [biome.landmark],
     };
     listCache.set(key, lists);
   }
+  if (byTags === undefined) {
+    byTags = new WeakMap();
+    listsByTags.set(biome, byTags);
+  }
+  byTags.set(tags, lists);
   return lists;
+}
+
+/** Grava a peça na posição `n` de `out` (reaproveita o objeto que já estiver lá); devolve o próximo índice. */
+function put(out: Placement[], n: number, spec: Spec | null, row: Row, side: -1 | 1, era: Era, grow: number): number {
+  if (spec === null || grow < 0.04) return n;
+  const item = out[n];
+  if (item === undefined) {
+    out[n] = { model: spec[0], height: spec[1], grow, row, side, era };
+  } else {
+    item.model = spec[0];
+    item.height = spec[1];
+    item.grow = grow;
+    item.row = row;
+    item.side = side;
+    item.era = era;
+  }
+  return n + 1;
 }
 
 /**
@@ -173,35 +204,54 @@ export function segmentPlacements(
   solar: number,
   has: (name: string) => boolean,
   out: Placement[] = [],
-  tags: readonly string[] = [],
+  tags: readonly string[] = NO_TAGS,
 ): Placement[] {
+  segmentPlacementsInto(biome, seg, z, green, solar, has, out, out.length, tags);
+  return out;
+}
+
+/**
+ * Como `segmentPlacements`, mas grava a partir de `start` reaproveitando os objetos de `out` e devolve
+ * o índice após a última peça (o que vem depois em `out` não é tocado nem cortado).
+ */
+export function segmentPlacementsInto(
+  biome: Biome,
+  seg: number,
+  z: number,
+  green: number,
+  solar: number,
+  has: (name: string) => boolean,
+  out: Placement[],
+  start: number,
+  tags: readonly string[] = NO_TAGS,
+): number {
   const lists = stageLists(biome, tags);
   const keep = 1 - solar; // a peça do estágio anterior afunda enquanto a nova cresce
-  const add = (spec: Spec | null, row: Row, side: -1 | 1, era: Era, grow: number): void => {
-    if (spec === null || grow < 0.04) return;
-    out.push({ model: spec[0], height: spec[1], grow, row, side, era });
-  };
+  let n = start;
   const borderZ = z + 50;
-  for (const side of [-1, 1] as const) {
+  for (let s = 0; s < 2; s++) {
+    const side: -1 | 1 = s === 0 ? -1 : 1;
     if ((seg + (side > 0 ? 3 : 0)) % 6 >= 4) continue;
     if (green < 1 && keep > 0) {
-      add(pickPiece(lists.industrialMid, seg, side, has), "mid", side, "industrial", (1 - green) * keep);
+      n = put(out, n, pickPiece(lists.industrialMid, seg, side, has), "mid", side, "industrial", (1 - green) * keep);
     }
     if (green > 0 && keep > 0) {
       const restored = seg % RESTORED_EVERY === RESTORED_REMAINDER;
       const specs = restored ? biome.restored : lists.greenMid;
       const index = restored ? Math.floor(seg / RESTORED_EVERY) + (side > 0 ? 1 : 0) : seg;
-      add(pickPiece(specs, index, side, has), "mid", side, "green", green * keep);
+      n = put(out, n, pickPiece(specs, index, side, has), "mid", side, "green", green * keep);
     }
     if (solar > 0) {
       const landmark = seg % LANDMARK_EVERY === 4 && (Math.floor(seg / LANDMARK_EVERY) + (side > 0 ? 1 : 0)) % 2 === 0;
-      const specs: Specs = landmark ? [biome.landmark] : lists.solarMid;
-      add(pickPiece(specs, seg, side, has), "mid", side, "solar", solar);
+      const specs: Specs = landmark ? lists.landmark : lists.solarMid;
+      n = put(out, n, pickPiece(specs, seg, side, has), "mid", side, "solar", solar);
     }
     if (borderZ > MARGIN_MAX_Z || (seg + (side > 0 ? 1 : 0)) % 2 !== 0 || Math.floor(seg / 2) % 4 === 3) continue;
     // a borda alterna de lado a cada trecho, tem vãos e some ao longe
     if (green < 1 && keep > 0) {
-      add(
+      n = put(
+        out,
+        n,
         pickPiece(lists.industrialMargin, Math.floor(seg / 2), side, has),
         "margin",
         side,
@@ -210,10 +260,20 @@ export function segmentPlacements(
       );
     }
     if (green > 0 && keep > 0) {
-      add(pickPiece(lists.greenMargin, Math.floor(seg / 2) + 3, side, has), "margin", side, "green", green * keep);
+      n = put(
+        out,
+        n,
+        pickPiece(lists.greenMargin, Math.floor(seg / 2) + 3, side, has),
+        "margin",
+        side,
+        "green",
+        green * keep,
+      );
     }
     if (solar > 0) {
-      add(
+      n = put(
+        out,
+        n,
         pickPiece(lists.solarMargin, Math.floor(seg / 2) + (side > 0 ? 3 : 0), side, has),
         "margin",
         side,
@@ -222,5 +282,5 @@ export function segmentPlacements(
       );
     }
   }
-  return out;
+  return n;
 }

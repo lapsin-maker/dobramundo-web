@@ -33,9 +33,15 @@ function showUpdateNotice(worker: ServiceWorker): void {
   document.body.append(notice);
 }
 
+/** Espera o navegador ficar ocioso (ou o prazo): o pré-cache não disputa rede e disco com a abertura do jogo. */
+function whenIdle(task: () => void, deadlineMs = 4000): void {
+  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(task, { timeout: deadlineMs });
+  else window.setTimeout(task, 1000);
+}
+
 export function registerServiceWorker(search: string = window.location.search): void {
   if (!("serviceWorker" in navigator) || !shouldRegister(search, import.meta.env.PROD)) return;
-  window.addEventListener("load", () => {
+  const register = (): void => {
     navigator.serviceWorker
       .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
       .then((registration) => {
@@ -54,5 +60,6 @@ export function registerServiceWorker(search: string = window.location.search): 
       .catch((error: unknown) => {
         console.warn("Service worker não registrou; o jogo segue sem modo offline.", error);
       });
-  });
+  };
+  window.addEventListener("load", () => whenIdle(register));
 }

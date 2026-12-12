@@ -33,10 +33,11 @@ const audio = new AudioEngine();
 audio.watchVisibility();
 
 const title = element<HTMLElement>("capa");
+const canvas = element<HTMLCanvasElement>("mundo");
 
 new Game(
   {
-    canvas: element<HTMLCanvasElement>("mundo"),
+    canvas,
     start: title,
     startButton: element("voar"),
     startError: element("erro-3d"),
@@ -44,7 +45,7 @@ new Game(
   },
   createView,
   params,
-  () => synthetic ?? new WebcamPoseSource(),
+  () => synthetic ?? new WebcamPoseSource(undefined, canvas),
   { repo, audio },
 ).init();
 

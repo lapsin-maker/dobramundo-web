@@ -132,8 +132,21 @@ export function skyCenterPx(
 
 /** Ponto do mundo (x e y do centro) para um pixel de referência no plano de profundidade z. */
 export function skyWorldPoint(camX: number, px: number, py: number, z: number): { x: number; y: number } {
+  return skyWorldPointInto({ x: 0, y: 0 }, camX, px, py, z);
+}
+
+/** Como `skyWorldPoint`, escrevendo em `out` (sem alocar no quadro). */
+export function skyWorldPointInto<T extends { x: number; y: number }>(
+  out: T,
+  camX: number,
+  px: number,
+  py: number,
+  z: number,
+): T {
   const k = z / FOV;
-  return { x: camX + (px - WIDTH / 2) * k, y: CAMERA_HEIGHT - (py - HORIZON_Y) * k };
+  out.x = camX + (px - WIDTH / 2) * k;
+  out.y = CAMERA_HEIGHT - (py - HORIZON_Y) * k;
+  return out;
 }
 
 /** Posição inicial (px) do adorno de índice i entre `count`, como no Python. */

@@ -94,12 +94,11 @@ export class FaunaLayer {
     this.hideAll();
     if (event === null || event.opacity < 0.01) return;
     const height = faunaWorldHeight(event.z);
-    const weights = [1 - event.mix, event.mix] as const;
     for (let i = 0; i < 2; i++) {
       const pose = this.poses[i] as Pose;
       const frame = event.pair[i] as number;
       const texture = this.library.get(FAUNA_FRAMES[frame] as string);
-      const weight = weights[i] as number;
+      const weight = i === 0 ? 1 - event.mix : event.mix;
       if (texture === undefined || weight < 0.01) continue;
       const size = FAUNA_SIZES[frame] as readonly [number, number];
       const width = (height * size[0]) / size[1];

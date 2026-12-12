@@ -9,6 +9,8 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? "/",
   define: { __APP_VERSION__: JSON.stringify(pacote.version) },
   plugins: [pwa()],
+  // Detector de pose num worker de módulo: o loader wasm do MediaPipe é importado dinamicamente lá dentro.
+  worker: { format: "es" },
   build: {
     target: "es2022",
     sourcemap: true,

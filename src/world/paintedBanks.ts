@@ -16,14 +16,14 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   SRGBColorSpace,
-  TextureLoader,
 } from "three";
 import type { Texture } from "three";
 import { NEAR_CLIP_Z, ROAD_WIDTH } from "../rules/config";
 import { clamp, smoothstep } from "../rules/util";
 import { placeShore, shoreMaterial } from "./atmosfera";
 import { InstancePool } from "./instancePool";
-import { PAINTED_HEIGHTS, paintedPlacements, paintedStageBlend } from "./paintedRoute";
+import { loadDecodedTexture } from "./paintedGround";
+import { PAINTED_HEIGHTS, paintedPlacements, paintedStageBlendInto } from "./paintedRoute";
 import type { PaintedPlacement } from "./paintedRoute";
 
 const PIECES = 12;
@@ -73,12 +73,15 @@ export class PaintedBanks {
   private readonly failed = new Set<string>();
   private readonly stages: PaintedPlacement[][] = [[], [], []];
   private readonly opacity = new Color();
+  private readonly blend: [number, number, number] = [0, 0, 0];
+  /** Nomes das peças e da orla por bioma, montados uma vez. */
+  private readonly names = new Map<string, { pieces: string[]; shore: string }>();
   private disposed = false;
 
   constructor(
     private readonly anisotropy: number = 1,
     private readonly baseUrl: string = `${import.meta.env.BASE_URL}art/voo/`,
-    private readonly loader: (url: string) => Promise<Texture> = (url) => new TextureLoader().loadAsync(url),
+    private readonly loader: (url: string) => Promise<Texture> = loadDecodedTexture,
   ) {}
 
   /** Carrega as 12 peças do bioma; nunca rejeita. */
@@ -89,7 +92,7 @@ export class PaintedBanks {
   }
 
   ready(biome: string): boolean {
-    for (let i = 0; i < PIECES; i++) if (!this.pieces.has(bankPieceName(biome, i))) return false;
+    for (const name of this.namesFor(biome).pieces) if (!this.pieces.has(name)) return false;
     return true;
   }
 
@@ -125,16 +128,33 @@ export class PaintedBanks {
     return job;
   }
 
+  private namesFor(biome: string): { pieces: string[]; shore: string } {
+    let names = this.names.get(biome);
+    if (names === undefined) {
+      names = {
+        pieces: Array.from({ length: PIECES }, (_, i) => bankPieceName(biome, i)),
+        shore: `margem_${biome}_orla`,
+      };
+      this.names.set(biome, names);
+    }
+    return names;
+  }
+
   /** Posiciona as peças do quadro; `half` é a meia largura da pista (ou do rio) nesta versão. */
   update(biome: string, distance: number, visual: number, half: number, reduced: boolean): void {
     for (const piece of this.pieces.values()) piece.pool.begin();
     const stages = this.stages;
     for (let s = 0; s < 3; s++) paintedPlacements(distance, s, reduced, biome, stages[s] as PaintedPlacement[]);
     const base = stages[0] as PaintedPlacement[];
-    const shore = reduced ? undefined : this.pieces.get(`margem_${biome}_orla`);
+    const names = this.namesFor(biome);
+    const shore = reduced ? undefined : this.pieces.get(names.shore);
+    const blend = this.blend;
     for (let slot = 0; slot < base.length; slot++) {
       const z = (base[slot] as PaintedPlacement).z;
-      const [a, b, mix] = paintedStageBlend(visual, z);
+      paintedStageBlendInto(visual, z, blend);
+      const a = blend[0];
+      const b = blend[1];
+      const mix = blend[2];
       const old = (stages[a] as PaintedPlacement[])[slot];
       const next = (stages[b] as PaintedPlacement[])[slot];
       if (old === undefined || next === undefined) continue;
@@ -142,19 +162,20 @@ export class PaintedBanks {
         placeShore(shore.pool, old, half, biome === "amazonia", (a + mix) / 2, this.opacity);
       }
       if (a === b || old.index === next.index) {
-        this.place(biome, old, half, 1);
+        this.place(names.pieces, old, half, 1);
       } else {
-        this.place(biome, old, half, 1 - mix);
-        this.place(biome, next, half, mix);
+        this.place(names.pieces, old, half, 1 - mix);
+        this.place(names.pieces, next, half, mix);
       }
     }
     for (const piece of this.pieces.values()) piece.pool.end();
   }
 
-  private place(biome: string, item: PaintedPlacement, half: number, opacity: number): void {
+  private place(names: readonly string[], item: PaintedPlacement, half: number, opacity: number): void {
     const alpha = opacity * nearFade(item.z);
     if (alpha <= 0.01) return;
-    const piece = this.pieces.get(bankPieceName(biome, item.index));
+    const name = names[item.index];
+    const piece = name === undefined ? undefined : this.pieces.get(name);
     if (piece === undefined) return;
     const height = PAINTED_HEIGHTS[item.index] ?? 200;
     const width = height * piece.aspect;
