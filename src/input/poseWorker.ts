@@ -46,9 +46,12 @@ async function init(wasmDir: string, model: string): Promise<void> {
         baseOptions: { modelAssetPath: model, delegate },
       });
     } catch (error) {
+      if (/failed to fetch|networkerror|load failed|importing a module script failed/i.test(String(error))) throw error;
       console.warn("GPU indisponível para o detector de pose; usando a CPU", error);
       delegate = "CPU";
-      landmarker = await PoseLandmarker.createFromOptions(fileset, {
+      // O MediaPipe consome self.ModuleFactory. Outro fragmento reexecuta o módulo sem mudar o arquivo na rede.
+      const cpuFileset = { ...fileset, wasmLoaderPath: `${fileset.wasmLoaderPath}#cpu` };
+      landmarker = await PoseLandmarker.createFromOptions(cpuFileset, {
         ...options,
         baseOptions: { modelAssetPath: model, delegate },
       });

@@ -53,9 +53,7 @@ async function calibrateAndFly(page: Page): Promise<void> {
   await expect.poll(() => estado(page), { timeout: SLOW }).toBe("voo");
 }
 
-test("a preparação do voo deixa escolher o controle: teclado e mouse ou um dos seis segmentos", async ({ page }) => {
-  const errors = await open(page);
-  await irParaPreparacao(page);
+async function controleSelecionado(page: Page, selecionado: string): Promise<void> {
   const grupo = page.getByRole("group", { name: "Como você vai jogar?" });
   const nomes = [
     "Teclado e mouse",
@@ -66,8 +64,201 @@ test("a preparação do voo deixa escolher o controle: teclado e mouse ou um dos
     "Mão direita",
     "Cabeça",
   ];
-  for (const nome of nomes) await expect(grupo.getByRole("button", { name: nome, exact: true })).toBeVisible();
-  await expect(grupo.getByRole("button", { name: "Teclado e mouse" })).toHaveAttribute("aria-pressed", "true");
+  await expect(grupo.getByRole("button")).toHaveCount(nomes.length);
+  for (const nome of nomes) {
+    const botao = grupo.getByRole("button", { name: nome, exact: true });
+    await expect(botao).toBeVisible();
+    await expect(botao).toHaveAttribute("aria-pressed", String(nome === selecionado));
+  }
+}
+
+async function pausarVoo(page: Page) {
+  await irParaPreparacao(page);
+  await page.getByRole("button", { name: "Decolar" }).click();
+  await expect.poll(() => flightTime(page)).toBeGreaterThan(0);
+  const voo = await page.evaluateHandle(() => window.__dobramundo?.run);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => estado(page)).toBe("pausa");
+  const tempo = await flightTime(page);
+
+  async function mesmaPausa(motivo = "manual") {
+    await expect.poll(() => estado(page)).toBe("pausa");
+    await expect(page.getByRole("dialog", { name: "Pausado" })).toBeVisible();
+    expect(await page.evaluate(() => window.__dobramundo?.pausaMotivo)).toBe(motivo);
+    expect(await voo.evaluate((run) => run === window.__dobramundo?.run)).toBe(true);
+    expect(await flightTime(page)).toBe(tempo);
+  }
+
+  async function continuar() {
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect.poll(() => estado(page)).toBe("voo");
+    await expect.poll(() => flightTime(page)).toBeGreaterThan(tempo);
+    expect(await voo.evaluate((run) => run === window.__dobramundo?.run)).toBe(true);
+  }
+
+  await mesmaPausa();
+  return { mesmaPausa, continuar };
+}
+
+async function opcoesDaPausa(page: Page, selecionado = "Teclado e mouse"): Promise<void> {
+  await page.getByRole("button", { name: "Opções", exact: true }).click();
+  await controleSelecionado(page, selecionado);
+  expect(await estado(page)).toBe("pausa");
+}
+
+async function pedirCamera(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Mão direita" }).click();
+  await expect.poll(() => estado(page)).toBe("consentimento");
+  expect(await page.evaluate(() => window.__dobramundo?.corpo)).toBeNull();
+}
+
+test("a pausa guarda as opções e troca de controle sem reiniciar o voo", async ({ page }) => {
+  const errors = await open(page);
+  const primeira = await pausarVoo(page);
+  await opcoesDaPausa(page);
+  const valor = page.getByRole("group", { name: "Sensibilidade" }).locator("output");
+  const antes = await valor.innerText();
+  await page.getByRole("button", { name: "Aumentar Sensibilidade" }).click();
+  await expect(valor).not.toHaveText(antes);
+  const ajustado = await valor.innerText();
+  await page.keyboard.press("Escape");
+  await primeira.mesmaPausa();
+  await opcoesDaPausa(page);
+  await expect(valor).toHaveText(ajustado);
+
+  await pedirCamera(page);
+  await page.getByRole("button", { name: "Usar a câmera" }).click();
+  await expect.poll(() => estado(page)).toBe("calibracao");
+  await pose(page, hand(0.5, 0.5));
+  await primeira.mesmaPausa();
+  expect(await page.evaluate(() => window.__dobramundo?.corpo?.calibrado)).toBe(true);
+  await primeira.continuar();
+  const x = await playerX(page);
+  await pose(page, hand(0.72, 0.5));
+  await expect.poll(() => playerX(page)).toBeGreaterThan(x + 40);
+
+  await page.keyboard.press("Escape");
+  await expect.poll(() => estado(page)).toBe("pausa");
+  const tempo = await flightTime(page);
+  await opcoesDaPausa(page, "Mão direita");
+  await page.getByRole("button", { name: "Mão esquerda" }).click();
+  await expect.poll(() => estado(page)).toBe("calibracao");
+  expect(await page.evaluate(() => window.__dobramundo?.corpo?.calibrado)).toBe(false);
+  await pose(page, { 15: [0.5, 0.5], 17: [0.5, 0.5], 19: [0.5, 0.5] });
+  await expect.poll(() => estado(page)).toBe("pausa");
+  expect(await page.evaluate(() => window.__dobramundo?.corpo?.calibrado)).toBe(true);
+  await opcoesDaPausa(page, "Mão esquerda");
+  await page.getByRole("button", { name: "Teclado e mouse" }).click();
+  await expect(page.getByRole("dialog", { name: "Pausado" })).toBeVisible();
+  expect(await estado(page)).toBe("pausa");
+  expect(await flightTime(page)).toBe(tempo);
+  expect(await page.evaluate(() => window.__dobramundo?.corpo)).toBeNull();
+  await expect(page.locator(".camera-mini")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("recusar a câmera ou cancelar a calibração mantém o voo pausado no teclado", async ({ page }) => {
+  const errors = await open(page);
+  const voo = await pausarVoo(page);
+  for (const calibrar of [false, true]) {
+    await opcoesDaPausa(page);
+    await pedirCamera(page);
+    if (calibrar) {
+      await page.getByRole("button", { name: "Usar a câmera" }).click();
+      await expect.poll(() => estado(page)).toBe("calibracao");
+    }
+    await page.getByRole("button", { name: "Jogar sem câmera" }).click();
+    await voo.mesmaPausa();
+    expect(await page.evaluate(() => window.__dobramundo?.corpo)).toBeNull();
+  }
+  await opcoesDaPausa(page);
+  await page.keyboard.press("Escape");
+  await voo.continuar();
+  expect(errors).toEqual([]);
+});
+
+test("permissão negada na pausa explica o bloqueio e deixa continuar o mesmo voo pelo teclado", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Permissão negada", "NotAllowedError");
+    };
+  });
+  const errors = await open(page, `teste=1&semente=7&qualidade=media&${PILOTO_PRONTO}`);
+  const voo = await pausarVoo(page);
+  await opcoesDaPausa(page);
+  await pedirCamera(page);
+  await page.getByRole("button", { name: "Usar a câmera" }).click();
+  await voo.mesmaPausa("camera");
+  await expect(page.getByRole("dialog", { name: "Pausado" })).toContainText("A câmera está bloqueada");
+  expect(await page.evaluate(() => window.__dobramundo?.corpo)).toBeNull();
+  await opcoesDaPausa(page);
+  await page.keyboard.press("Escape");
+  await voo.continuar();
+  const x = await playerX(page);
+  await page.keyboard.down("ArrowRight");
+  await expect.poll(() => playerX(page)).toBeGreaterThan(x + 5);
+  await page.keyboard.up("ArrowRight");
+  expect(errors).toEqual([]);
+});
+
+test("Esc cancela uma permissão pendente e a câmera que chega depois é desligada", async ({ page }) => {
+  const errors = await open(page, `teste=1&qualidade=media&${PILOTO_PRONTO}`);
+  const voo = await pausarVoo(page);
+  const pendente = await page.evaluateHandle(() => {
+    const stream = document.createElement("canvas").captureStream();
+    let permitir!: (stream: MediaStream) => void;
+    const pedido = new Promise<MediaStream>((resolve) => {
+      permitir = resolve;
+    });
+    let solicitado = false;
+    navigator.mediaDevices.getUserMedia = () => {
+      solicitado = true;
+      return pedido;
+    };
+    return { solicitado: () => solicitado, permitir: () => permitir(stream), track: stream.getVideoTracks()[0] };
+  });
+  await opcoesDaPausa(page);
+  await pedirCamera(page);
+  await page.getByRole("button", { name: "Usar a câmera" }).click();
+  await expect.poll(() => pendente.evaluate((p) => p.solicitado())).toBe(true);
+  await page.keyboard.press("Escape");
+  await voo.mesmaPausa();
+  await voo.continuar();
+  await pendente.evaluate((p) => p.permitir());
+  await expect.poll(() => pendente.evaluate((p) => p.track?.readyState)).toBe("ended");
+  expect(await estado(page)).toBe("voo");
+  expect(await page.evaluate(() => window.__dobramundo?.corpo)).toBeNull();
+  await expect(page.locator("video")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a volta do corpo não retoma o voo no meio das opções", async ({ page }) => {
+  const errors = await open(page);
+  await calibrateAndFly(page);
+  await pose(page, null);
+  await expect.poll(() => estado(page)).toBe("pausa");
+  const tempo = await flightTime(page);
+  await opcoesDaPausa(page, "Mão direita");
+  await page.getByRole("tab", { name: "Som e imagem" }).click();
+  await pose(page, hand(0.5, 0.5));
+  await expect
+    .poll(() => page.evaluate(() => window.__dobramundo?.corpo?.calibrado && window.__dobramundo.corpo.visivel))
+    .toBe(true);
+  await page.keyboard.press("p");
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Voltar à pausa" }).click();
+  expect(await flightTime(page)).toBe(tempo);
+  expect(await page.evaluate(() => window.__dobramundo?.pausaMotivo)).toBe("manual");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => flightTime(page)).toBeGreaterThan(tempo);
+  expect(errors).toEqual([]);
+});
+
+test("a preparação do voo deixa escolher o controle: teclado e mouse ou um dos seis segmentos", async ({ page }) => {
+  const errors = await open(page);
+  await irParaPreparacao(page);
+  await controleSelecionado(page, "Teclado e mouse");
+  const grupo = page.getByRole("group", { name: "Como você vai jogar?" });
   const cabeca = grupo.getByRole("button", { name: "Cabeça" });
   await cabeca.click();
   await expect(cabeca).toHaveAttribute("aria-pressed", "true");

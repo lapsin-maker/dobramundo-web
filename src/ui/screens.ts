@@ -178,17 +178,19 @@ export class HudView {
 }
 
 export const PAUSE_HINT = "Aperte P ou Esc para continuar.";
-export const PAUSE_HINT_BODY = "Aperte P ou Esc, ou fique parado sobre o botão por 2 segundos.";
+export const PAUSE_HINT_BODY = "Aperte P ou Esc, ou mantenha o cursor sobre o botão até o anel se completar.";
 
 export class PauseView {
   readonly el: HTMLElement;
   readonly resumeButton: HTMLButtonElement;
   private readonly hint: HTMLElement;
 
-  constructor(onResume: () => void, onQuit: () => void) {
+  constructor(onResume: () => void, onQuit: () => void, onOptions: () => void) {
     this.resumeButton = h("button", { class: "botao", type: "button" }, UI.continuar);
+    const options = h("button", { class: "botao botao--sec", type: "button" }, "Opções");
     const quit = h("button", { class: "botao botao--sec", type: "button" }, UI.encerrar);
     this.resumeButton.addEventListener("click", onResume);
+    options.addEventListener("click", onOptions);
     quit.addEventListener("click", onQuit);
     this.hint = h("p", { class: "painel__dica", id: "pausa-dica", role: "status", "aria-live": "polite" }, PAUSE_HINT);
     this.el = h(
@@ -198,7 +200,7 @@ export class PauseView {
         role: "dialog",
         "aria-modal": "true",
         "aria-labelledby": "pausa-titulo",
-        "aria-describedby": "pausa-dica",
+        "aria-describedby": "pausa-dica pausa-opcoes",
         hidden: true,
       },
       h(
@@ -206,7 +208,12 @@ export class PauseView {
         { class: "painel" },
         h("h2", { id: "pausa-titulo" }, icon(PAUSE_PATH, "voo__pausa-icone"), UI.pausado),
         this.hint,
-        h("div", { class: "painel__botoes" }, this.resumeButton, quit),
+        h(
+          "p",
+          { class: "painel__dica", id: "pausa-opcoes" },
+          "Em Opções, você pode trocar o controle sem perder o voo.",
+        ),
+        h("div", { class: "painel__botoes" }, this.resumeButton, options, quit),
       ),
     );
   }

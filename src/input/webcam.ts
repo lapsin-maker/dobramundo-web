@@ -71,9 +71,26 @@ function poseDelegate(canvas?: HTMLCanvasElement): "GPU" | "CPU" {
     : "GPU";
 }
 
-async function createLandmarker(delegate: "GPU" | "CPU"): Promise<PoseLandmarker> {
+function modelErrorMessage(error: unknown): string {
+  if (/failed to fetch model:.* \(4\d\d\)/i.test(String(error))) {
+    return "O modelo de pose não está disponível no site. Atualize a página ou jogue com teclado e mouse.";
+  }
+  if (
+    (error instanceof Event && error.type === "error") ||
+    /failed to fetch|networkerror|load failed|importing a module script failed|loading chunk|mime type/i.test(
+      String(error),
+    )
+  ) {
+    return "Não foi possível baixar o detector de pose. Confira a conexão e recarregue a página.";
+  }
+  return MSG_MODEL;
+}
+
+async function createLandmarker(delegate: "GPU" | "CPU", signal: AbortSignal): Promise<PoseLandmarker> {
   const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
+  signal.throwIfAborted();
   const fileset = await FilesetResolver.forVisionTasks(WASM_DIR_URL);
+  signal.throwIfAborted();
   const options = {
     runningMode: "VIDEO" as const,
     numPoses: 1,
@@ -87,7 +104,7 @@ async function createLandmarker(delegate: "GPU" | "CPU"): Promise<PoseLandmarker
       baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate },
     });
   } catch (error) {
-    if (delegate === "CPU") throw error;
+    if (signal.aborted || delegate === "CPU" || modelErrorMessage(error) !== MSG_MODEL) throw error;
     console.warn("GPU indisponível para o detector de pose; usando a CPU", error);
     return await PoseLandmarker.createFromOptions(fileset, {
       ...options,
@@ -118,7 +135,7 @@ function post(worker: Worker, message: PoseWorkerIn, transfer: Transferable[] = 
 }
 
 /** Abre o detector no worker; resolve null se o worker não sobe (aí o detector roda na thread principal). */
-function createPoseWorker(): Promise<Worker | null> {
+function createPoseWorker(signal: AbortSignal): Promise<Worker | null> {
   let worker: Worker;
   try {
     worker = new Worker(new URL("./poseWorker.ts", import.meta.url), { type: "module" });
@@ -127,7 +144,12 @@ function createPoseWorker(): Promise<Worker | null> {
     return Promise.resolve(null);
   }
   return new Promise((resolve) => {
+    const cancel = (): void => give(false);
+    const timeout = setTimeout(() => give(false, "Tempo de abertura esgotado"), 30_000);
+    signal.addEventListener("abort", cancel, { once: true });
     const give = (ok: boolean, reason?: unknown): void => {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", cancel);
       worker.onmessage = null;
       worker.onerror = null;
       worker.onmessageerror = null;
@@ -135,7 +157,7 @@ function createPoseWorker(): Promise<Worker | null> {
         resolve(worker);
         return;
       }
-      console.warn("Detector de pose no worker indisponível; usando a thread principal", reason);
+      if (!signal.aborted) console.warn("Detector de pose no worker indisponível; usando a thread principal", reason);
       worker.terminate();
       resolve(null);
     };
@@ -187,8 +209,8 @@ export class WebcamPoseSource implements CameraSource {
   private landmarks: readonly Landmark[] | null = null;
   private capturedAt: number | null = null;
   private active = false;
-  private starting = false;
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private session: AbortController | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private lastInference = Number.NEGATIVE_INFINITY;
   private lastTimestampMs = 0;
 
@@ -202,71 +224,87 @@ export class WebcamPoseSource implements CameraSource {
   }
 
   async start(): Promise<void> {
-    if (this.active || this.starting) return;
-    this.starting = true;
+    if (this.session !== null) return;
+    const session = new AbortController();
+    this.session = session;
+    const { signal } = session;
     this.error = null;
     try {
       if (typeof navigator === "undefined" || navigator.mediaDevices?.getUserMedia === undefined) {
         throw new CameraError(MSG_INSECURE);
       }
+      let stream: MediaStream;
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
           audio: false,
         });
       } catch (error) {
         throw new CameraError(cameraErrorMessage(error));
       }
-      const video = createVideo(this.stream);
-      this.video = video;
-      for (const track of this.stream.getVideoTracks()) {
-        track.addEventListener("ended", () =>
-          this.fail("A câmera parou de enviar imagem. Confira o cabo ou jogue com teclado e mouse."),
-        );
+      if (signal.aborted) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
+      this.stream = stream;
+      const video = createVideo(stream);
+      this.video = video;
+      const cameraStopped = (): void => {
+        if (!signal.aborted) this.fail("A câmera parou de enviar imagem. Confira o cabo ou jogue com teclado e mouse.");
+      };
+      video.addEventListener("error", cameraStopped, { signal });
+      for (const track of stream.getVideoTracks()) track.addEventListener("ended", cameraStopped, { signal });
       try {
         await video.play();
       } catch (error) {
         throw new CameraError(cameraErrorMessage(error));
       }
+      signal.throwIfAborted();
       const delegate = poseDelegate(this.canvas);
       // Em WebGL por software, o desenho precisa esperar a detecção para a pose não chegar vencida.
-      const worker = delegate === "GPU" && workerSupported() ? await createPoseWorker() : null;
+      const worker = delegate === "GPU" && workerSupported() ? await createPoseWorker(signal) : null;
+      if (signal.aborted) {
+        worker?.terminate();
+        throw signal.reason;
+      }
       if (worker !== null) {
-        if (this.stream === null) {
-          worker.terminate(); // stop() chamado durante a abertura
-          return;
-        }
         this.attachWorker(worker);
       } else {
         let landmarker: PoseLandmarker;
         try {
-          landmarker = await createLandmarker(delegate);
+          landmarker = await createLandmarker(delegate, signal);
         } catch (error) {
+          signal.throwIfAborted();
           console.warn("Não foi possível criar o detector de pose", error);
-          throw new CameraError(MSG_MODEL);
+          throw new CameraError(modelErrorMessage(error));
         }
-        if (this.stream === null) {
-          landmarker.close(); // stop() chamado durante a abertura
-          return;
+        if (signal.aborted) {
+          landmarker.close();
+          throw signal.reason;
         }
         this.landmarker = landmarker;
       }
       this.active = true;
       this.schedule();
     } catch (error) {
+      if (signal.aborted) {
+        if (signal.reason instanceof CameraError) throw signal.reason;
+        return;
+      }
       const message = error instanceof CameraError ? error.message : MSG_OTHER;
       this.fail(message);
       throw error instanceof CameraError ? error : new CameraError(message);
-    } finally {
-      this.starting = false;
     }
   }
 
   stop(): void {
     this.active = false;
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = null;
+    this.session?.abort(this.error === null ? undefined : new CameraError(this.error));
+    this.session = null;
+    this.landmarks = null;
+    this.capturedAt = null;
+    clearTimeout(this.timer);
+    this.timer = undefined;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
     if (this.video !== null) {
@@ -295,14 +333,14 @@ export class WebcamPoseSource implements CameraSource {
     const video = this.video;
     if (!this.active || video === null) return;
     if (typeof video.requestVideoFrameCallback === "function") {
-      video.requestVideoFrameCallback(() => this.tick());
+      video.requestVideoFrameCallback(() => this.tick(video));
     } else {
-      this.timer = setTimeout(() => this.tick(), INFERENCE_INTERVAL_S * 1000);
+      this.timer = setTimeout(() => this.tick(video), INFERENCE_INTERVAL_S * 1000);
     }
   }
 
-  private tick(): void {
-    if (!this.active) return;
+  private tick(video: HTMLVideoElement): void {
+    if (!this.active || this.video !== video) return;
     const captured = this.now();
     // Com um quadro ainda no worker, pula este sem gastar a vez: o próximo quadro tenta de novo.
     if (captured - this.lastInference >= INFERENCE_INTERVAL_S - 0.004 && this.pending === null) {

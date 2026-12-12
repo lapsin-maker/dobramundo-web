@@ -1768,6 +1768,22 @@ button.botao--alvo {
   width: 100%;
 }
 
+.opcoes .controle {
+  max-width: none;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 3px solid var(--tinta);
+  box-shadow: var(--sombra-papel);
+}
+
+.opcoes .controle__opcoes {
+  gap: 0.75rem;
+}
+
+.opcoes .botao--opcao {
+  font-size: clamp(1.125rem, 3vw, 1.375rem);
+}
+
 .opcoes-grade {
   display: grid;
   gap: 0.4rem;
@@ -1802,6 +1818,16 @@ button.botao--alvo {
   text-align: center;
   font-family: "Fredoka", system-ui, sans-serif;
   font-size: 1.15rem;
+}
+
+@media (max-width: 32rem) {
+  .opcoes .linha[role="group"] {
+    justify-content: center;
+  }
+
+  .opcoes .linha[role="group"] .linha__rotulo {
+    flex-basis: 100%;
+  }
 }
 
 .historico-secao h3 {
